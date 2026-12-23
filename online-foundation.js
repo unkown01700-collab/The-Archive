@@ -328,6 +328,47 @@
     if (!row?.archive) fail('That recovery point is no longer available.');
     return { id: String(row.revision), createdAt: row.created_at, data: await hydrateArchive(row.archive) };
   }
+
+  async function restRequest(path, options = {}) {
+    const token = await accessToken();
+    const response = await fetch(`${base}/rest/v1/${path}`, {
+      method: options.method || 'GET', cache: 'no-store',
+      headers: { apikey: config.anonKey, Authorization: `Bearer ${token}`,
+        ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.headers || {}) },
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined
+    });
+    if (response.status === 204) return null;
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      const message = data?.message || data?.error || `Request failed (${response.status}).`;
+      fail(/catalog_entries|schema cache/i.test(message)
+        ? 'Master Catalog table is missing online. Run supabase-catalog.sql in Supabase first.'
+        : message, response.status);
+    }
+    return data;
+  }
+  async function uploadStorageObject(objectPath, dataUrl) {
+    const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(dataUrl || '');
+    if (!match) fail('Artwork is not a supported image.');
+    const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+    const fullPath = `${objectPath}.${ext}`;
+    const binary = atob(match[2]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const token = await accessToken();
+    const response = await fetch(`${base}/storage/v1/object/artwork/${fullPath.split('/').map(encodeURIComponent).join('/')}`, {
+      method: 'POST', cache: 'no-store',
+      headers: { apikey: config.anonKey, Authorization: `Bearer ${token}`,
+        'Content-Type': `image/${match[1].toLowerCase()}`, 'x-upsert': 'true' },
+      body: bytes
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      fail(data.message || data.error || `Artwork upload failed (${response.status}). Run supabase-artwork.sql and supabase-catalog.sql first.`, response.status);
+    }
+    return `${base}/storage/v1/object/public/artwork/${fullPath.split('/').map(encodeURIComponent).join('/')}`;
+  }
   window.archiveOnline = Object.freeze({
     enabled: () => enabled,
     get userId() { return userId; },
@@ -336,7 +377,7 @@
     get isDeveloper() { return profile?.is_developer === true; },
     fetchProfile,
     signIn, signUp, restoreSession, signOut, loadArchive, saveArchive, loadSetting, saveSetting, listBackups, readBackup,
-    updateProfile, changePassword, uploadAllArtwork,
+    updateProfile, changePassword, uploadAllArtwork, restRequest, uploadStorageObject,
     get rememberMe() { return rememberMe; },
     prepareArchive, hydrateArchive,
     async session() { return session ? { authenticated: true, userId, email: session.user?.email || '' } : { authenticated: false }; }

@@ -2832,3 +2832,15 @@ main,.sidebar,.dashboard-grid,.collection-grid,.section,.topbar,.toolbar{min-wid
   body.progression-page-active .progression-trophy-details p{font-size:14.5px!important;margin:3px 0 9px!important}
   body.progression-page-active .progression-trophy-details .progression-trophy-claim{width:100%!important;margin-top:2px!important}
 }
+
+/* Login dialog UI (v427): Remember me checkbox was stretched huge by the
+   generic .sync-login-dialog input rule (width:100%, min-height:44px) plus
+   label display:grid. Small 18px box inline right of the label text, same
+   row; Connect/Create account buttons separated with a gap, equal height.
+   [hidden] guards keep offline mode hiding Remember me + Create account. */
+dialog#sync-login.sync-login-dialog form#sync-login-form label[data-remember-me]{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;margin:14px 0 18px!important;cursor:pointer!important}
+dialog#sync-login.sync-login-dialog form#sync-login-form label[data-remember-me][hidden]{display:none!important}
+dialog#sync-login.sync-login-dialog form#sync-login-form label[data-remember-me]>input[name="rememberMe"]{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;margin:0!important;padding:0!important;accent-color:#8b4fc0!important;cursor:pointer!important}
+dialog#sync-login.sync-login-dialog form#sync-login-form>button.primary[type="submit"],dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0 18px!important;margin-top:0!important;margin-bottom:0!important;vertical-align:top!important;box-sizing:border-box!important}
+dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup{margin-left:10px!important}
+dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hidden]{display:none!important}

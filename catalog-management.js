@@ -23,8 +23,9 @@
     specials:{label:'Related Specials',collectionId:'anime movies',mediaType:'special'},
     series:{label:'Related Series',collectionId:'anime'}
   };
-  let context={entries:[],categories:[],franchises:[],saveFranchises:null},franchiseError='',franchiseSearch='',catalog=[],revision='',filter='all',visibility='all',search='',token='',loading=false,error='',catalogLoadGeneration=0,libraryLoadGeneration=0,dialog=null,editorState=null,libraryAssets=[],libraryCategory='card',librarySearch='',selectedArtworkPath='',artworkActionMenu=null,view='catalog',uploadDialog=null,uploadDataUrl='',artworkApprovalDialog=null;
+  let context={entries:[],categories:[],franchises:[],saveFranchises:null},franchiseError='',franchiseSearch='',catalog=[],revision='',filter='all',visibility='all',search='',token='',loading=false,error='',catalogLoadGeneration=0,libraryLoadGeneration=0,dialog=null,editorState=null,libraryAssets=[],libraryCategory='card',librarySearch='',selectedArtworkPath='',artworkActionMenu=null,view='catalog',bulkMessage='',bulkRunning=false,uploadDialog=null,uploadDataUrl='',artworkApprovalDialog=null;
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const warning=(field,message)=>({field,message});
   const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const getCollectionId=value=>{const normalized=String(value??'').trim().toLowerCase().replace(/\s+/g,' ');if(['games','game','gaming','gaming bookshelf'].includes(normalized))return'gaming';if(normalized.includes('dlc')||normalized.includes('expansion'))return'dlc';if(normalized==='anime'||normalized==='anime library'||normalized==='anime series')return'anime';if(normalized.includes('movie'))return'anime movies';return''};
   const labelFor=id=>collections.find(([key])=>key===id)?.[1]||id;
@@ -36,14 +37,65 @@
   window.addEventListener('archive:shared-authenticated',discoverSharedDesktopAccess);
   const getSession=async()=>{if(token)return token;const response=await fetch(`${apiBase}/session`,{cache:'no-store',credentials:'same-origin'});const payload=await response.json().catch(()=>({}));if(!response.ok||!payload.token)throw new Error(payload.error||'Local catalog management is unavailable.');token=payload.token;return token};
   async function requestJson(url,options={}){const response=await fetch(url,{cache:'no-store',credentials:'same-origin',...options});const payload=await response.json().catch(()=>({}));if(!response.ok){const failure=new Error(payload.error||'The catalog request could not be completed.');failure.status=response.status;failure.code=payload.code;failure.duplicate=payload.duplicate;throw failure}return payload}
+
+  const onlineCatalog=()=>window.archiveOnline?.enabled?.()===true&&typeof window.archiveOnline.restRequest==='function';
+  function rowToRecord(row){
+    const data=(row&&typeof row.data==='object'&&row.data)||{};
+    const record={...newDraft(),...structuredClone(data)};
+    record.catalogId=String(row.id||data.catalogId||'');
+    record.collectionId=getCollectionId(row.collection)||getCollectionId(data.collectionId)||'gaming';
+    record.title=String(row.title||data.title||'');
+    record.published=row.status!=='unpublished'&&data.published!==false;
+    record.artwork={cover:null,homeFeature:null,...(data.artwork||{})};
+    if(row.artwork_url)record.artwork.cover=row.artwork_url;
+    return record;
+  }
+  function recordToRow(record){
+    const data=structuredClone(record);
+    const cover=String(record.artwork?.cover||'');
+    return{id:String(record.catalogId),collection:getCollectionId(record.collectionId)||'gaming',
+      title:String(record.title||''),data,
+      artwork_url:/^https:\/\//i.test(cover)?cover:null,
+      status:record.published===false?'unpublished':'published'};
+  }
+  async function loadCatalogOnline(){
+    const rows=[];const pageSize=1000;
+    for(let from=0;;from+=pageSize){
+      const page=await window.archiveOnline.restRequest(
+        'catalog_entries?select=id,collection,title,data,artwork_url,status&order=title.asc',
+        {headers:{Range:`${from}-${from+pageSize-1}`}});
+      if(!Array.isArray(page))throw new Error('The online Master Catalog returned an unsupported format.');
+      rows.push(...page);
+      if(page.length<pageSize)break;
+    }
+    return rows.map(rowToRecord);
+  }
+  async function saveCatalogRecordOnline(record){
+    // Upload any inline artwork to the shared catalog/ storage folder.
+    for(const [slot,suffix] of [['cover','cover'],['homeFeature','home-feature']]){
+      const value=String(record.artwork?.[slot]||'');
+      if(value.startsWith('data:image/')){
+        record.artwork[slot]=await window.archiveOnline.uploadStorageObject(`catalog/${record.catalogId}-${suffix}`,value);
+      }
+    }
+    await window.archiveOnline.restRequest('catalog_entries?on_conflict=id',{
+      method:'POST',body:[recordToRow(record)],
+      headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+  }
   async function loadCatalog(){
     const requestVersion=++catalogLoadGeneration;
     loading=true;error='';renderStatus();
     try{
-      const data=await requestJson(apiBase+'/catalog',{headers:{'X-Archive-Catalog-Token':await getSession()}});
-      if(requestVersion!==catalogLoadGeneration)return;
-      if(data.schemaVersion!==1||!Array.isArray(data.entries))throw new Error('The Master Catalog has an unsupported format.');
-      catalog=data.entries;revision=String(data.revision||'');renderCounters();renderList();
+      if(onlineCatalog()){
+        const records=await loadCatalogOnline();
+        if(requestVersion!==catalogLoadGeneration)return;
+        catalog=records;revision='online';renderCounters();renderList();
+      }else{
+        const data=await requestJson(apiBase+'/catalog',{headers:{'X-Archive-Catalog-Token':await getSession()}});
+        if(requestVersion!==catalogLoadGeneration)return;
+        if(data.schemaVersion!==1||!Array.isArray(data.entries))throw new Error('The Master Catalog has an unsupported format.');
+        catalog=data.entries;revision=String(data.revision||'');renderCounters();renderList();
+      }
     }catch(failure){
       if(requestVersion!==catalogLoadGeneration)return;
       error=failure.message;catalog=[];revision='';renderCounters();renderList();
@@ -242,7 +294,7 @@
     renderStatus();
   }
   function viewNavMarkup(active){return `<nav class="catalog-management-view-nav" aria-label="Developer catalog sections"><button type="button" class="${active==='catalog'?'is-active':''}" data-catalog-view="catalog" aria-pressed="${active==='catalog'?'true':'false'}">Master Catalog</button><button type="button" class="${active==='library'?'is-active':''}" data-catalog-view="library" aria-pressed="${active==='library'?'true':'false'}">Artwork Library</button><button type="button" class="${active==='franchises'?'is-active':''}" data-catalog-view="franchises" aria-pressed="${active==='franchises'?'true':'false'}">Franchises</button><button type="button" data-catalog-view="requests" aria-pressed="false">User Requests</button></nav>`}
-  function pageMarkup(){const options=collections.map(([id,label])=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join('');return `<section class="panel catalog-management" id="catalog-management"><div data-catalog-view-panel="catalog"><header class="catalog-management-heading"><div class="catalog-management-heading-copy"><h2>Master Catalog Management</h2></div><div class="catalog-management-heading-actions">${viewNavMarkup('catalog')}</div></header><p class="catalog-management-status" data-catalog-status role="status" aria-live="polite">Loading catalog…</p><div class="catalog-management-counters" data-catalog-counters aria-label="Master Catalog entry totals"></div><div class="catalog-management-actions"><button type="button" class="primary" data-catalog-action="from-personal">From My Collection</button><button type="button" data-catalog-action="create">Create Catalog Entry</button></div><div class="catalog-management-toolbar"><label><input type="search" aria-label="Search catalog" data-catalog-search placeholder="Search by title…" autocomplete="off"></label><label><select aria-label="Collection" data-catalog-collection><option value="all">All collections</option>${options}</select></label><label><select aria-label="Publication" data-catalog-visibility><option value="all">All records</option><option value="published">Published</option><option value="unpublished">Unpublished</option></select></label></div><div class="catalog-management-list" data-catalog-list aria-live="polite"></div></div><section data-catalog-view-panel="library" hidden><header class="catalog-management-heading"><div class="catalog-management-heading-copy"><h2>Artwork Library Management</h2></div><div class="catalog-management-heading-actions">${viewNavMarkup('library')}</div></header><div class="catalog-artwork-toolbar"><div class="catalog-artwork-category-row"><div class="catalog-artwork-categories" role="group" aria-label="Artwork category"><button type="button" class="is-active" data-artwork-category="card" aria-pressed="true">Card Artwork · 2:3</button><button type="button" data-artwork-category="homeFeature" aria-pressed="false">Home Feature Artwork · 16:9</button></div><button type="button" class="primary" data-catalog-action="upload-artwork">Upload Artwork</button></div><label><input type="search" aria-label="Search artwork" data-artwork-library-search placeholder="Search paths or catalog titles…" autocomplete="off"></label></div><div class="catalog-artwork-library-list" data-artwork-library-list aria-live="polite"></div></section><section data-catalog-view-panel="franchises" hidden><header class="catalog-management-heading"><div class="catalog-management-heading-copy"><h2>Franchises</h2></div><div class="catalog-management-heading-actions">${viewNavMarkup('franchises')}</div></header><p class="catalog-management-status" data-franchise-status role="status" aria-live="polite"></p><div class="franchise-toolbar"><label class="franchise-find"><input type="search" data-franchise-search value="${esc(franchiseSearch)}" placeholder="Find franchise..." autocomplete="off" aria-label="Find franchise"></label><form class="franchise-add-form" data-franchise-add-form><label><input name="franchiseName" maxlength="100" placeholder="New franchise..." autocomplete="off" aria-label="New franchise"></label><button type="submit" class="primary">Add Franchise</button></form></div><div class="franchise-list" data-franchise-list></div></section><section data-catalog-view-panel="requests" hidden><div data-user-requests-host></div></section></section>`}
+  function pageMarkup(){const options=collections.map(([id,label])=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join('');return `<section class="panel catalog-management" id="catalog-management"><div data-catalog-view-panel="catalog"><header class="catalog-management-heading"><div class="catalog-management-heading-copy"><h2>Master Catalog Management</h2></div><div class="catalog-management-heading-actions">${viewNavMarkup('catalog')}</div></header><p class="catalog-management-status" data-catalog-status role="status" aria-live="polite">Loading catalog…</p><div class="catalog-management-counters" data-catalog-counters aria-label="Master Catalog entry totals"></div><div class="catalog-management-actions"><button type="button" class="primary" data-catalog-action="from-personal">From My Collection</button><button type="button" data-catalog-action="create">Create Catalog Entry</button><button type="button" data-catalog-action="bulk-add">Bulk add my entries</button></div><div class="catalog-management-toolbar"><label><input type="search" aria-label="Search catalog" data-catalog-search placeholder="Search by title…" autocomplete="off"></label><label><select aria-label="Collection" data-catalog-collection><option value="all">All collections</option>${options}</select></label><label><select aria-label="Publication" data-catalog-visibility><option value="all">All records</option><option value="published">Published</option><option value="unpublished">Unpublished</option></select></label></div><div class="catalog-management-list" data-catalog-list aria-live="polite"></div></div><section data-catalog-view-panel="library" hidden><header class="catalog-management-heading"><div class="catalog-management-heading-copy"><h2>Artwork Library Management</h2></div><div class="catalog-management-heading-actions">${viewNavMarkup('library')}</div></header><div class="catalog-artwork-toolbar"><div class="catalog-artwork-category-row"><div class="catalog-artwork-categories" role="group" aria-label="Artwork category"><button type="button" class="is-active" data-artwork-category="card" aria-pressed="true">Card Artwork · 2:3</button><button type="button" data-artwork-category="homeFeature" aria-pressed="false">Home Feature Artwork · 16:9</button></div><button type="button" class="primary" data-catalog-action="upload-artwork">Upload Artwork</button></div><label><input type="search" aria-label="Search artwork" data-artwork-library-search placeholder="Search paths or catalog titles…" autocomplete="off"></label></div><div class="catalog-artwork-library-list" data-artwork-library-list aria-live="polite"></div></section><section data-catalog-view-panel="franchises" hidden><header class="catalog-management-heading"><div class="catalog-management-heading-copy"><h2>Franchises</h2></div><div class="catalog-management-heading-actions">${viewNavMarkup('franchises')}</div></header><p class="catalog-management-status" data-franchise-status role="status" aria-live="polite"></p><div class="franchise-toolbar"><label class="franchise-find"><input type="search" data-franchise-search value="${esc(franchiseSearch)}" placeholder="Find franchise..." autocomplete="off" aria-label="Find franchise"></label><form class="franchise-add-form" data-franchise-add-form><label><input name="franchiseName" maxlength="100" placeholder="New franchise..." autocomplete="off" aria-label="New franchise"></label><button type="submit" class="primary">Add Franchise</button></form></div><div class="franchise-list" data-franchise-list></div></section><section data-catalog-view-panel="requests" hidden><div data-user-requests-host></div></section></section>`}
   function uploadDialogMarkup(){return '<dialog class="catalog-management-dialog catalog-artwork-upload-dialog" id="catalog-artwork-upload-dialog"><form class="catalog-management-editor" data-artwork-upload-form><header><div><h2>Upload Artwork</h2><p>Add a reusable official image. Uploading never changes a catalog entry.</p></div><button type="button" data-upload-close aria-label="Close">×</button></header><div class="catalog-management-form-grid"><label class="catalog-management-field">Artwork category<select name="category" data-upload-category><option value="card">Card Artwork · 2:3</option><option value="homeFeature">Home Feature Artwork · 16:9</option></select></label><label class="catalog-management-field">Choose a PNG, JPEG, or WebP image<input type="file" data-upload-file accept="image/png,image/jpeg,image/webp"></label></div><div class="catalog-artwork-upload-preview"><img data-upload-preview alt="Artwork preview" hidden><span data-upload-placeholder>Choose an image to preview it.</span></div><p class="catalog-management-editor-status" data-upload-status role="status" aria-live="polite"></p><footer><button type="button" data-upload-close>Cancel</button><button type="submit" class="primary" data-upload-submit disabled>Save to Artwork Library</button></footer></form></dialog>'}
   function ensureUploadDialog(){if(uploadDialog?.isConnected)return uploadDialog;if(!document.querySelector('#catalog-artwork-upload-dialog'))document.body.insertAdjacentHTML('beforeend',uploadDialogMarkup());uploadDialog=document.querySelector('#catalog-artwork-upload-dialog');uploadDialog.addEventListener('click',onUploadClick);uploadDialog.addEventListener('change',onUploadChange);uploadDialog.addEventListener('submit',onUploadSubmit);uploadDialog.addEventListener('close',()=>{uploadDataUrl='';uploadDialog?.querySelector('[data-artwork-upload-form]')?.reset();uploadDialog=null});return uploadDialog}
   function openUploadDialog(){ensureUploadDialog().showModal()}
@@ -251,8 +303,8 @@
   async function onUploadSubmit(event){event.preventDefault();const form=event.currentTarget,button=form.querySelector('[data-upload-submit]'),status=form.querySelector('[data-upload-status]');if(!uploadDataUrl){status.textContent='Choose and preview an image first.';return}button.disabled=true;status.textContent='Saving reusable library artwork…';try{await requestJson(apiBase+'/artwork-library',{method:'POST',headers:{'Content-Type':'application/json','X-Archive-Catalog-Token':await getSession()},body:JSON.stringify({action:'upload',category:form.querySelector('[data-upload-category]').value,dataUrl:uploadDataUrl})});uploadDialog.close();view='library';await loadLibrary()}catch(error){status.textContent=error.message;button.disabled=false}}
   async function manageArtwork(assetPath,action){const asset=libraryAssets.find(item=>item.path===assetPath);if(!asset)return;if(action==='archive'&&asset.usedBy?.length){error='This image is still assigned to a Master Catalog entry.';renderLibrary();return}if(action==='archive'&&!window.confirm('Remove this image from the active library? Its original file will be retained for recovery.'))return;try{const data=await requestJson(apiBase+'/artwork-library',{method:'POST',headers:{'Content-Type':'application/json','X-Archive-Catalog-Token':await getSession()},body:JSON.stringify({action,path:assetPath})});libraryAssets=libraryAssets.map(item=>item.path===assetPath?data.asset:item);renderLibrary()}catch(failure){error=failure.message;renderLibrary()}}  function countByCollection(){return Object.fromEntries(collections.map(([id])=>{const rows=catalog.filter(item=>getCollectionId(item.collectionId)===id),published=rows.filter(item=>item.published!==false).length;return[id,{total:rows.length,published,unpublished:rows.length-published}]}))}
   function renderCounters(){const root=document.querySelector('[data-catalog-counters]');if(!root)return;const counts=countByCollection(),total=catalog.length,published=catalog.filter(item=>item.published!==false).length,unpublished=total-published;const cards=[['Total catalog entries',total,published,unpublished],...collections.map(([id,label])=>[`${label} entries`,counts[id].total,counts[id].published,counts[id].unpublished])];root.innerHTML=cards.map(([label,value,pub,unpub])=>`<article class="catalog-management-counter"><span>${esc(label)}</span><strong>${value.toLocaleString()}</strong><small>Published ${pub.toLocaleString()} · Unpublished ${unpub.toLocaleString()}</small></article>`).join('')}
-  function renderStatus(){const node=document.querySelector('[data-catalog-status]');if(!node)return;const message=error||(loading?'Loading catalog…':catalog.length?'':'No catalog records are available.');node.textContent=message;node.hidden=!message}
-  function artworkPath(record){const value=String(record?.artwork?.cover||'');return /^artwork\/[a-f0-9]{64}\.(?:webp|png|jpg)$/i.test(value)?`<img src="./catalog/${esc(value)}" alt="" loading="lazy">`:'<span class="catalog-management-art-placeholder" aria-hidden="true"></span>'}
+  function renderStatus(){const node=document.querySelector('[data-catalog-status]');if(!node)return;const message=error||bulkMessage||(loading?'Loading catalog…':catalog.length?'':'No catalog records are available.');node.textContent=message;node.hidden=!message}
+  function artworkPath(record){const value=String(record?.artwork?.cover||'');if(/^https:\/\//i.test(value))return `<img src="${esc(value)}" alt="" loading="lazy">`;return /^artwork\/[a-f0-9]{64}\.(?:webp|png|jpg)$/i.test(value)?`<img src="./catalog/${esc(value)}" alt="" loading="lazy">`:'<span class="catalog-management-art-placeholder" aria-hidden="true"></span>'}
   function visibleEntries(){const query=normalize(search);return catalog.filter(record=>(filter==='all'||getCollectionId(record.collectionId)===filter)&&(visibility==='all'||(visibility==='published'?record.published!==false:record.published===false))&&(!query||normalize(record.title).includes(query))).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{sensitivity:'base'}))}
   function renderList(){const root=document.querySelector('[data-catalog-list]');if(!root)return;const records=visibleEntries();root.innerHTML=records.length?records.map(record=>`<article class="catalog-management-row"><span class="catalog-management-row-art">${artworkPath(record)}</span><span class="catalog-management-row-copy"><strong>${esc(record.title)}</strong><small>${esc(labelFor(getCollectionId(record.collectionId)))}${record.releaseYear?` · ${esc(record.releaseYear)}`:''} · ${record.published===false?'Unpublished':'Published'}</small></span><span class="catalog-management-row-actions"><button type="button" data-catalog-action="edit" data-catalog-id="${esc(record.catalogId)}">Edit</button><button type="button" data-catalog-action="${record.published===false?'restore':'unpublish'}" data-catalog-id="${esc(record.catalogId)}">${record.published===false?'Restore':'Unpublish'}</button></span></article>`).join(''):'<p class="catalog-management-empty">No matching catalog entries.</p>'}
   function statusOptions(current){const set=[...adaptationOptions,...(Array.isArray(current)?current:[])];return [...new Set(set)].map(value=>`<label class="catalog-management-check"><input type="checkbox" name="adaptationStatuses" value="${esc(value)}" ${(editorState.draft.adaptationStatuses||[]).includes(value)?'checked':''}>${esc(value)}</label>`).join('')}
@@ -936,12 +988,20 @@
     if(!draft.catalogId&&matches.exact.length){form.dataset.duplicateAcknowledged='';const panel=form.querySelector('[data-duplicate-panel]');panel.innerHTML=duplicateMarkup(matches);panel.hidden=false;if(status)status.textContent='A matching record exists; no duplicate was created.';return}
     if(!draft.catalogId&&matches.possible.length&&form.dataset.duplicateAcknowledged!=='true'){const panel=form.querySelector('[data-duplicate-panel]');panel.innerHTML=duplicateMarkup(matches);panel.hidden=false;if(status)status.textContent='Review the possible matches before publishing.';return}
     if(pendingPersonalArtworkSlots().length){if(status)status.textContent=editorState.mode==='catalog-edit'?'Choose how to handle the new artwork before saving changes.':'Choose how to handle the new artwork before publishing.';openArtworkApproval();return}
-    if(Object.values(draft.artwork||{}).some(value=>String(value||'').startsWith('data:'))){if(status)status.textContent='Personal artwork must be approved through the Artwork Library before it can be assigned.';return}
+    if(!onlineCatalog()&&Object.values(draft.artwork||{}).some(value=>String(value||'').startsWith('data:'))){if(status)status.textContent='Personal artwork must be approved through the Artwork Library before it can be assigned.';return}
     if(button)button.disabled=true;
     try{
       if(status)status.textContent=omittedPersonalArtwork?'Saving the catalog entry without sharing or assigning personal artwork…':editorState.mode==='catalog-edit'?'Saving changes to the Master Catalog…':'Saving to the local Master Catalog…';
-      const payload=await requestJson(`${apiBase}/entry`,{method:'POST',headers:{'Content-Type':'application/json','X-Archive-Catalog-Token':await getSession()},body:JSON.stringify({action:'save',expectedRevision:revision,entry:draft})});
-      catalog=payload.entries;revision=payload.revision;window.dispatchEvent(new CustomEvent('archive:master-catalog-updated'));
+      if(onlineCatalog()){
+        const record={...structuredClone(draft),catalogId:draft.catalogId||('cat-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36))),published:draft.published!==false};
+        await saveCatalogRecordOnline(record);
+        const index=catalog.findIndex(item=>item.catalogId===record.catalogId);
+        if(index>=0)catalog[index]=record;else catalog.push(record);
+      }else{
+        const payload=await requestJson(`${apiBase}/entry`,{method:'POST',headers:{'Content-Type':'application/json','X-Archive-Catalog-Token':await getSession()},body:JSON.stringify({action:'save',expectedRevision:revision,entry:draft})});
+        catalog=payload.entries;revision=payload.revision;
+      }
+      window.dispatchEvent(new CustomEvent('archive:master-catalog-updated'));
       error=omittedPersonalArtwork?(editorState.mode==='catalog-edit'?'Catalog changes saved without sharing or assigning the new personal artwork.':'Catalog entry saved without sharing or assigning the new personal artwork.'):'';
       renderCounters();renderList();renderStatus();dialog.close();
     }catch(error){if(error.status===409&&error.code!=='CATALOG_DUPLICATE')await loadCatalog();if(status)status.textContent=error.message;if(error.duplicate){const panel=form.querySelector('[data-duplicate-panel]');panel.innerHTML=duplicateMarkup({exact:[catalog.find(item=>item.catalogId===error.duplicate.catalogId)||error.duplicate],possible:[]});panel.hidden=false}button.disabled=false}
@@ -1084,8 +1144,127 @@
     if(submit)submit.disabled=false;
     if(status)status.textContent=result.warnings.map(item=>item.message).join(' ');
   }
-  async function updatePublication(record,action){const verb=action==='unpublish'?'Unpublish':'Restore';const question=action==='unpublish'?`Unpublish “${record.title}”? It will no longer appear in public browsing or new imports. Existing personal copies remain unchanged.`:`Restore “${record.title}” to public Master Catalog browsing?`;if(!window.confirm(question))return;try{loading=true;renderStatus();const payload=await requestJson(`${apiBase}/entry`,{method:'POST',headers:{'Content-Type':'application/json','X-Archive-Catalog-Token':await getSession()},body:JSON.stringify({action,expectedRevision:revision,catalogId:record.catalogId})});catalog=payload.entries;revision=payload.revision;renderCounters();renderList();error='';renderStatus()}catch(failure){error=failure.message;renderStatus();if(failure.status===409)await loadCatalog()}finally{loading=false;renderStatus()}}
-  async function onRootClick(event){const root=event.currentTarget,viewButton=event.target.closest('[data-catalog-view]');if(viewButton&&root.contains(viewButton)){setView(viewButton.dataset.catalogView);return}const artworkSelection=event.target.closest('[data-artwork-select]');if(artworkSelection&&root.contains(artworkSelection)){const assetPath=artworkSelection.dataset.artPath;if(selectedArtworkPath===assetPath){closeArtworkActionMenu(true);return}closeArtworkActionMenu();const asset=libraryAssets.find(item=>item.path===assetPath);if(!asset)return;selectedArtworkPath=assetPath;artworkSelection.closest('.catalog-artwork-card')?.classList.add('is-selected');openArtworkActionMenu(artworkSelection,asset);return}const categoryButton=event.target.closest('[data-artwork-category]');if(categoryButton&&root.contains(categoryButton)){libraryCategory=categoryButton.dataset.artworkCategory;selectedArtworkPath='';root.querySelectorAll('[data-artwork-category]').forEach(item=>{const active=item===categoryButton;item.classList.toggle('is-active',active);item.setAttribute('aria-pressed',String(active))});renderLibrary();return}const franchiseButton=event.target.closest('[data-franchise-action]');if(franchiseButton&&root.contains(franchiseButton)){await onFranchiseAction(franchiseButton);return}const button=event.target.closest('[data-catalog-action]');if(!button||!root.contains(button))return;const action=button.dataset.catalogAction;if(action==='upload-artwork'){openUploadDialog();return}if(action==='archive-artwork'){await manageArtwork(button.dataset.artPath,'archive');return}if(action==='restore-artwork'){await manageArtwork(button.dataset.artPath,'restore');return}if(action==='create'){openEditor(null);return}if(action==='from-personal'){openPersonalPicker();return}if(action==='edit-match')return;const record=catalog.find(item=>item.catalogId===button.dataset.catalogId);if(!record)return;if(action==='edit'){try{await openEditor(record)}catch(failure){error='The catalog editor could not open: '+String(failure?.message||failure);renderStatus()}return}if(action==='unpublish'||action==='restore')updatePublication(record,action)}  function onRootInput(event){if(event.target.matches('[data-catalog-search]')){search=event.target.value;renderList()}else if(event.target.matches('[data-artwork-library-search]')){librarySearch=event.target.value;renderLibrary()}else if(event.target.matches('[data-franchise-search]')){franchiseSearch=event.target.value;renderFranchises()}}  function onRootChange(event){if(event.target.matches('[data-catalog-collection]')){filter=event.target.value;renderList()}if(event.target.matches('[data-catalog-visibility]')){visibility=event.target.value;renderList()}}
+
+  function bulkCatalogId(collectionId,title){
+    // Deterministic id: re-running bulk add can never create a second copy.
+    const key=collectionId+'|'+normalize(title);
+    let hash=0xcbf29ce484222325n;
+    for(let i=0;i<key.length;i++){hash^=BigInt(key.charCodeAt(i));hash=(hash*0x100000001b3n)&0xffffffffffffffffn}
+    return 'bulk-'+hash.toString(16).padStart(16,'0');
+  }
+  async function bulkAddMyEntries(button){
+    if(bulkRunning)return;
+    if(!onlineCatalog()){error='Bulk add works in online mode: sign in on the online site as developer, then run it there.';renderStatus();return}
+    if(window.archiveOnline?.isDeveloper!==true){error='Bulk add needs a developer account.';renderStatus();return}
+    bulkRunning=true;error='';bulkMessage='Bulk add: checking your collection against the Master Catalog…';renderStatus();
+    const originalLabel=button?.textContent;
+    if(button){button.disabled=true;button.textContent='Bulk adding…'}
+    try{
+      await loadCatalog();
+      const existingKeys=new Set(catalog.map(item=>getCollectionId(item.collectionId)+'|'+normalize(item.title)));
+      const existingIds=new Set(catalog.map(item=>String(item.catalogId)));
+      const entries=Array.isArray(context.entries)?context.entries:[];
+      const fresh=[];let skipped=0;
+      for(const entry of entries){
+        const collectionId=personalCollectionId(entry),title=String(entry?.title||'').trim();
+        if(!collectionId||!title){skipped++;continue}
+        const linkedId=String(entry.masterCatalogId||entry.catalogSourceId||'').trim();
+        const key=collectionId+'|'+normalize(title);
+        if(existingKeys.has(key)||(linkedId&&existingIds.has(linkedId))){skipped++;continue}
+        existingKeys.add(key); // duplicates inside the collection itself add once
+        const record={...newDraft(),
+          catalogId:bulkCatalogId(collectionId,title),
+          title,collectionId,
+          releaseDate:String(entry.releaseDate||''),
+          releaseYear:Number(entry.releaseYear)||Number(String(entry.releaseDate||'').slice(0,4))||'',
+          releaseNote:safeReleaseNote(entry,collectionId,[]),
+          mediaType:String(entry.mediaType||''),
+          genres:Array.isArray(entry.genres)?entry.genres.filter(value=>typeof value==='string'):[],
+          totalEpisodes:Number.isSafeInteger(Number(entry.totalEpisodes))&&Number(entry.totalEpisodes)>0?Number(entry.totalEpisodes):'',
+          episodeLengthMinutes:Number.isSafeInteger(Number(entry.episodeLengthMinutes))&&Number(entry.episodeLengthMinutes)>0?Number(entry.episodeLengthMinutes):'',
+          adaptationStatuses:Array.isArray(entry.adaptationStatuses)?[...entry.adaptationStatuses]:[],
+          ongoingSeries:entry.ongoingSeries===true,
+          notes:String(entry.notes||''),
+          artwork:{cover:null,homeFeature:null},
+          published:true};
+        fresh.push({entry,record});
+      }
+      // Resolve parents/relations against existing catalog + this batch.
+      const byPersonalId=new Map(fresh.map(({entry,record})=>[String(entry.id),record.catalogId]));
+      const resolveLink=(personalId,targetCollection)=>{
+        const direct=byPersonalId.get(String(personalId||''));
+        if(direct)return direct;
+        const linked=catalogLinkForPersonal(personalId,targetCollection);
+        return linked?linked.catalogId:'';
+      };
+      for(const {entry,record} of fresh){
+        if(record.collectionId==='dlc')record.parentCatalogId=resolveLink(entry.parentGameId,'gaming');
+        if(record.collectionId==='anime movies')record.parentCatalogId=resolveLink(entry.parentAnimeId,'anime');
+        const relations={movies:[entry.relatedMovies,'anime movies'],ovas:[entry.relatedOvas,'anime movies'],
+          specials:[entry.relatedSpecials,'anime movies'],series:[entry.relatedSeries,'anime']};
+        for(const [slot,[ids,target]] of Object.entries(relations)){
+          record.relatedWorks[slot]=[...new Set((Array.isArray(ids)?ids:[])
+            .map(id=>resolveLink(id,target)).filter(id=>id&&id!==record.catalogId))];
+        }
+      }
+      let added=0,failed=0,artworkFailed=0;
+      const total=fresh.length;
+      const progress=()=>{bulkMessage=`Bulk add: ${added+failed} / ${total} new entries processed (${skipped} already in catalog)…`;renderStatus();
+        if(button)button.textContent=`Bulk adding… ${added+failed}/${total}`};
+      progress();
+      // Upload artwork first (batches of 4); a failed image never blocks the entry.
+      const artJobs=[];
+      for(const {entry,record} of fresh){
+        for(const [slot,field,suffix] of [['cover','coverImage','cover'],['homeFeature','homeFeatureImage','home-feature']]){
+          const value=String(entry[field]||'');
+          if(/^https:\/\//i.test(value))record.artwork[slot]=value;
+          else if(value.startsWith('data:image/'))artJobs.push({record,slot,suffix,value});
+        }
+      }
+      let artDone=0;
+      for(let i=0;i<artJobs.length;i+=4){
+        await Promise.all(artJobs.slice(i,i+4).map(async job=>{
+          try{job.record.artwork[job.slot]=await window.archiveOnline.uploadStorageObject(`catalog/${job.record.catalogId}-${job.suffix}`,job.value)}
+          catch(failure){artworkFailed++;console.warn('Catalog artwork upload failed:',job.record.title,failure.message)}
+          artDone++;
+          bulkMessage=`Bulk add: uploading artwork ${artDone} / ${artJobs.length}…`;renderStatus();
+        }));
+      }
+      // Insert in chunks; ignore-duplicates makes re-runs and retries safe.
+      for(let i=0;i<fresh.length;i+=100){
+        const chunk=fresh.slice(i,i+100);
+        try{
+          await window.archiveOnline.restRequest('catalog_entries?on_conflict=id',{
+            method:'POST',body:chunk.map(({record})=>recordToRow(record)),
+            headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});
+          added+=chunk.length;
+        }catch(failure){
+          // One bad row should not lose the chunk: retry entry by entry.
+          for(const {record} of chunk){
+            try{
+              await window.archiveOnline.restRequest('catalog_entries?on_conflict=id',{
+                method:'POST',body:[recordToRow(record)],
+                headers:{Prefer:'resolution=ignore-duplicates,return=minimal'}});
+              added++;
+            }catch(single){failed++;console.warn('Bulk catalog add failed:',record.title,single.message)}
+          }
+        }
+        progress();
+      }
+      await loadCatalog();
+      bulkMessage=`Bulk add complete: ${added} added, ${skipped} skipped (already in catalog)${failed?`, ${failed} failed`:''}${artworkFailed?`, ${artworkFailed} artwork uploads failed (entries added without that art)`:''}.`;
+      error='';renderStatus();
+      window.dispatchEvent(new CustomEvent('archive:master-catalog-updated'));
+      if(typeof toast==='function')toast(bulkMessage);
+    }catch(failure){
+      bulkMessage='';error='Bulk add failed: '+failure.message;renderStatus();
+    }finally{
+      bulkRunning=false;
+      if(button){button.disabled=false;button.textContent=originalLabel||'Bulk add my entries'}
+    }
+  }
+  async function updatePublication(record,action){const verb=action==='unpublish'?'Unpublish':'Restore';const question=action==='unpublish'?`Unpublish “${record.title}”? It will no longer appear in public browsing or new imports. Existing personal copies remain unchanged.`:`Restore “${record.title}” to public Master Catalog browsing?`;if(!window.confirm(question))return;try{loading=true;renderStatus();if(onlineCatalog()){const next={...structuredClone(record),published:action!=='unpublish'};await saveCatalogRecordOnline(next);catalog=catalog.map(item=>item.catalogId===record.catalogId?next:item);renderCounters();renderList();error='';renderStatus()}else{const payload=await requestJson(`${apiBase}/entry`,{method:'POST',headers:{'Content-Type':'application/json','X-Archive-Catalog-Token':await getSession()},body:JSON.stringify({action,expectedRevision:revision,catalogId:record.catalogId})});catalog=payload.entries;revision=payload.revision;renderCounters();renderList();error='';renderStatus()}}catch(failure){error=failure.message;renderStatus();if(failure.status===409)await loadCatalog()}finally{loading=false;renderStatus()}}
+  async function onRootClick(event){const root=event.currentTarget,viewButton=event.target.closest('[data-catalog-view]');if(viewButton&&root.contains(viewButton)){setView(viewButton.dataset.catalogView);return}const artworkSelection=event.target.closest('[data-artwork-select]');if(artworkSelection&&root.contains(artworkSelection)){const assetPath=artworkSelection.dataset.artPath;if(selectedArtworkPath===assetPath){closeArtworkActionMenu(true);return}closeArtworkActionMenu();const asset=libraryAssets.find(item=>item.path===assetPath);if(!asset)return;selectedArtworkPath=assetPath;artworkSelection.closest('.catalog-artwork-card')?.classList.add('is-selected');openArtworkActionMenu(artworkSelection,asset);return}const categoryButton=event.target.closest('[data-artwork-category]');if(categoryButton&&root.contains(categoryButton)){libraryCategory=categoryButton.dataset.artworkCategory;selectedArtworkPath='';root.querySelectorAll('[data-artwork-category]').forEach(item=>{const active=item===categoryButton;item.classList.toggle('is-active',active);item.setAttribute('aria-pressed',String(active))});renderLibrary();return}const franchiseButton=event.target.closest('[data-franchise-action]');if(franchiseButton&&root.contains(franchiseButton)){await onFranchiseAction(franchiseButton);return}const button=event.target.closest('[data-catalog-action]');if(!button||!root.contains(button))return;const action=button.dataset.catalogAction;if(action==='upload-artwork'){openUploadDialog();return}if(action==='archive-artwork'){await manageArtwork(button.dataset.artPath,'archive');return}if(action==='restore-artwork'){await manageArtwork(button.dataset.artPath,'restore');return}if(action==='create'){openEditor(null);return}if(action==='from-personal'){openPersonalPicker();return}if(action==='bulk-add'){await bulkAddMyEntries(button);return}if(action==='edit-match')return;const record=catalog.find(item=>item.catalogId===button.dataset.catalogId);if(!record)return;if(action==='edit'){try{await openEditor(record)}catch(failure){error='The catalog editor could not open: '+String(failure?.message||failure);renderStatus()}return}if(action==='unpublish'||action==='restore')updatePublication(record,action)}  function onRootInput(event){if(event.target.matches('[data-catalog-search]')){search=event.target.value;renderList()}else if(event.target.matches('[data-artwork-library-search]')){librarySearch=event.target.value;renderLibrary()}else if(event.target.matches('[data-franchise-search]')){franchiseSearch=event.target.value;renderFranchises()}}  function onRootChange(event){if(event.target.matches('[data-catalog-collection]')){filter=event.target.value;renderList()}if(event.target.matches('[data-catalog-visibility]')){visibility=event.target.value;renderList()}}
   function franchiseEntryCount(id){return (context.entries||[]).filter(entry=>entry.franchiseId===id).length}
   function renderFranchises(){
     const root=document.querySelector('#catalog-management');if(!root)return;
