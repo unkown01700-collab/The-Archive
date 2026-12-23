@@ -2851,3 +2851,16 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
 
 /* v430 duplicate finder: multi-line Master Catalog status */
 #catalog-management [data-catalog-status]{white-space:pre-line!important;line-height:1.55!important}
+
+/* Artwork Library toolbar (v432): Upload + Bulk grouped side by side.
+   catalog-management.css loads after gothic.css and spread the row items
+   apart (space-between), scattering Upload away from Bulk. Force the row
+   to flex-start and keep the two upload buttons in one adjacent group. */
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-category-row{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center!important;gap:10px!important}
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-categories{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important;margin:0!important}
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;align-items:stretch!important;margin:0 0 0 auto!important;flex:0 0 auto!important}
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button[data-catalog-action="upload-artwork"],#catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button[data-catalog-action="bulk-upload-artwork"]{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:38px!important;min-height:38px!important;max-height:38px!important;margin:0!important;padding:0 16px!important;box-sizing:border-box!important;line-height:1!important;white-space:nowrap!important;flex:0 0 auto!important;vertical-align:top!important}
+@media(max-width:650px){
+  #catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions{margin-left:0!important;width:100%!important}
+  #catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button[data-catalog-action="upload-artwork"],#catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button[data-catalog-action="bulk-upload-artwork"]{flex:1 1 0!important;min-width:0!important;padding:0 8px!important;font-size:13px!important;white-space:normal!important;text-align:center!important}
+}
