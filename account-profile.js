@@ -231,7 +231,7 @@
       '<label>Display Name<input name="displayName" type="text" value="' + esc(profile.displayName) + '" required maxlength="48" autocomplete="nickname"></label>' +
       '</div>' +
       '<p class="account-form-message" data-account-profile-message role="status" aria-live="polite"></p>' +
-      '<div class="account-profile-actions"><button type="submit" class="primary">Save Changes</button>' +
+      '<div class="account-profile-actions"><button type="submit" class="primary" data-account-profile-save disabled>Save Changes</button>' +
       '<button type="button" data-account-profile-cancel>Cancel</button></div>' +
       '</form></section>' +
       '<section class="panel account-security-panel" aria-labelledby="account-security-title">' +
@@ -289,6 +289,24 @@
       '<a href="#account-signup">Create Account</a></nav></section>';
   }
 
+  function updateSaveButton(form) {
+    if (!form) return;
+    const submit = form.querySelector('[data-account-profile-save]');
+    if (!submit) return;
+    if (form.dataset.accountProfileSaving === 'true') {
+      submit.disabled = true;
+      submit.textContent = 'Saving…';
+      return;
+    }
+    submit.textContent = 'Save Changes';
+    const profile = currentProfile();
+    const username = String(form.elements.namedItem('username')?.value || '').trim().replace(/^@/, '');
+    const displayName = String(form.elements.namedItem('displayName')?.value || '').trim();
+    const dirty = hasPendingAvatar || username !== profile.username || displayName !== profile.displayName;
+    submit.disabled = !dirty;
+    submit.classList.toggle('is-dirty', dirty);
+  }
+
   function refreshOnlineForm() {
     const form = document.querySelector('#local-account-profile-form');
     const profile = onlineProfile();
@@ -300,6 +318,7 @@
     if (name) name.textContent = profile.displayName;
     if (user) user.textContent = '@' + profile.username;
     updateAvatarPreview(form, profile.avatar, profile.avatarCrop);
+    updateSaveButton(form);
   }
 
   function showProfileMessage(form, message, isError) {
@@ -331,6 +350,7 @@
     if (input) input.value = '';
     updateAvatarPreview(form, profile.avatar, profile.avatarCrop);
     showProfileMessage(form, '', false);
+    updateSaveButton(form);
   }
 
   function imageData(file) {
@@ -556,6 +576,7 @@
       const form = activeCropEditor.form;
       updateAvatarPreview(form, pendingAvatar, pendingAvatarCrop);
       showProfileMessage(form, 'Picture adjusted. Save Changes to apply it.', false);
+      updateSaveButton(form);
       closeCropEditor();
       return;
     }
@@ -571,6 +592,7 @@
       if (input) input.value = '';
       updateAvatarPreview(form, '', null);
       showProfileMessage(form, '', false);
+      updateSaveButton(form);
       return;
     }
     const cancelButton = event.target.closest('[data-account-profile-cancel]');
@@ -596,6 +618,10 @@
   });
 
   document.addEventListener('input', event => {
+    if (event.target.matches('#local-account-profile-form input[name="username"], #local-account-profile-form input[name="displayName"]')) {
+      updateSaveButton(event.target.closest('form'));
+      return;
+    }
     if (!event.target.matches('[data-avatar-crop-zoom]') || !activeCropEditor) return;
     const image = activeCropEditor.dialog.querySelector('[data-avatar-frame-image]');
     if (!image) return;
@@ -674,8 +700,8 @@
     const avatar = hasPendingAvatar ? pendingAvatar : (current?.avatar || '');
     const avatarCrop = avatar ? normalizeCrop(hasPendingAvatar ? pendingAvatarCrop : current?.avatarCrop) : null;
     if (avatar && avatar.length > MAX_STORED_AVATAR_BYTES * 1.4) { showProfileMessage(form, 'This profile picture is too large to store.', true); return; }
-    const submit = form.querySelector('button[type="submit"]');
-    if (submit) submit.disabled = true;
+    form.dataset.accountProfileSaving = 'true';
+    updateSaveButton(form);
     showProfileMessage(form, 'Saving…', false);
     try {
       await onlineApi().updateProfile(username, displayName, avatar);
@@ -692,7 +718,7 @@
       window.dispatchEvent(new CustomEvent('archive-local-profile-changed', { detail: getIdentity() }));
     } catch (error) {
       showProfileMessage(form, error.message || 'Profile could not be saved.', true);
-    } finally { if (submit) submit.disabled = false; }
+    } finally { delete form.dataset.accountProfileSaving; updateSaveButton(form); }
   }
 
   document.addEventListener('submit', event => {
@@ -703,6 +729,7 @@
       const result = saveProfile(profileForm);
       if (result.error) {
         showProfileMessage(profileForm, result.error, true);
+        updateSaveButton(profileForm);
         if (result.field) profileForm.elements.namedItem(result.field)?.focus();
         return;
       }
@@ -710,6 +737,7 @@
       profileForm.querySelector('[data-account-username]').textContent = '@' + result.profile.username;
       updateAvatarPreview(profileForm, result.profile.avatar, result.profile.avatarCrop);
       showProfileMessage(profileForm, 'Profile saved.', false);
+      updateSaveButton(profileForm);
       window.dispatchEvent(new CustomEvent('archive-local-profile-changed', { detail: getIdentity() }));
       return;
     }

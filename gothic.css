@@ -2866,3 +2866,11 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
 }
 
 /* v433: home artwork excluded from catalog; remove button grouped with Upload/Bulk (selectors above) */
+
+/* Save Changes button (v434): the old .account-profile-actions .primary
+   rule set near-black text (#190b25) on the dark button background, so it
+   looked greyed out even with unsaved changes. Bright purple/white while
+   dirty (enabled); muted grey only when clean (disabled) or saving. */
+#local-account-profile-form .account-profile-actions button.primary[data-account-profile-save]:not(:disabled){color:#ffffff!important;background:linear-gradient(120deg,#7c2ebc,#491276)!important;border-color:#c268ff!important;opacity:1!important;cursor:pointer!important;box-shadow:0 0 12px #8f3bd055!important}
+#local-account-profile-form .account-profile-actions button.primary[data-account-profile-save]:not(:disabled):hover{color:#ffffff!important;background:linear-gradient(120deg,#8b3bd0,#57198c)!important;border-color:#d98cff!important}
+#local-account-profile-form .account-profile-actions button.primary[data-account-profile-save]:disabled{color:#9a8aab!important;background:#1d1427!important;border-color:#4a375c!important;opacity:.55!important;cursor:not-allowed!important;box-shadow:none!important}
