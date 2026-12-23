@@ -436,7 +436,7 @@
           const cover=String(raw.artwork?.cover||raw.coverUrl||raw.artworkUrl||'').trim();
           if(!cover)continue;
           const item={catalogId:String(raw.catalogId||''),title:String(raw.title||''),
-            collectionId:getCollectionId(raw.collectionId||raw.collectionKey),cover};
+            collectionId:getCollectionId(raw.collectionId||raw.collectionKey||raw.collection),cover};
           if(item.catalogId&&!byId.has(item.catalogId))byId.set(item.catalogId,item);
           const key=item.collectionId+'|'+normalize(item.title);
           if(!byKey.has(key))byKey.set(key,[]);
@@ -455,11 +455,24 @@
   }
   async function resolvePersonalCover(entry,collectionId,localIndex){
     const linkedId=String(entry?.masterCatalogId||entry?.catalogSourceId||'').trim();
-    const local=(linkedId&&localIndex?.byId.get(linkedId))||
-      (localIndex?.byKey.get(collectionId+'|'+normalize(entry?.title))||[])[0];
+    const exactKey=collectionId+'|'+normalize(entry?.title);
+    const exactMatches=(localIndex?.byKey.get(exactKey)||[])
+      .filter(item=>item.collectionId===collectionId&&normalize(item.title)===normalize(entry?.title));
+    const linked=linkedId?localIndex?.byId.get(linkedId):null;
+    // Exact match only, never fuzzy: a linked id is trusted only when that
+    // local record's normalized title+collection also match this entry
+    // (v437 linked One Piece art to Broly through an unchecked match).
+    // If several exact-title records carry different covers and the linked
+    // id does not pick one of them, the cover is ambiguous: resolve none
+    // rather than guess.
+    let local=null;
+    if(linked&&exactMatches.includes(linked))local=linked;
+    else if(exactMatches.length&&new Set(exactMatches.map(item=>item.cover)).size===1)local=exactMatches[0];
     const personal=String(entry?.coverImage||'').trim();
+    // Default-mode entries display the local catalog cover; their stored
+    // coverImage is stale/not displayed and must never be used as fallback.
     const candidates=entry?.artworkSourceModes?.cover==='default'
-      ?[local?.cover,personal]:[personal,local?.cover];
+      ?[local?.cover]:[personal,local?.cover];
     for(const candidate of candidates){
       const value=String(candidate||'').trim();
       if(!value)continue;
@@ -498,7 +511,7 @@
       for(const r of catalog){const k=getCollectionId(r.collectionId)+'|'+normalize(r.title);
         if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(r)}
       const localIndex=await localCatalogArtworkIndex();
-      const jobs=[];let skipped=0,noMatch=0;const noArtTitles=[],queuedRecords=new Set();
+      const jobs=[];let skipped=0,noMatch=0;const noArtTitles=[],queuedRecords=new Set(),repairedTitles=[];
       const touched=new Map();
       for(const entry of Array.isArray(context.entries)?context.entries:[]){
         const collectionId=personalCollectionId(entry),title=String(entry?.title||'').trim();
@@ -509,14 +522,29 @@
         // normalize identically), preferring a coverless record so a
         // duplicate title can never block filling the missing cover.
         const candidates=byKey.get(collectionId+'|'+normalize(title))||[];
-        const record=(linkedId&&byId.get(linkedId))||
+        const linkedRecord=linkedId?byId.get(linkedId):null;
+        // Exact title+collection only: a linked id pointing at a differently
+        // titled record is a wrong link, never a match.
+        const record=(linkedRecord&&candidates.includes(linkedRecord)?linkedRecord:null)||
           candidates.find(r=>!/^https:\/\//i.test(String(r.artwork?.cover||'')))||candidates[0];
         if(!record){noMatch++;continue}
-        // home feature art stays personal/local, never catalog: cover only.
-        if(/^https:\/\//i.test(String(record.artwork?.cover||''))){skipped++;continue}
         if(queuedRecords.has(record.catalogId))continue;
+        // home feature art stays personal/local, never catalog: cover only.
+        const currentCover=String(record.artwork?.cover||'').trim();
+        let repairing=false;
+        if(/^https:\/\//i.test(currentCover)){
+          const currentPath=storagePathFromUrl(currentCover);
+          // Covers stored under catalog/ were uploaded/deduped for the
+          // catalog. Anything else (personal-folder or external link, e.g.
+          // the wrong One Piece cover linked to Broly in v437) is suspicious:
+          // re-resolve the exact cover and replace it if it differs.
+          if(/^catalog\//i.test(currentPath)){skipped++;continue}
+          repairing=true;
+        }
         const resolved=await resolvePersonalCover(entry,collectionId,localIndex);
-        if(!resolved){noArtTitles.push(title);continue}
+        if(!resolved){if(repairing)skipped++;else noArtTitles.push(title);continue}
+        if(repairing&&resolved.kind==='link'&&resolved.value===currentCover){skipped++;continue}
+        if(repairing)repairedTitles.push(title);
         record.artwork={cover:null,homeFeature:null,...(record.artwork||{})};
         queuedRecords.add(record.catalogId);
         if(resolved.kind==='link'){record.artwork.cover=resolved.value;touched.set(record.catalogId,record);jobs.push({record,slot:'cover',linked:true})}
@@ -535,7 +563,8 @@
       }
       const linked=jobs.filter(j=>j.linked).length;
       const noArtNote=noArtTitles.length?`, ${noArtTitles.length} matched ${noArtTitles.length===1?'entry':'entries'} had no usable cover (${noArtTitles.slice(0,5).map(t=>'\u201c'+t+'\u201d').join('; ')}${noArtTitles.length>5?'; \u2026':''})`:'';
-      libraryMessage=`Bulk artwork complete: ${uploaded} uploaded, ${reused} reused identical existing artwork, ${linked} linked, ${records.length} catalog entries updated, ${skipped} already had artwork${failed?`, ${failed} failed`:''}${noMatch?`, ${noMatch} entries had no catalog match`:''}${noArtNote}.`;
+      const repairedNote=repairedTitles.length?`, ${repairedTitles.length} mismatched cover${repairedTitles.length===1?'':'s'} repaired (${repairedTitles.slice(0,5).map(t=>'\u201c'+t+'\u201d').join('; ')}${repairedTitles.length>5?'; \u2026':''})`:'';
+      libraryMessage=`Bulk artwork complete: ${uploaded} uploaded, ${reused} reused identical existing artwork, ${linked} linked, ${records.length} catalog entries updated, ${skipped} already had artwork${repairedNote}${failed?`, ${failed} failed`:''}${noMatch?`, ${noMatch} entries had no catalog match`:''}${noArtNote}.`;
       window.dispatchEvent(new CustomEvent('archive:master-catalog-updated'));
       if(typeof toast==='function')toast(libraryMessage);
       await loadLibrary();
@@ -1642,7 +1671,7 @@
     try{
       await loadCatalog();
       const existingKeys=new Set(catalog.map(item=>getCollectionId(item.collectionId)+'|'+normalize(item.title)));
-      const existingIds=new Set(catalog.map(item=>String(item.catalogId)));
+      const existingById=new Map(catalog.map(item=>[String(item.catalogId),item]));
       const entries=Array.isArray(context.entries)?context.entries:[];
       const fresh=[];let skipped=0;const seenPersonalKeys=new Set(),duplicateSkipped=new Map();
       for(const entry of entries){
@@ -1651,7 +1680,9 @@
         const linkedId=String(entry.masterCatalogId||entry.catalogSourceId||'').trim();
         const key=collectionId+'|'+normalize(title);
         const personalDuplicate=seenPersonalKeys.has(key);seenPersonalKeys.add(key);
-        if(existingKeys.has(key)||(linkedId&&existingIds.has(linkedId))){
+        const linkedRecord=linkedId?existingById.get(linkedId):null;
+        const linkedExact=!!linkedRecord&&getCollectionId(linkedRecord.collectionId)===collectionId&&normalize(linkedRecord.title)===normalize(title);
+        if(existingKeys.has(key)||linkedExact){
           skipped++;
           if(personalDuplicate){
             const known=duplicateSkipped.get(key);

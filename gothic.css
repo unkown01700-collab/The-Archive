@@ -2892,3 +2892,17 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
 @media(max-width:650px){
   #catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button[data-catalog-action="dedupe-artwork"]{flex:1 1 40%!important;min-width:0!important;padding:0 8px!important;font-size:13px!important;white-space:normal!important;text-align:center!important}
 }
+
+/* Artwork Library toolbar single line (v438): Card/Home category buttons and
+   Upload/Bulk/Remove/Find/Dedupe actions all on one row. Smaller font and
+   padding, nowrap everywhere; the row scrolls sideways instead of wrapping
+   when the panel is too narrow (mobile included). */
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-category-row{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;align-items:center!important;gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important;padding-bottom:2px!important;scrollbar-width:none!important}
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-category-row::-webkit-scrollbar{display:none!important}
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-categories{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:center!important;margin:0!important;flex:0 0 auto!important}
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:6px!important;align-items:center!important;margin:0 0 0 auto!important;flex:0 0 auto!important;max-width:none!important;width:auto!important}
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-categories>button,#catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important;padding:0 10px!important;box-sizing:border-box!important;font-size:12px!important;line-height:1!important;white-space:nowrap!important;flex:0 0 auto!important;vertical-align:top!important}
+@media(max-width:650px){
+  #catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions{margin-left:auto!important;width:auto!important;flex-wrap:nowrap!important}
+  #catalog-management .catalog-artwork-toolbar .catalog-artwork-categories>button,#catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button{flex:0 0 auto!important;min-width:0!important;padding:0 8px!important;font-size:11.5px!important;white-space:nowrap!important;text-align:center!important}
+}
