@@ -414,6 +414,76 @@
     }
     return {uploaded,reused,failed};
   }
+
+  // Personal entries using catalog-default artwork have an empty coverImage:
+  // the cover they display comes from the old local catalog
+  // (catalog/master-catalog.json -> artwork/<hash> files). Bulk artwork used
+  // to skip those entries silently, leaving the online catalog record
+  // coverless forever (e.g. Dragon Ball Z: Broly - The Legendary Super
+  // Saiyan). Resolve the actual displayed cover instead: personal data URL /
+  // https link first (or local-catalog art first for default-mode entries),
+  // fetching local artwork files and converting them to data URLs so they
+  // can be uploaded to online storage like any other cover.
+  async function localCatalogArtworkIndex(){
+    const byId=new Map(),byKey=new Map();
+    try{
+      const source=window.archiveMasterCatalogDataSource;
+      if(source&&typeof source.listEntries==='function'){
+        const response=await source.listEntries({});
+        const rows=Array.isArray(response)?response:Array.isArray(response?.entries)?response.entries:[];
+        for(const raw of rows){
+          if(!raw||typeof raw!=='object')continue;
+          const cover=String(raw.artwork?.cover||raw.coverUrl||raw.artworkUrl||'').trim();
+          if(!cover)continue;
+          const item={catalogId:String(raw.catalogId||''),title:String(raw.title||''),
+            collectionId:getCollectionId(raw.collectionId||raw.collectionKey),cover};
+          if(item.catalogId&&!byId.has(item.catalogId))byId.set(item.catalogId,item);
+          const key=item.collectionId+'|'+normalize(item.title);
+          if(!byKey.has(key))byKey.set(key,[]);
+          byKey.get(key).push(item);
+        }
+      }
+    }catch(failure){console.warn('Local catalog artwork lookup failed:',failure.message)}
+    return {byId,byKey};
+  }
+  async function fetchCoverAsDataUrl(url){
+    const response=await fetch(url,{credentials:'same-origin'});
+    if(!response.ok)throw new Error('Cover download failed ('+response.status+').');
+    const blob=await response.blob();
+    if(!/^image\/(png|jpeg|webp)$/i.test(blob.type||''))throw new Error('Cover is not a PNG, JPEG, or WebP image.');
+    return fileAsDataURL(blob);
+  }
+  async function resolvePersonalCover(entry,collectionId,localIndex){
+    const linkedId=String(entry?.masterCatalogId||entry?.catalogSourceId||'').trim();
+    const local=(linkedId&&localIndex?.byId.get(linkedId))||
+      (localIndex?.byKey.get(collectionId+'|'+normalize(entry?.title))||[])[0];
+    const personal=String(entry?.coverImage||'').trim();
+    const candidates=entry?.artworkSourceModes?.cover==='default'
+      ?[local?.cover,personal]:[personal,local?.cover];
+    for(const candidate of candidates){
+      const value=String(candidate||'').trim();
+      if(!value)continue;
+      if(value.startsWith('data:image/'))return {kind:'upload',value};
+      if(/^artwork\/[a-f0-9]{64}\.(?:webp|png|jpg)$/i.test(value)){
+        try{return {kind:'upload',value:await fetchCoverAsDataUrl(new URL('./catalog/'+value,document.baseURI).href)}}
+        catch(failure){console.warn('Local catalog cover fetch failed:',entry?.title,failure.message);continue}
+      }
+      if(/^https:\/\//i.test(value)){
+        // A same-origin catalog/artwork file is local art, not a stable
+        // online link: upload its bytes to storage instead of linking it.
+        try{
+          const url=new URL(value);
+          if(url.origin===location.origin&&url.pathname.includes('/catalog/artwork/'))
+            return {kind:'upload',value:await fetchCoverAsDataUrl(url.href)};
+        }catch(failure){console.warn('Local catalog cover fetch failed:',entry?.title,failure.message);continue}
+        return {kind:'link',value};
+      }
+      // Any other relative path: try fetching it same-origin.
+      try{return {kind:'upload',value:await fetchCoverAsDataUrl(new URL(value,document.baseURI).href)}}
+      catch(failure){console.warn('Cover fetch failed:',entry?.title,failure.message)}
+    }
+    return null;
+  }
   async function bulkUploadEntryArtwork(button){
     if(libraryBulkRunning)return;
     if(!onlineCatalog()){libraryMessage='Bulk artwork upload works in online mode: sign in on the online site as developer, then run it there.';renderLibraryStatus();return}
@@ -425,23 +495,32 @@
       catalog=await loadCatalogOnline();
       const byId=new Map(catalog.map(r=>[String(r.catalogId),r]));
       const byKey=new Map();
-      for(const r of catalog){const k=getCollectionId(r.collectionId)+'|'+normalize(r.title);byKey.set(k,byKey.has(k)?null:r)}
-      const jobs=[];let skipped=0,noArt=0,noMatch=0;
+      for(const r of catalog){const k=getCollectionId(r.collectionId)+'|'+normalize(r.title);
+        if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(r)}
+      const localIndex=await localCatalogArtworkIndex();
+      const jobs=[];let skipped=0,noMatch=0;const noArtTitles=[],queuedRecords=new Set();
       const touched=new Map();
       for(const entry of Array.isArray(context.entries)?context.entries:[]){
         const collectionId=personalCollectionId(entry),title=String(entry?.title||'').trim();
         if(!collectionId||!title)continue;
         const linkedId=String(entry.masterCatalogId||entry.catalogSourceId||'').trim();
-        const record=(linkedId&&byId.get(linkedId))||byKey.get(collectionId+'|'+normalize(title));
+        // Linked id may point at the old local catalog (not online): fall
+        // back to normalized title+collection (dash/punctuation variants
+        // normalize identically), preferring a coverless record so a
+        // duplicate title can never block filling the missing cover.
+        const candidates=byKey.get(collectionId+'|'+normalize(title))||[];
+        const record=(linkedId&&byId.get(linkedId))||
+          candidates.find(r=>!/^https:\/\//i.test(String(r.artwork?.cover||'')))||candidates[0];
         if(!record){noMatch++;continue}
-        for(const [slot,field,suffix] of [['cover','coverImage','cover']]){ // home feature art stays personal/local, never catalog
-          if(/^https:\/\//i.test(String(record.artwork?.[slot]||''))){skipped++;continue}
-          const value=String(entry[field]||'');
-          if(entry.artworkSourceModes?.[slot]==='default'||!value){noArt++;continue}
-          if(/^https:\/\//i.test(value)){record.artwork[slot]=value;touched.set(record.catalogId,record);jobs.push({record,slot,linked:true})}
-          else if(value.startsWith('data:image/'))jobs.push({record,slot,suffix,value});
-          else noArt++;
-        }
+        // home feature art stays personal/local, never catalog: cover only.
+        if(/^https:\/\//i.test(String(record.artwork?.cover||''))){skipped++;continue}
+        if(queuedRecords.has(record.catalogId))continue;
+        const resolved=await resolvePersonalCover(entry,collectionId,localIndex);
+        if(!resolved){noArtTitles.push(title);continue}
+        record.artwork={cover:null,homeFeature:null,...(record.artwork||{})};
+        queuedRecords.add(record.catalogId);
+        if(resolved.kind==='link'){record.artwork.cover=resolved.value;touched.set(record.catalogId,record);jobs.push({record,slot:'cover',linked:true})}
+        else jobs.push({record,slot:'cover',suffix:'cover',value:resolved.value});
       }
       const uploads=jobs.filter(j=>!j.linked);
       const {uploaded,reused,failed}=await uploadCatalogArtworkJobs(uploads,catalog,message=>{
@@ -455,7 +534,8 @@
           body:records.slice(i,i+100).map(recordToRow),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
       }
       const linked=jobs.filter(j=>j.linked).length;
-      libraryMessage=`Bulk artwork complete: ${uploaded} uploaded, ${reused} reused identical existing artwork, ${linked} linked, ${records.length} catalog entries updated, ${skipped} already had artwork${failed?`, ${failed} failed`:''}${noMatch?`, ${noMatch} entries had no catalog match`:''}.`;
+      const noArtNote=noArtTitles.length?`, ${noArtTitles.length} matched ${noArtTitles.length===1?'entry':'entries'} had no usable cover (${noArtTitles.slice(0,5).map(t=>'\u201c'+t+'\u201d').join('; ')}${noArtTitles.length>5?'; \u2026':''})`:'';
+      libraryMessage=`Bulk artwork complete: ${uploaded} uploaded, ${reused} reused identical existing artwork, ${linked} linked, ${records.length} catalog entries updated, ${skipped} already had artwork${failed?`, ${failed} failed`:''}${noMatch?`, ${noMatch} entries had no catalog match`:''}${noArtNote}.`;
       window.dispatchEvent(new CustomEvent('archive:master-catalog-updated'));
       if(typeof toast==='function')toast(libraryMessage);
       await loadLibrary();
@@ -1622,12 +1702,14 @@
       progress();
       // Upload artwork first (batches of 4); a failed image never blocks the entry.
       const artJobs=[];
+      const localIndex=fresh.length?await localCatalogArtworkIndex():null;
       for(const {entry,record} of fresh){
-        for(const [slot,field,suffix] of [['cover','coverImage','cover']]){ // home feature art stays personal/local, never catalog
-          const value=String(entry[field]||'');
-          if(/^https:\/\//i.test(value))record.artwork[slot]=value;
-          else if(value.startsWith('data:image/'))artJobs.push({record,slot,suffix,value});
-        }
+        // Cover only (home feature stays personal/local). Default-mode
+        // entries resolve their displayed local-catalog cover too.
+        const resolved=await resolvePersonalCover(entry,record.collectionId,localIndex);
+        if(!resolved)continue;
+        if(resolved.kind==='link')record.artwork.cover=resolved.value;
+        else artJobs.push({record,slot:'cover',suffix:'cover',value:resolved.value});
       }
       const artResult=await uploadCatalogArtworkJobs(artJobs,catalog,message=>{
         bulkMessage='Bulk add: '+message+'…';renderStatus();
