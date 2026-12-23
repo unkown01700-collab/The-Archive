@@ -30,6 +30,8 @@
   const getCollectionId=value=>{const normalized=String(value??'').trim().toLowerCase().replace(/\s+/g,' ');if(['games','game','gaming','gaming bookshelf'].includes(normalized))return'gaming';if(normalized.includes('dlc')||normalized.includes('expansion'))return'dlc';if(normalized==='anime'||normalized==='anime library'||normalized==='anime series')return'anime';if(normalized.includes('movie'))return'anime movies';return''};
   const labelFor=id=>collections.find(([key])=>key===id)?.[1]||id;
   const personalCollectionId=entry=>{const category=context.categories.find(item=>item.id===entry?.category);return getCollectionId(category?.type)||getCollectionId(category?.name)||getCollectionId(category?.id)||getCollectionId(entry?.category)};
+  const franchiseNameForEntry=entry=>String((context.franchises||[]).find(fr=>fr.id===entry?.franchiseId)?.name||'').trim().slice(0,100);
+  const catalogFranchiseName=record=>String(record?.franchise||record?.franchiseName||'').trim().slice(0,100);
   let enabled=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname)&&((location.port||'80')==='4173'||new URLSearchParams(location.search).get('catalogAdminTest')==='1'),desktopDiscovery=null;
   const isEnabled=()=>enabled||window.archiveOnline?.isDeveloper===true;
   window.addEventListener('archive:developer-profile',()=>{if(window.archiveOnline?.isDeveloper===true)window.dispatchEvent(new Event('archive-catalog-management-enabled'))});
@@ -45,13 +47,14 @@
     record.catalogId=String(row.id||data.catalogId||'');
     record.collectionId=getCollectionId(row.collection)||getCollectionId(data.collectionId)||'gaming';
     record.title=String(row.title||data.title||'');
+    record.franchise=catalogFranchiseName(data);delete record.franchiseName;
     record.published=row.status!=='unpublished'&&data.published!==false;
     record.artwork={cover:null,homeFeature:null,...(data.artwork||{})};
     if(row.artwork_url)record.artwork.cover=row.artwork_url;
     return record;
   }
   function recordToRow(record){
-    const data=structuredClone(record);
+    const data=structuredClone(record);data.franchise=catalogFranchiseName(record);delete data.franchiseName;
     const cover=String(record.artwork?.cover||'');
     return{id:String(record.catalogId),collection:getCollectionId(record.collectionId)||'gaming',
       title:String(record.title||''),data,
@@ -240,6 +243,7 @@
     if(!editorState)return;
     if(event.target.matches('[name="releaseDate"]'))updateCatalogDate(event.target);
     if(event.target.matches('#dlc-parent-game,#anime-movie-parent-anime')){editorState.draft.parentCatalogId=event.target.value||'';editorState.reviewWarnings=editorState.reviewWarnings.filter(item=>item.field!=='parentCatalogId');const status=event.target.form?.querySelector('[data-editor-status]');if(status)status.textContent='';renderCatalogParentWarning(event.target.form)}
+    if(event.target.matches('[name="franchiseId"]'))editorState.draft.franchise=String(event.target.value||'').trim().slice(0,100);
     if(event.target.matches('[name="category"]'))onCatalogCategoryChange(event.target.form);else if(event.target.matches('[name="mediaType"]'))applyCatalogFieldRules();
     if(event.target.matches('#cover-file,#home-feature-file')){const slot=event.target.id==='cover-file'?'cover':'homeFeature';editorState.artworkChoiceVersion[slot]++;watchCatalogArtworkFile(slot,event.target)}
   }
@@ -822,8 +826,8 @@
   function renderCounters(){const root=document.querySelector('[data-catalog-counters]');if(!root)return;const counts=countByCollection(),total=catalog.length,published=catalog.filter(item=>item.published!==false).length,unpublished=total-published;const cards=[['Total catalog entries',total,published,unpublished],...collections.map(([id,label])=>[`${label} entries`,counts[id].total,counts[id].published,counts[id].unpublished])];root.innerHTML=cards.map(([label,value,pub,unpub])=>`<article class="catalog-management-counter"><span>${esc(label)}</span><strong>${value.toLocaleString()}</strong><small>Published ${pub.toLocaleString()} · Unpublished ${unpub.toLocaleString()}</small></article>`).join('')}
   function renderStatus(){const node=document.querySelector('[data-catalog-status]');if(!node)return;const message=error||bulkMessage||(loading?'Loading catalog…':catalog.length?'':'No catalog records are available.');node.textContent=message;node.hidden=!message}
   function artworkPath(record){const value=String(record?.artwork?.cover||'');if(/^https:\/\//i.test(value))return `<img src="${esc(value)}" alt="" loading="lazy">`;return /^artwork\/[a-f0-9]{64}\.(?:webp|png|jpg)$/i.test(value)?`<img src="./catalog/${esc(value)}" alt="" loading="lazy">`:'<span class="catalog-management-art-placeholder" aria-hidden="true"></span>'}
-  function visibleEntries(){const query=normalize(search);return catalog.filter(record=>(filter==='all'||getCollectionId(record.collectionId)===filter)&&(visibility==='all'||(visibility==='published'?record.published!==false:record.published===false))&&(!query||normalize(record.title).includes(query))).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{sensitivity:'base'}))}
-  function renderList(){const root=document.querySelector('[data-catalog-list]');if(!root)return;const records=visibleEntries();root.innerHTML=records.length?records.map(record=>`<article class="catalog-management-row"><span class="catalog-management-row-art">${artworkPath(record)}</span><span class="catalog-management-row-copy"><strong>${esc(record.title)}</strong><small>${esc(labelFor(getCollectionId(record.collectionId)))}${record.releaseYear?` · ${esc(record.releaseYear)}`:''} · ${record.published===false?'Unpublished':'Published'}</small></span><span class="catalog-management-row-actions"><button type="button" data-catalog-action="edit" data-catalog-id="${esc(record.catalogId)}">Edit</button><button type="button" data-catalog-action="${record.published===false?'restore':'unpublish'}" data-catalog-id="${esc(record.catalogId)}">${record.published===false?'Restore':'Unpublish'}</button></span></article>`).join(''):'<p class="catalog-management-empty">No matching catalog entries.</p>'}
+  function visibleEntries(){const query=normalize(search);return catalog.filter(record=>(filter==='all'||getCollectionId(record.collectionId)===filter)&&(visibility==='all'||(visibility==='published'?record.published!==false:record.published===false))&&(!query||normalize(record.title).includes(query)||normalize(catalogFranchiseName(record)).includes(query))).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{sensitivity:'base'}))}
+  function renderList(){const root=document.querySelector('[data-catalog-list]');if(!root)return;const records=visibleEntries();root.innerHTML=records.length?records.map(record=>`<article class="catalog-management-row"><span class="catalog-management-row-art">${artworkPath(record)}</span><span class="catalog-management-row-copy"><strong>${esc(record.title)}</strong><small>${esc(labelFor(getCollectionId(record.collectionId)))}${record.releaseYear?` · ${esc(record.releaseYear)}`:''}${catalogFranchiseName(record)?` · ${esc(catalogFranchiseName(record))}`:''} · ${record.published===false?'Unpublished':'Published'}</small></span><span class="catalog-management-row-actions"><button type="button" data-catalog-action="edit" data-catalog-id="${esc(record.catalogId)}">Edit</button><button type="button" data-catalog-action="${record.published===false?'restore':'unpublish'}" data-catalog-id="${esc(record.catalogId)}">${record.published===false?'Restore':'Unpublish'}</button></span></article>`).join(''):'<p class="catalog-management-empty">No matching catalog entries.</p>'}
   function statusOptions(current){const set=[...adaptationOptions,...(Array.isArray(current)?current:[])];return [...new Set(set)].map(value=>`<label class="catalog-management-check"><input type="checkbox" name="adaptationStatuses" value="${esc(value)}" ${(editorState.draft.adaptationStatuses||[]).includes(value)?'checked':''}>${esc(value)}</label>`).join('')}
   function selectOptions(rows,value,placeholder){return `<option value="">${esc(placeholder)}</option>${rows.map(row=>`<option value="${esc(row.catalogId)}" ${String(value||'')===String(row.catalogId)?'selected':''}>${esc(row.title)}${row.releaseYear?` (${esc(row.releaseYear)})`:''}</option>`).join('')}`}
   function relationIds(key){
@@ -954,6 +958,17 @@
     for(const node of form.querySelectorAll('[data-review-warning="parentCatalogId"]'))node.remove();
     const warning=fieldWarningMarkup('parentCatalogId');if(warning)select.closest('label')?.insertAdjacentHTML('afterend',warning);
   }
+  function populateCatalogFranchiseOptions(form){
+    const field=form?.querySelector('#franchise-field'),select=form?.elements.namedItem('franchiseId');
+    if(!field||!select)return;
+    const current=catalogFranchiseName(editorState?.draft);
+    const names=[...new Set((context.franchises||[]).map(fr=>String(fr.name||'').trim()).filter(Boolean))]
+      .sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
+    if(current&&!names.some(name=>name.toLocaleLowerCase()===current.toLocaleLowerCase()))names.push(current);
+    select.replaceChildren(new Option('No franchise',''),...names.map(name=>new Option(name,name)));
+    select.value=names.find(name=>name.toLocaleLowerCase()===current.toLocaleLowerCase())||'';
+    field.hidden=false;
+  }
   function applyCatalogFieldRules(){
     if(!editorState||!dialog)return;
     const form=dialog.querySelector('#entry-form');
@@ -964,7 +979,7 @@
     ensureCatalogTotalEpisodesField(form).hidden=!reviewRuleRelevant('totalEpisodes',collectionId,mediaType);
     setCatalogParentGameOptions(form,collectionId);
     setCatalogParentAnimeOptions(form,collectionId);
-    const franchiseField=form.querySelector('#franchise-field');if(franchiseField)franchiseField.hidden=true;const related=form.querySelector('#related-works-editor');
+    populateCatalogFranchiseOptions(form);const related=form.querySelector('#related-works-editor');
     const intro=form.querySelector('#related-works-editor > .subtle');if(intro)intro.textContent='Link related entries from the Master Catalog. Links never create or delete entries.';
     renderCatalogRelations();if(related)related.hidden=true;
     renderCatalogParentWarning(form);
@@ -984,7 +999,7 @@
     while(relationHost?.firstChild)relationNodes.append(relationHost.firstChild);
     const nodes=[form,...form.querySelectorAll('*')],attributes=nodes.map(node=>[node,[...node.attributes].map(attribute=>[attribute.name,attribute.value])]);
     const values=[...form.querySelectorAll('input,select,textarea')].map(node=>[node,node.value,node.checked]);
-    const selectMarkup=['#entry-category','#entry-status','#entry-rank','#dlc-parent-game','#anime-movie-parent-anime'].map(selector=>{const node=form.querySelector(selector);return[node,node?.innerHTML]});
+    const selectMarkup=['#entry-category','#entry-status','#entry-rank','#dlc-parent-game','#anime-movie-parent-anime','#entry-franchise'].map(selector=>{const node=form.querySelector(selector);return[node,node?.innerHTML]});
     return{form,dialogAttributes:[...dialog.attributes].map(attribute=>[attribute.name,attribute.value]),attributes,values,selectMarkup,relationHost,relationNodes,
       editorTitle:form.querySelector('#editor-title')?.textContent||'',actions:['#delete-entry','#add-cover-artwork','#add-home-feature-artwork','#remove-cover','#remove-home-feature'].map(selector=>{const node=form.querySelector(selector);return[node,node?.onclick]}),
       actionText:['#delete-entry','#add-cover-artwork','#add-home-feature-artwork','#remove-cover','#remove-home-feature','button[type="submit"]'].map(selector=>{const node=form.querySelector(selector);return[node,node?.textContent]}),
@@ -1053,7 +1068,7 @@
   }  function newDraft(){
     return{catalogId:'',title:'',collectionId:'gaming',releaseDate:'',releaseYear:'',releaseNote:'',mediaType:'',genres:[],
       totalEpisodes:'',episodeLengthMinutes:'',adaptationStatuses:[],ongoingSeries:false,parentCatalogId:'',
-      relatedWorks:{movies:[],ovas:[],specials:[],series:[]},notes:'',artwork:{cover:null,homeFeature:null}};
+      relatedWorks:{movies:[],ovas:[],specials:[],series:[]},franchise:'',notes:'',artwork:{cover:null,homeFeature:null}};
   }
   function getEntryTitleMap(){return new Map(catalog.map(item=>[item.catalogId,item]))}
   function bestCatalogMatch(entry,collectionId){
@@ -1201,6 +1216,7 @@
     d.episodeLengthMinutes=Number.isSafeInteger(Number(entry.episodeLengthMinutes))&&Number(entry.episodeLengthMinutes)>0?Number(entry.episodeLengthMinutes):'';
     d.adaptationStatuses=Array.isArray(entry.adaptationStatuses)?[...entry.adaptationStatuses]:[];
     d.ongoingSeries=Boolean(entry.ongoingSeries);
+    d.franchise=franchiseNameForEntry(entry);
     d.notes=String(entry.notes??'');
     const parentId=String(entry.parentGameId||'');
     if(parentId){
@@ -1264,6 +1280,7 @@
     if(d.collectionId==='dlc')d.parentCatalogId=get('parentGameId')||null;
     else if(d.collectionId==='anime movies')d.parentCatalogId=get('parentAnimeId')||null;
     else d.parentCatalogId=null;
+    d.franchise=get('franchiseId').slice(0,100);
     d.notes=raw('notes');
     d.relatedWorks=Object.fromEntries(['movies','ovas','specials','series'].map(key=>[key,[...new Set(editorState.draft.relatedWorks?.[key]||[])]]));
     d.artwork={...d.artwork};
@@ -1337,6 +1354,7 @@
     appendCatalogInspectorField(fields,'Publication',publication);
     appendCatalogInspectorField(fields,'Release date',record.releaseDate||record.releaseYear);
     appendCatalogInspectorField(fields,'Media type',record.mediaType);
+    appendCatalogInspectorField(fields,'Franchise',catalogFranchiseName(record));
     appendCatalogInspectorField(fields,'Edition / version',record.editionVersion||record.edition||record.version);
     const parentRecord=record.parentCatalogId?catalog.find(item=>item.catalogId===record.parentCatalogId):null;
     appendCatalogInspectorField(fields,'Parent',parentRecord?.title||record.parentCatalogId);
@@ -1724,6 +1742,8 @@
     try{
       await loadCatalog();
       const existingKeys=new Set(catalog.map(item=>getCollectionId(item.collectionId)+'|'+normalize(item.title)));
+      const existingByKey=new Map();for(const item of catalog){const itemKey=getCollectionId(item.collectionId)+'|'+normalize(item.title);if(!existingByKey.has(itemKey))existingByKey.set(itemKey,item)}
+      const freshByKey=new Map(),franchiseSync=new Map();
       const existingById=new Map(catalog.map(item=>[String(item.catalogId),item]));
       const entries=Array.isArray(context.entries)?context.entries:[];
       const fresh=[];let skipped=0;const seenPersonalKeys=new Set(),duplicateSkipped=new Map();
@@ -1737,6 +1757,16 @@
         const linkedExact=!!linkedRecord&&getCollectionId(linkedRecord.collectionId)===collectionId&&normalize(linkedRecord.title)===normalize(title);
         if(existingKeys.has(key)||linkedExact){
           skipped++;
+          const desiredFranchise=franchiseNameForEntry(entry),freshMatch=freshByKey.get(key);
+          const franchiseUnknown=Boolean(entry.franchiseId)&&!desiredFranchise;
+          if(freshMatch){if(!freshMatch.franchise&&desiredFranchise)freshMatch.franchise=desiredFranchise}
+          else{
+            const existingRecord=linkedExact?linkedRecord:existingByKey.get(key);
+            if(existingRecord&&!franchiseUnknown){
+              const known=franchiseSync.get(existingRecord.catalogId);
+              if(!known||(!known.franchise&&desiredFranchise))franchiseSync.set(existingRecord.catalogId,{record:existingRecord,franchise:desiredFranchise});
+            }
+          }
           if(personalDuplicate){
             const known=duplicateSkipped.get(key);
             if(known)known.extraCopies++;else duplicateSkipped.set(key,{title,collectionId,extraCopies:1});
@@ -1756,10 +1786,11 @@
           episodeLengthMinutes:Number.isSafeInteger(Number(entry.episodeLengthMinutes))&&Number(entry.episodeLengthMinutes)>0?Number(entry.episodeLengthMinutes):'',
           adaptationStatuses:Array.isArray(entry.adaptationStatuses)?[...entry.adaptationStatuses]:[],
           ongoingSeries:entry.ongoingSeries===true,
+          franchise:franchiseNameForEntry(entry),
           notes:String(entry.notes||''),
           artwork:{cover:null,homeFeature:null},
           published:true};
-        fresh.push({entry,record});
+        fresh.push({entry,record});freshByKey.set(key,record);
       }
       // Resolve parents/relations against existing catalog + this batch.
       const byPersonalId=new Map(fresh.map(({entry,record})=>[String(entry.id),record.catalogId]));
@@ -1822,9 +1853,35 @@
         }
         progress();
       }
+      // Sync franchise assignments onto existing catalog entries too:
+      // the personal collection is the source of truth (assign, change,
+      // or clear), so re-running bulk after tagging updates the catalog.
+      let franchiseUpdated=0,franchiseFailed=0;
+      const franchiseChanges=[...franchiseSync.values()]
+        .filter(({record,franchise})=>catalogFranchiseName(record)!==franchise)
+        .map(({record,franchise})=>({...structuredClone(record),franchise}));
+      for(let i=0;i<franchiseChanges.length;i+=100){
+        const chunk=franchiseChanges.slice(i,i+100);
+        try{
+          await window.archiveOnline.restRequest('catalog_entries?on_conflict=id',{
+            method:'POST',body:chunk.map(record=>recordToRow(record)),
+            headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+          franchiseUpdated+=chunk.length;
+        }catch(failure){
+          for(const record of chunk){
+            try{
+              await window.archiveOnline.restRequest('catalog_entries?on_conflict=id',{
+                method:'POST',body:[recordToRow(record)],
+                headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+              franchiseUpdated++;
+            }catch(single){franchiseFailed++;console.warn('Bulk franchise sync failed:',record.title,single.message)}
+          }
+        }
+        bulkMessage=`Bulk add: syncing franchise assignments ${franchiseUpdated+franchiseFailed} / ${franchiseChanges.length}…`;renderStatus();
+      }
       await loadCatalog();
       const duplicateNote=duplicateSkipped.size?` In-collection duplicate${duplicateSkipped.size===1?'':'s'} skipped: ${[...duplicateSkipped.values()].map(item=>`\u201c${item.title}\u201d (${labelFor(item.collectionId)}${item.extraCopies>1?`, ${item.extraCopies} extra copies`:''})`).join('; ')}.`:'';
-      bulkMessage=`Bulk add complete: ${added} added, ${skipped} skipped (already in catalog)${failed?`, ${failed} failed`:''}${artworkReused?`, ${artworkReused} covers reused identical existing artwork`:''}${artworkFailed?`, ${artworkFailed} artwork uploads failed (entries added without that art)`:''}.${duplicateNote}`;
+      bulkMessage=`Bulk add complete: ${added} added, ${skipped} skipped (already in catalog)${failed?`, ${failed} failed`:''}${artworkReused?`, ${artworkReused} covers reused identical existing artwork`:''}${artworkFailed?`, ${artworkFailed} artwork uploads failed (entries added without that art)`:''}${franchiseUpdated?`, ${franchiseUpdated} franchise assignment${franchiseUpdated===1?'':'s'} synced`:''}${franchiseFailed?`, ${franchiseFailed} franchise syncs failed`:''}.${duplicateNote}`;
       error='';renderStatus();
       window.dispatchEvent(new CustomEvent('archive:master-catalog-updated'));
       if(typeof toast==='function')toast(bulkMessage);
