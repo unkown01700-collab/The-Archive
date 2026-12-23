@@ -1,0 +1,232 @@
+body.friends-page-active main>.topbar{display:none!important}
+body.friends-page-active,body.friends-page-active main,body.friends-page-active main>#view{background:#000!important}
+body.friends-page-active main>#view{display:flow-root;width:100%;max-width:none;min-width:0;padding-top:0}
+
+.friends-nav-icon{display:block;width:22px;height:22px;object-fit:contain}
+.friends-page{position:relative;isolation:isolate;width:100%;max-width:1720px;margin:24px auto 0;color:#f2e9f7}
+.friends-page::before{position:absolute;z-index:-1;top:-24px;right:-20px;left:-23px;height:245px;content:"";pointer-events:none;background-image:linear-gradient(90deg,#000 0%,#000 22%,#000e 36%,#000b 50%,#0008 62%,#0004 74%,transparent 86%),linear-gradient(180deg,transparent 0%,transparent 25%,#0004 42%,#000b 60%,#000 82%),url("./assets/friends-reference/friends-armory-banner.jpg");background-position:center,center,right top;background-size:90% 0%,90% 0%,auto 100%;background-repeat:no-repeat,no-repeat,no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent 0%,transparent 38%,#000 63%,#000 94%,transparent 100%),linear-gradient(180deg,#000 0%,#000 25%,transparent 78%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0%,transparent 38%,#000 63%,#000 94%,transparent 100%),linear-gradient(180deg,#000 0%,#000 25%,transparent 78%);mask-composite:intersect}
+.friends-overview-top-space{display:flex;align-items:center;height:67px;min-height:67px;min-width:0}
+.friends-overview-top-space .friends-section-heading{width:100%;margin:0;padding:0}
+.friends-overview-top-space .friends-section-heading h2{font-size:45px;position:relative;top:-10px;left:0px}
+.friends-overview-top-space .friends-section-heading p{font-size:15px;position:relative;top:-15px;left:0px}
+.friends-main-grid{display:grid;grid-template-columns:minmax(0,1.73fr) minmax(0,1fr);grid-template-areas:"summary ." "list side";grid-template-rows:auto auto;align-items:stretch;gap:21px 18px;min-width:0}
+.friends-summary{position:relative;grid-area:summary;justify-self:start;box-sizing:border-box;display:flex;align-items:center;width:min(495px,100%);min-width:0;min-height:69px;margin:0;padding:7px 16px;overflow:hidden;border:1px solid #623a78;border-radius:11px;background:linear-gradient(110deg,#120d19f2,#0d0914f4 70%,#130d19f2);box-shadow:inset 0 1px #f1d5ff1c,0 4px 13px #02010645}
+.friends-summary-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;width:100%;min-width:0;margin:0}
+.friends-summary-items article{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:0 4px}
+.friends-summary-items article+article{border-left:1px solid #5b3a6d}
+.friends-summary-value-row{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-width:0;min-height:34px}
+.friends-summary-icon{display:grid;flex:0 0 34px;width:34px;height:34px;place-items:center;color:#dc8ff0}
+.friends-summary-icon svg{display:block;width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.friends-summary-icon img{display:block;width:32px;height:32px;object-fit:contain}
+.friends-summary-online-icon{flex:0 0 17px;width:17px;height:17px}
+.friends-summary-online-icon i{display:block;width:15px;height:15px;border:2px solid #53df42;border-radius:50%;box-shadow:0 0 7px #49e53c55}
+.friends-summary-copy{display:block;max-width:100%;min-width:0;overflow:hidden;color:#d4bedf;font:400 12px/1.05 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;text-overflow:ellipsis;white-space:nowrap}
+.friends-summary-value-row>strong{flex:0 1 auto;min-width:0;color:#f1e6f7;font:600 23px/1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:normal;white-space:nowrap}
+.friends-tab-content{min-width:0}
+.friends-main-grid{grid-template-areas:"summary ." "list side"}
+.friends-list-panel{box-sizing:border-box;display:flex;flex-direction:column;grid-area:list;height:calc(100vh - 190px);min-height:calc(100vh - 190px)}
+.friends-side-column{grid-area:side;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px;min-width:0;min-height:0}
+.friends-panel{min-width:0;border:1px solid #68427c;border-radius:12px;background:linear-gradient(140deg,#19111ff2,#100b17f5 72%);box-shadow:inset 0 1px #f0d9ff14,0 6px 17px #0201074d}
+.friends-list-panel{padding:15px 9px 19px 15px}
+.friends-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 9px 22px 7px;padding:0;border:0}
+.friends-section-heading h2,.friends-profile-heading-row h2{margin:0;color:#f0def8;font:600 28px/1.1 "Cormorant Garamond",Georgia,serif}
+.friends-section-heading p{margin:5px 0 0;color:#d0bce0;font:400 14px/1.25 "Cormorant Garamond",Georgia,serif}
+.friends-search-label{display:block;margin:0 9px 29px 7px}
+.friends-search-label input{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:43px;padding:8px 13px;border:1px solid #634078;border-radius:8px;background:linear-gradient(140deg,#130d1de8,#0b0912f0);color:#f3e8fa;font:400 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+.friends-search-label input:focus{border-color:#b25bd8;outline:2px solid #a44ac333}
+.friends-grid{--friends-card-row-height:127px;--friends-card-row-gap:13px;display:grid;flex:1 1 auto;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:var(--friends-card-row-gap) 16px;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none}
+.friends-grid::-webkit-scrollbar{display:none}
+.friends-grid:focus-visible{outline:2px solid #a75ed0;outline-offset:2px}
+.friends-card{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;height:127px;min-width:0;min-height:127px;padding:12px 14px;border:1px solid #553767;border-radius:12px;background:linear-gradient(145deg,#21142de8,#100b17f7);color:#eee1f6;text-align:left;transition:border-color .18s ease,background .18s ease,box-shadow .18s ease,transform .18s ease}
+.friends-card:hover,.friends-card.is-selected{border-color:#bd66e5;background:linear-gradient(145deg,#291535f5,#140d1df7);box-shadow:inset 0 1px #f1d4ff20,0 0 13px #a44ac33b}
+.friends-card.is-selected{box-shadow:inset 3px 0 #d26cff,0 0 13px #a44ac33b}
+.friends-avatar{--avatar-frame-size:var(--friends-avatar-size,48px);--avatar-frame-outer-color:#985bb4;--avatar-frame-inner-color:#d17af0;--avatar-frame-glow:#a44ac377;background:radial-gradient(circle at 35% 25%,#553365,#1b1026 72%);color:#d6a6ef}
+.friends-card-copy,.friends-profile-copy,.friends-request-copy,.friends-user-result-copy{display:flex;flex:1;flex-direction:column;min-width:0;gap:3px}
+.friends-card-copy{align-self:stretch;justify-content:center;padding:8px 0 40px}
+.friends-card-copy>strong,.friends-profile-copy>strong,.friends-request-copy>strong,.friends-user-result-copy>strong{overflow-wrap:anywhere;color:#f0e3f7;font:600 20px/1.1 "Cormorant Garamond",Georgia,serif}
+.friends-username{color:#c1a9d0;font:400 12px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+.friends-card-copy .friends-presence{margin-top:3px}
+.friends-presence{display:inline-flex;align-items:center;gap:6px;min-width:0;color:#d1c0dc;font:400 12px/1.2 "Cormorant Garamond",Georgia,serif}
+.friends-presence i{display:inline-block;width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#82778c;box-shadow:0 0 3px #c6b4d033}
+.friends-presence.is-online i{background:#39d750;box-shadow:0 0 8px #45f25d88}
+.friends-card-age{position:absolute;right:14px;bottom:10px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;color:#dac2e5;text-align:right;pointer-events:none}
+.friends-card-age>span{font:500 10px/1.1 system-ui,sans-serif;letter-spacing:.18em}
+.friends-card-age>strong{color:#f1e5f8;font:600 23px/1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:normal}
+.friends-profile-panel{padding:15px 21px 16px}
+.friends-requests-panel{padding:14px 21px 21px}
+.friends-profile-heading-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;margin:0 0 14px;padding:0;border:0}
+.friends-profile-heading-row h2{min-width:0}
+.friends-profile-heading-row .friends-presence{flex:0 0 auto;padding:3px 7px;border:1px solid #5c4a37;border-radius:999px;background:#14100fb8;font-size:11px}
+.friends-profile-heading-row .friends-presence i{width:8px;height:8px;flex-basis:8px}
+.friends-profile-identity{box-sizing:border-box;display:grid;grid-template-columns:126px minmax(0,1fr) 90px;align-items:center;gap:19px;margin-left:5px;min-width:0}
+.friends-profile-identity .friend-profile-rarity-slot{display:grid;justify-self:end;align-self:center;width:82px;height:72px;min-width:0;place-items:center}
+.friends-profile-identity .friend-profile-rarity-emblem{display:block;width:96px;height:84px;object-fit:contain;object-position:center;filter:drop-shadow(0 0 7px #a54bd877);position:relative;left:-20px;top:12px}
+.friends-profile-panel .friends-avatar{--avatar-frame-outer-color:#bd71da;--avatar-frame-glow:#ae59cf77}
+.friends-profile-copy{gap:3px}
+.friends-profile-name-line{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.friends-profile-name-line>strong{min-width:0;font:600 23px/1.05 "Cormorant Garamond",Georgia,serif;overflow-wrap:anywhere}
+.friends-profile-name-line .friends-presence{flex:0 0 auto;padding:3px 7px;border:1px solid #5c4a37;border-radius:999px;background:#14100fb8;font-size:11px}
+.friends-profile-name-line .friends-presence i{width:8px;height:8px;flex-basis:8px}
+.friends-profile-age{display:flex;align-items:baseline;gap:6px;margin-top:2px;color:#eadbf3;font:500 20px/1.1 "Cormorant Garamond",Georgia,serif}
+.friends-profile-age>span{color:#d9c4e5;font:500 10px/1 system-ui,sans-serif;letter-spacing:.17em}
+.friends-profile-age>strong{color:#eadbf3;font:600 20px/1.1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:normal}
+.friends-profile-title{max-width:100%;margin:5px 0 0;color:#f0d7ff;font:500 16px/1.15 "Cormorant Garamond",Georgia,serif;overflow-wrap:anywhere}
+.friends-profile-divider{height:1px;margin:14px 0 12px;background:#503260}
+.friends-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 14px}
+.friends-profile-stat{display:flex;min-width:0;flex-direction:row;align-items:center;justify-content:center;gap:9px;padding:0 10px;text-align:center}
+.friends-profile-stat+.friends-profile-stat{box-shadow:inset 1px 0 0 #503260}
+.friends-profile-stat-copy{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.friends-profile-stat-heading{display:flex;align-items:center;justify-content:flex-start;gap:7px;min-width:0;color:#d9c1e5;font:400 12px/1.1 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap}
+.friends-profile-stat-icon{display:grid;flex:0 0 34px;width:34px;height:34px;place-items:center;color:#d886ef}
+.friends-profile-stat-icon img{display:block;width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 0 5px #a54bd855)}
+.friends-profile-stat-icon svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.friends-profile-stat-copy>strong{color:#f1e3f8;font:600 19px/1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:normal}
+.friends-profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.friends-profile-actions button{box-sizing:border-box;min-width:0;min-height:41px;padding:7px 10px;border:1px solid #75508d;border-radius:8px;background:linear-gradient(145deg,#271634,#150e1d);color:#f0def8;font:500 14px/1.1 "Cormorant Garamond",Georgia,serif}
+.friends-profile-actions .friends-message,.friend-profile-actions .friends-message{position:relative}
+.friends-message-unread-dot{position:absolute;top:50%;right:10px;width:8px;height:8px;border-radius:50%;background:#39aaff;box-shadow:0 0 4px #39aaff,0 0 9px #248eff88;transform:translateY(-50%)}
+.friends-profile-actions .friends-view-profile{border-color:#b45ae0;background:linear-gradient(135deg,#7520ae,#45205f);box-shadow:inset 0 1px #f1ceff40;color:#fff2ff}
+.friends-profile-actions button:hover:not(:disabled){border-color:#d388fa}
+.friends-profile-actions .friends-message:disabled{opacity:.8;cursor:not-allowed}
+.friends-requests-panel{display:flex;flex-direction:column;min-height:0}
+.friends-connection-tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.friends-connection-tab{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;min-width:126px;min-height:42px;padding:7px 16px;border:1px solid #4d2a63;border-radius:999px;background:linear-gradient(145deg,#120c1a,#0c0812);color:#e4d3ed;font:500 16px/1 "Cormorant Garamond",Georgia,serif;white-space:nowrap;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
+.friends-connection-tab:hover{border-color:#b968df}
+.friends-connection-tab.is-active,.friends-connection-tab[aria-selected="true"]{border-color:#d651f5;background:linear-gradient(130deg,#8314bd,#411063);box-shadow:0 0 10px #a638d466;color:#fff}
+.friends-connection-tab:focus-visible{outline:2px solid #dba7f2;outline-offset:2px}
+.friends-subview-content{box-sizing:border-box;flex:1 1 auto;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;-ms-overflow-style:none}
+.friends-subview-content:has(>.friends-empty-compact):not(:has(>.friends-request-group)){display:grid;align-content:center}
+.friends-subview-content::-webkit-scrollbar{display:none}
+.friends-subview-content .friends-search-label{margin:0 0 10px}
+.friends-request-list{display:grid;align-content:start;gap:0;min-width:0}
+.friends-request-group{margin-top:9px;padding-top:7px;border-top:1px solid #482f58}
+.friends-request-group h3{margin:0 0 4px;color:#d4bedf;font:500 13px/1.2 "Cormorant Garamond",Georgia,serif}
+.friends-subview-content .friends-request-list:focus-visible{outline:2px solid #a75ed0;outline-offset:2px}
+.friends-request-row{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 0;border-top:1px solid #482f58}
+.friends-request-row:first-child{border-top:0}
+.friends-request-copy>strong{font-size:18px}
+.friends-request-copy .friends-username{font-size:11px}
+.friends-request-actions{display:flex;flex:0 0 auto;align-items:center;gap:7px;margin-left:auto}
+.friends-request-actions button,.friends-user-result-actions button{box-sizing:border-box;min-height:33px;padding:6px 10px;border:1px solid #81529b;border-radius:7px;background:#110d18;color:#f0e4f8;font:500 13px/1.1 "Cormorant Garamond",Georgia,serif;white-space:nowrap}
+.friends-request-actions button{min-width:96px;min-height:36px}
+.friends-request-actions button.primary,.friends-user-result-actions button.primary{border-color:#b45ae0;background:linear-gradient(135deg,#7926af,#47205e);color:#fff1ff;box-shadow:inset 0 1px #f1ceff35}
+.friends-request-actions button:hover,.friends-user-result-actions button:hover:not(:disabled){border-color:#cd78ef}
+.friends-empty{display:grid;place-items:center;min-height:110px;padding:18px;border:1px dashed #513363;border-radius:9px;color:#b7a2c3;font:400 15px/1.4 "Cormorant Garamond",Georgia,serif;text-align:center}
+.friends-empty-compact{min-height:58px;padding:10px;border:0}
+.friends-storage-feedback{margin:0 0 10px;padding:8px 11px;border:1px solid #90506b;border-radius:8px;background:#301624;color:#f4c9d3;font:500 13px/1.3 system-ui,sans-serif}
+.friends-storage-feedback.is-success{border-color:#4e8a69;background:#10251a;color:#b8e8c8}
+.friends-user-results{display:grid;gap:8px}
+.friends-user-result{display:flex;align-items:center;gap:12px;min-width:0;padding:11px;border:1px solid #553767;border-radius:10px;background:linear-gradient(145deg,#21142ddb,#100b17f2)}
+.friends-user-result-copy{gap:4px}
+.friends-user-result-actions{display:flex;flex:0 0 auto;align-items:center;gap:7px}
+.friends-user-result button:disabled{opacity:.72;cursor:default}
+.friends-page .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(min-width:1151px){.friends-side-column{grid-template-rows:auto minmax(0,1fr)}}
+@media(max-width:1150px){.friends-main-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"summary" "list" "side";grid-template-rows:auto auto auto}.friends-side-column{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(max-width:760px){.friends-card-age{right:12px;bottom:9px}.friends-card .friends-avatar{--friends-avatar-size:72px!important}}
+@media(max-width:650px){.friends-page{margin-top:9px}.friends-page::before{top:0;right:0;left:auto;width:min(420px,100%);height:155px;opacity:.9;background-image:url("./assets/friends-reference/header-scene.png");background-size:100% 100%}.friends-main-grid{gap:11px}.friends-summary{grid-template-columns:minmax(0,1fr)}.friends-summary-items{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}.friends-summary-items article{gap:4px;padding:0 4px}.friends-summary-copy{font-size:9px}.friends-summary-value-row>strong{font-size:18px}.friends-list-panel,.friends-profile-panel,.friends-requests-panel{padding:13px}.friends-section-heading h2,.friends-profile-heading-row h2{font-size:25px}.friends-section-heading p{font-size:12px}.friends-search-label input{font-size:12px}.friends-grid{--friends-card-row-height:104px;grid-template-columns:minmax(0,1fr)}.friends-card{height:auto;min-height:104px}.friends-card-copy{padding:5px 0 12px}.friends-card-age{bottom:8px}.friends-avatar{flex-basis:var(--friends-avatar-size,48px)}.friends-profile-identity{gap:10px}.friends-profile-panel .friends-avatar{--friends-avatar-size:90px!important}.friends-profile-name-line>strong{font-size:20px}.friends-profile-stats{margin-bottom:10px}.friends-profile-stat{gap:6px;padding:0 5px}.friends-profile-stat-icon{flex-basis:28px;width:28px;height:28px}.friends-profile-stat-icon img{width:28px;height:28px}.friends-profile-stat-heading{font-size:11px}.friends-request-row{flex-wrap:wrap}.friends-request-actions{margin-left:auto}.friends-user-result-actions{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.friends-grid{scroll-behavior:auto}.friends-card,.friends-profile-actions button{transition-duration:.01ms}}
+@media(min-width:1251px){body.friends-page-active main{padding-right:20px}}
+
+/* Full friend profile and read-only collection views. */
+.friends-page.friend-archive-page{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;width:100%;max-width:1720px;margin:0 auto;min-width:0}
+.friends-page.friend-archive-page::before{display:none;content:none}
+.friend-archive-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:0 2px}
+.friend-archive-nav>button{box-sizing:border-box;min-height:38px;padding:7px 13px;border:1px solid #75508d;border-radius:8px;background:linear-gradient(145deg,#21142d,#100b17);color:#f0def8;font:500 15px/1.1 "Cormorant Garamond",Georgia,serif}
+.friend-archive-nav>button:hover{border-color:#bd66e5;background:linear-gradient(145deg,#291535,#140d1d)}
+.friend-archive-page-label{color:#d5bfdc;font:500 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.04em}
+.friend-archive-layout{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(340px,.94fr);align-items:start;gap:14px;min-width:0}
+.friend-archive-browser,.friend-profile-summary{box-sizing:border-box;min-width:0;margin:0;border:1px solid #68427c;border-radius:12px;background:linear-gradient(140deg,#19111ff2,#100b17f5 72%);box-shadow:inset 0 1px #f0d9ff14,0 6px 17px #0201074d}
+.friend-archive-browser{grid-column:1;grid-row:1;padding:14px}
+.friend-profile-summary{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:11px;padding:8px 15px 15px}
+.friend-archive-browser:focus{outline:none}
+.friend-archive-browser:focus-visible{outline:2px solid #a75ed0;outline-offset:2px}
+.friend-collection-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;min-width:0;margin:0 0 13px}
+.friend-collection-tabs button{box-sizing:border-box;display:flex;min-width:0;min-height:47px;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 7px;border:1px solid #603879;border-radius:8px;background:linear-gradient(145deg,#171020e8,#0e0a15ed);color:#eadcf3;text-align:center;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
+.friend-collection-tabs button:hover{border-color:#a75ed0;background:#251432}
+.friend-collection-tabs button[aria-pressed="true"]{border-color:#b968df;background:linear-gradient(135deg,#5d2678,#321440);color:#fff0ff;box-shadow:inset 0 0 0 1px #e7b9ff2a,0 0 13px #9a3bb632}
+.friend-collection-tabs button strong{max-width:100%;color:inherit;font:600 14px/1.08 "Cormorant Garamond",Georgia,serif;overflow-wrap:anywhere}
+.friend-collection-tabs button>span{color:#d9b4ea;font:600 11px/1 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.friend-archive-collection-view{min-width:0}
+.friend-archive-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;margin:0 0 11px;padding:0 0 8px;border-bottom:1px solid #503260}
+.friend-archive-section-heading h2{margin:0;color:#f0def8;font:600 23px/1.1 "Cormorant Garamond",Georgia,serif;overflow-wrap:anywhere}
+.friend-archive-search{display:block;min-width:0;margin:0 0 11px}
+.friend-archive-search input{box-sizing:border-box;display:block;width:100%;min-width:0;min-height:39px;padding:8px 11px;border:1px solid #634078;border-radius:8px;background:linear-gradient(140deg,#130d1de8,#0b0912f0);color:#f3e8fa;font:400 13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+.friend-archive-search input:focus{border-color:#b25bd8;outline:2px solid #a44ac333}
+.friend-archive-browser-results{max-height:min(62vh,540px);min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
+.friend-archive-browser-results::-webkit-scrollbar{display:none}
+.friend-archive-empty{min-height:82px;margin:0;padding:14px}
+.friend-archive-grid{min-width:0}
+
+
+
+
+
+
+
+
+
+.friend-profile-status-row{display:flex;min-height:20px;align-items:center;justify-content:flex-start;min-width:0;margin:0}
+.friend-profile-status-row>.friends-presence{flex:0 0 auto;padding:3px 7px;border:1px solid #5c4a37;border-radius:999px;background:#14100fb8;font-size:10px;white-space:nowrap}
+.friend-profile-status-row>.friends-presence i{width:8px;height:8px;flex-basis:8px}
+.friend-profile-identity{box-sizing:border-box;display:grid;grid-template-columns:110px minmax(0,1fr) 132px auto;align-items:center;gap:11px;min-width:0;margin:0}
+.friend-archive-avatar{display:block;flex:0 0 auto}
+.friend-profile-identity .friend-archive-avatar .friends-avatar{--friends-avatar-size:110px!important;--avatar-frame-outer-color:#bd71da;--avatar-frame-glow:#ae59cf77}
+.friend-archive-identity-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:4px}
+.friend-archive-identity-copy>strong{max-width:100%;color:#f0e3f7;font:600 22px/1.05 "Cormorant Garamond",Georgia,serif;overflow-wrap:anywhere}
+.friend-archive-identity-copy .friends-username{font-size:12px}
+.friend-profile-identity-actions{display:flex;min-width:0;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px}
+.friend-owner-profile .friend-owner-edit-profile{box-sizing:border-box;min-height:33px;padding:6px 9px;border:1px solid #a94dda;border-radius:7px;background:linear-gradient(145deg,#54216e,#261432);color:#f2e5fa;font:600 12px/1.1 "Cormorant Garamond",Georgia,serif;white-space:nowrap;transition:border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.friend-owner-profile .friend-owner-edit-profile:hover{border-color:#d886ef;background:linear-gradient(145deg,#6b2a8d,#321944);box-shadow:0 0 12px #a44ac333}
+.friend-profile-identity .friend-profile-age{display:flex;align-items:center;gap:5px;margin-top:5px;color:#eadbf3;font:500 12px/1.1 system-ui,-apple-system,"Segoe UI",sans-serif}
+.friend-profile-identity .friend-profile-age>span{color:#d9c4e5;font:500 9px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.16em}
+.friend-profile-identity .friend-profile-age>strong{color:#eadbf3;font:600 20px/1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:normal}
+.friend-profile-rarity-slot{display:grid;flex:0 0 132px;width:132px;height:112px;place-items:center;min-width:0}
+.friend-profile-rarity-emblem{display:block;width:132px;height:112px;object-fit:contain;object-position:center;filter:drop-shadow(0 0 7px #a54bd877)}
+.friend-profile-equipped-title{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+.friend-equipped-title-empty{display:block;color:#b9a4c5;font:500 24px/1.2 "Cormorant Garamond",Georgia,serif;text-align:center}
+.friend-equipped-title-art{box-sizing:border-box;display:grid;width:100%;height:auto;aspect-ratio:2.48/1;min-width:0;min-height:0;place-items:center;padding:6px 10px;overflow:hidden;border:1px solid #553767;border-radius:9px;background:linear-gradient(145deg,#19101f,#0d0912)}
+.friend-equipped-title-art-image{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+.friend-equipped-title-art .friend-equipped-title-rarity{display:block;width:min(100%,190px);height:auto;max-height:100%;object-fit:contain;object-position:center}
+.friend-profile-statistics{display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-width:0;padding:8px 7px;border:1px solid #68427c;border-radius:10px;background:linear-gradient(140deg,#19111ff2,#100b17f5 72%);box-shadow:inset 0 1px #f0d9ff14}
+.friend-archive-stats-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;min-width:0}
+.friend-archive-stats-row:first-child{padding-bottom:8px}
+.friend-archive-stats-row+.friend-archive-stats-row{padding-top:8px;border-top:1px solid #503260}
+.friend-archive-stats-row .friends-profile-stat{display:flex;min-width:0;min-height:78px;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 4px;text-align:center}
+.friend-archive-stats-row .friends-profile-stat+.friends-profile-stat{box-shadow:inset 1px 0 0 #503260}
+.friend-archive-stats-row .friends-profile-stat-icon{display:grid;flex:0 0 25px;width:25px;height:25px;place-items:center;color:#d886ef}
+.friend-archive-stats-row .friends-profile-stat-icon img{display:block;width:25px;height:25px;object-fit:contain;filter:drop-shadow(0 0 4px #a54bd855)}
+.friend-archive-stats-row .friends-profile-stat-icon svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.friend-archive-stats-row .friends-profile-stat-copy{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.friend-archive-stats-row .friends-profile-stat-heading{display:flex;max-width:100%;flex-direction:column;align-items:center;color:#d9c1e5;font:400 10px/1.1 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.friend-archive-stats-row .friends-profile-stat>strong{color:#f1e3f8;font:600 16px/1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:tabular-nums lining-nums;letter-spacing:normal;white-space:nowrap}
+.friend-profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
+.friend-profile-actions button{box-sizing:border-box;min-width:0;min-height:37px;padding:6px 9px;border:1px solid #75508d;border-radius:8px;background:linear-gradient(145deg,#271634,#150e1d);color:#f0def8;font:500 13px/1.1 "Cormorant Garamond",Georgia,serif}
+.friend-profile-actions .friends-view-profile{border-color:#b45ae0;background:linear-gradient(135deg,#7520ae,#45205f);box-shadow:inset 0 1px #f1ceff40;color:#fff2ff}
+.friend-profile-actions button:hover:not(:disabled){border-color:#d388fa}
+.friend-profile-actions .friends-message:disabled{opacity:.8;cursor:not-allowed}
+.friend-archive-collection-heading{min-width:0;padding:3px 4px 7px}
+.friend-archive-detail-view{min-width:0}
+.friend-archive-browser-back{box-sizing:border-box;min-height:34px;margin:0 0 10px;padding:6px 10px;border:1px solid #75508d;border-radius:7px;background:#160f20;color:#f0def8;font:500 13px/1.1 "Cormorant Garamond",Georgia,serif}
+.friend-archive-detail{box-sizing:border-box;width:100%;min-width:0;margin:0;padding:15px;border:1px solid #68427c;border-radius:10px;background:linear-gradient(140deg,#19111ff2,#100b17f5 72%);color:#f2e9f7;box-shadow:inset 0 1px #f0d9ff14,0 6px 17px #0201074d}
+.friend-archive-detail .game-detail-hero{display:grid;grid-template-columns:minmax(112px,170px) minmax(0,1fr);align-items:start;gap:16px;min-width:0}
+.friend-archive-detail .game-detail-cover{box-sizing:border-box;position:relative;width:100%;aspect-ratio:2/3;overflow:hidden;border:1px solid #68427c;border-radius:8px;background:#100b17}
+.friend-archive-detail .game-detail-cover>.cover-art,.friend-archive-detail .game-detail-cover>img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+.friend-archive-detail .game-detail-heading{min-width:0;padding-top:4px;overflow-wrap:anywhere}
+.friend-archive-detail .game-detail-heading h1{margin:0 0 7px;color:#f0def8;font:600 28px/1.08 "Cormorant Garamond",Georgia,serif;overflow-wrap:anywhere}
+.friend-archive-detail .game-detail-release{margin:0;color:#c8b2d4;font:400 13px/1.35 "Cormorant Garamond",Georgia,serif}
+.friend-archive-detail .game-detail-badges{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.friend-archive-detail .game-detail-badges .badge{font-size:11px}
+.friend-archive-feature-art{margin-top:14px;padding:11px;border:1px solid #553767;border-radius:9px;background:#100b17a8}
+.friend-archive-feature-art h2,.friend-archive-detail-section h2{margin:0 0 9px;color:#f0def8;font:600 20px/1.1 "Cormorant Garamond",Georgia,serif}
+.friend-archive-feature-art img{display:block;width:100%;max-height:300px;aspect-ratio:16/9;object-fit:contain;object-position:center;border-radius:7px;background:#08060b}
+.friend-archive-detail-section{min-width:0;margin-top:13px;padding:12px;border:1px solid #553767;border-radius:9px;background:#100b1790;overflow-wrap:anywhere}
+.friend-archive-detail-section p{margin:0;color:#d7c7e2;font:400 13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.friend-archive-entry-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin:0}
+.friend-archive-entry-fields>div{display:grid;grid-template-columns:minmax(95px,.7fr) minmax(0,1fr);gap:8px;padding:7px 0;border-top:1px solid #503260}
+.friend-archive-entry-fields dt{color:#c8b2d4;font:500 12px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+.friend-archive-entry-fields dd{min-width:0;margin:0;color:#f0e3f7;font:400 12px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+@media(max-width:1100px){.friend-archive-layout{grid-template-columns:minmax(0,1fr)}.friend-archive-browser,.friend-profile-summary{grid-column:1;grid-row:auto}.friend-profile-summary{grid-row:1}.friend-archive-browser{grid-row:2}.friend-archive-browser-results{max-height:54vh}}
+@media(max-width:760px){.friend-collection-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.friend-profile-summary{padding:12px}.friend-archive-browser{padding:12px}}
+@media(max-width:650px){.friends-page.friend-archive-page{gap:10px}.friend-archive-layout{gap:10px}.friend-archive-nav{min-height:38px}.friend-archive-nav>button{min-height:35px;padding:6px 9px;font-size:13px}.friend-archive-page-label{font-size:11px}.friend-profile-identity{grid-template-columns:110px minmax(0,1fr) 78px auto;gap:8px}.friend-profile-identity .friend-archive-avatar .friends-avatar{--friends-avatar-size:110px!important}.friend-archive-identity-copy>strong{font-size:19px}.friend-profile-rarity-slot{flex-basis:78px;width:78px;height:78px}.friend-profile-rarity-emblem{width:78px;height:78px}.friend-profile-identity .friend-profile-age>strong{font-size:17px}.friend-equipped-title-art{min-height:0}.friend-equipped-title-art-image{height:100%}.friend-archive-stats-row .friends-profile-stat{min-height:72px;gap:3px;padding:3px 2px}.friend-archive-stats-row .friends-profile-stat-icon{flex-basis:20px;width:20px;height:20px}.friend-archive-stats-row .friends-profile-stat-icon img{width:20px;height:20px}.friend-archive-stats-row .friends-profile-stat>strong{font-size:14px}.friend-archive-entry-fields{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){.friends-profile-identity{grid-template-columns:90px minmax(0,1fr) 62px;gap:10px}.friends-profile-identity .friend-profile-rarity-slot{width:62px;height:54px}.friends-profile-identity .friend-profile-rarity-emblem{width:62px;height:54px}}

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="292" height="47" viewBox="0 0 292 47" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="1" y1="0" x2="291" y2="0">
+      <stop offset="0%" stop-color="#9441C5"/>
+      <stop offset="4%" stop-color="#783A97"/>
+      <stop offset="8%" stop-color="#662C8A"/>
+      <stop offset="14.5%" stop-color="#5B2980"/>
+      <stop offset="25%" stop-color="#662F8B"/>
+      <stop offset="35%" stop-color="#642E89"/>
+      <stop offset="45.5%" stop-color="#612A85"/>
+      <stop offset="55.9%" stop-color="#5E2884"/>
+      <stop offset="66.2%" stop-color="#58257C"/>
+      <stop offset="76.6%" stop-color="#5A2580"/>
+      <stop offset="83.4%" stop-color="#5B2584"/>
+      <stop offset="86.9%" stop-color="#572381"/>
+      <stop offset="91%" stop-color="#27163A"/>
+      <stop offset="100%" stop-color="#3F245E"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1B0C2A"/>
+      <stop offset="42%" stop-color="#190C28"/>
+      <stop offset="100%" stop-color="#180C25"/>
+    </linearGradient>
+    <linearGradient id="upper-ridge" gradientUnits="userSpaceOnUse" x1="12" y1="1" x2="266" y2="9">
+      <stop offset="0%" stop-color="#80329D"/>
+      <stop offset="4.3%" stop-color="#8936B1"/>
+      <stop offset="12.2%" stop-color="#8D3AB4"/>
+      <stop offset="24%" stop-color="#8D3AB4"/>
+      <stop offset="35.8%" stop-color="#8E3EB4"/>
+      <stop offset="47.6%" stop-color="#8534B0"/>
+      <stop offset="59.4%" stop-color="#8737B2"/>
+      <stop offset="71.3%" stop-color="#7F33A9"/>
+      <stop offset="83.1%" stop-color="#802FAE"/>
+      <stop offset="90.9%" stop-color="#742BA3"/>
+      <stop offset="94.9%" stop-color="#6B2497"/>
+      <stop offset="97%" stop-color="#32144C"/>
+      <stop offset="99%" stop-color="#2E1646"/>
+      <stop offset="100%" stop-color="#27163A"/>
+    </linearGradient>
+    <linearGradient id="upper-bevel-sampled" gradientUnits="userSpaceOnUse" x1="12" y1="2.5" x2="266" y2="2.5">
+      <stop offset="0%" stop-color="#783A97"/>
+      <stop offset="3.9%" stop-color="#662C8A"/>
+      <stop offset="11.8%" stop-color="#5B2980"/>
+      <stop offset="23.6%" stop-color="#662F8B"/>
+      <stop offset="35.4%" stop-color="#642E89"/>
+      <stop offset="47.2%" stop-color="#612A85"/>
+      <stop offset="59.1%" stop-color="#5E2884"/>
+      <stop offset="70.9%" stop-color="#58257C"/>
+      <stop offset="82.7%" stop-color="#5A2580"/>
+      <stop offset="90.6%" stop-color="#5B2584"/>
+      <stop offset="94.5%" stop-color="#572381"/>
+      <stop offset="97%" stop-color="#32144C"/>
+      <stop offset="100%" stop-color="#27163A"/>
+    </linearGradient>
+    <linearGradient id="left-ridge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#783A97"/>
+      <stop offset="35%" stop-color="#9441C5"/>
+      <stop offset="70%" stop-color="#8C34BD"/>
+      <stop offset="100%" stop-color="#542774"/>
+    </linearGradient>
+    <linearGradient id="diagonal-bevel" gradientUnits="userSpaceOnUse" x1="266" y1="9" x2="286" y2="41">
+      <stop offset="0%" stop-color="#27163A"/>
+      <stop offset="36%" stop-color="#1F0D2F"/>
+      <stop offset="70%" stop-color="#180B29"/>
+      <stop offset="100%" stop-color="#3F245E"/>
+    </linearGradient>
+    <linearGradient id="lower-ridge" gradientUnits="userSpaceOnUse" x1="12" y1="45" x2="284" y2="45">
+      <stop offset="0%" stop-color="#542774"/>
+      <stop offset="11%" stop-color="#793AAD"/>
+      <stop offset="29%" stop-color="#6E3B9A"/>
+      <stop offset="65%" stop-color="#4B2A70"/>
+      <stop offset="79%" stop-color="#422565"/>
+      <stop offset="90%" stop-color="#3F255F"/>
+      <stop offset="96%" stop-color="#3D235C"/>
+      <stop offset="100%" stop-color="#3F245E"/>
+    </linearGradient>
+  </defs>
+  <path id="outer-silhouette" d="M12 1 H245 C255 1 262 4.68 266 9 L286.6 38.8 C289.5 42.9 288.2 45 283.5 45 H12 C5 45 1 40.5 1 34 V13 C1 6 5 1 12 1 Z" fill="url(#rim)"/>
+  <path id="face-surface" d="M13 2.5 H244 C252 2.5 261.5 5.812 264.5 10 L284.5 39 C287.1 42.7 286 43.5 283 43.5 H12 C6 43.5 2.5 40 2.5 34 V13 C2.5 7 6.5 2.5 13 2.5 Z" fill="url(#face)"/>
+  <path id="upper-sampled-bevel" d="M13 2.5 H244 C252 2.5 261.5 5.812 264.5 10" fill="none" stroke="url(#upper-bevel-sampled)" stroke-width="1" stroke-linecap="butt"/>
+  <path id="curved-left-edge" d="M12 1 C5 1 1 6 1 13 V34 C1 41 5 45 12 45" fill="none" stroke="url(#left-ridge)" stroke-width="1" stroke-linecap="butt"/>
+  <path id="upper-edge-highlight" d="M12 1 H245 C255 1 262 4.68 266 9" fill="none" stroke="url(#upper-ridge)" stroke-width="1.25" stroke-linecap="butt"/>
+  <path id="diagonal-edge-bevel" d="M266 9 L286.6 38.8 C289.5 42.9 288.2 45 283.5 45" fill="none" stroke="url(#diagonal-bevel)" stroke-width="1.2" stroke-linecap="butt"/>
+  <path id="lower-edge-highlight" d="M283.5 45 H12 C5 45 1 41 1 34" fill="none" stroke="url(#lower-ridge)" stroke-width="1" stroke-linecap="butt"/>
+</svg>
