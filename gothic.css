@@ -2886,3 +2886,9 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
 @media(max-width:650px){
   #catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button[data-catalog-action="find-missing-artwork"]{flex:1 1 40%!important;min-width:0!important;padding:0 8px!important;font-size:13px!important;white-space:normal!important;text-align:center!important}
 }
+
+/* v436 dedupe catalog artwork button */
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button[data-catalog-action="dedupe-artwork"]{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:38px!important;min-height:38px!important;max-height:38px!important;margin:0!important;padding:0 16px!important;box-sizing:border-box!important;line-height:1!important;white-space:nowrap!important;flex:0 0 auto!important;vertical-align:top!important}
+@media(max-width:650px){
+  #catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button[data-catalog-action="dedupe-artwork"]{flex:1 1 40%!important;min-width:0!important;padding:0 8px!important;font-size:13px!important;white-space:normal!important;text-align:center!important}
+}
