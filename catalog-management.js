@@ -23,7 +23,7 @@
     specials:{label:'Related Specials',collectionId:'anime movies',mediaType:'special'},
     series:{label:'Related Series',collectionId:'anime'}
   };
-  let context={entries:[],categories:[],franchises:[],saveFranchises:null},franchiseError='',franchiseSearch='',catalog=[],revision='',filter='all',visibility='all',search='',token='',loading=false,error='',catalogLoadGeneration=0,libraryLoadGeneration=0,dialog=null,editorState=null,libraryAssets=[],libraryCategory='card',librarySearch='',selectedArtworkPath='',artworkActionMenu=null,view='catalog',bulkMessage='',bulkRunning=false,libraryMessage='',libraryBulkRunning=false,uploadDialog=null,uploadDataUrl='',artworkApprovalDialog=null,catalogArtworkHashIndex=null;
+  let context={entries:[],categories:[],franchises:[],saveFranchises:null},franchiseError='',franchiseSearch='',catalog=[],revision='',filter='all',visibility='all',search='',token='',loading=false,error='',catalogLoadGeneration=0,libraryLoadGeneration=0,dialog=null,editorState=null,libraryAssets=[],libraryCategory='card',librarySearch='',selectedArtworkPath='',artworkActionMenu=null,view='catalog',bulkMessage='',bulkRunning=false,libraryMessage='',libraryBulkRunning=false,uploadDialog=null,uploadDataUrl='',artworkApprovalDialog=null,catalogArtworkHashIndex=null,catalogArtworkUrlHashes=new Map();
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const warning=(field,message)=>({field,message});
   const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/\+/g,' + ').replace(/[^\p{L}\p{N}+]+/gu,' ').replace(/\s+/g,' ').trim();
@@ -75,7 +75,11 @@
     for(const [slot,suffix] of [['cover','cover'],['homeFeature','home-feature']]){
       const value=String(record.artwork?.[slot]||'');
       if(value.startsWith('data:image/')){
+        let hash='';try{hash=await hashDataUrl(value)}catch{}
+        const existingUrl=hash&&slot==='cover'?catalogArtworkHashIndex?.get(hash):'';
+        if(existingUrl){record.artwork[slot]=existingUrl;continue}
         record.artwork[slot]=await window.archiveOnline.uploadStorageObject(`catalog/${record.catalogId}-${suffix}`,value);
+        if(hash&&slot==='cover')rememberArtworkHash(hash,record.artwork[slot]);
       }
     }
     await window.archiveOnline.restRequest('catalog_entries?on_conflict=id',{
@@ -334,7 +338,7 @@
   function onUploadClick(event){if(event.target.closest('[data-upload-close]'))uploadDialog.close()}
   async function onUploadChange(event){const input=event.target;if(!input.matches('[data-upload-file]'))return;const file=input.files?.[0],status=uploadDialog.querySelector('[data-upload-status]'),button=uploadDialog.querySelector('[data-upload-submit]'),preview=uploadDialog.querySelector('[data-upload-preview]'),placeholder=uploadDialog.querySelector('[data-upload-placeholder]');uploadDataUrl='';button.disabled=true;if(!file){preview.hidden=true;placeholder.hidden=false;return}try{if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024)throw new Error('Choose a PNG, JPEG, or WebP image under 8 MB.');const dataUrl=await fileAsDataURL(file),image=new Image();image.src=dataUrl;await image.decode();if(!image.naturalWidth||!image.naturalHeight)throw new Error('The image dimensions could not be read.');uploadDataUrl=dataUrl;preview.src=dataUrl;preview.hidden=false;placeholder.hidden=true;status.textContent=image.naturalWidth+' × '+image.naturalHeight+' · '+Math.ceil(file.size/1024).toLocaleString()+' KB. Original image bytes will be preserved.';button.disabled=false}catch(error){status.textContent=error.message;preview.hidden=true;placeholder.hidden=false}}
   async function onUploadSubmit(event){event.preventDefault();const form=event.currentTarget,button=form.querySelector('[data-upload-submit]'),status=form.querySelector('[data-upload-status]');if(!uploadDataUrl){status.textContent='Choose and preview an image first.';return}button.disabled=true;status.textContent='Saving reusable library artwork…';try{const category=form.querySelector('[data-upload-category]').value;if(onlineCatalog()){if(window.archiveOnline?.isDeveloper!==true)throw new Error('Uploading artwork needs a developer account.');let digest='';try{digest=(await hashDataUrl(uploadDataUrl)).slice(0,24)}catch{digest=Date.now().toString(36)}await window.archiveOnline.uploadStorageObject(`catalog/library-${category==='homeFeature'?'home-feature':'card'}-${digest}`,uploadDataUrl);libraryMessage='Artwork uploaded to the online library.'}else{await requestJson(apiBase+'/artwork-library',{method:'POST',headers:{'Content-Type':'application/json','X-Archive-Catalog-Token':await getSession()},body:JSON.stringify({action:'upload',category,dataUrl:uploadDataUrl})})}uploadDialog.close();view='library';await loadLibrary()}catch(error){status.textContent=error.message;button.disabled=false}}
-  async function manageArtwork(assetPath,action){const asset=libraryAssets.find(item=>item.path===assetPath);if(!asset)return;if(action==='archive'&&asset.usedBy?.length){libraryMessage='This image is still assigned to a Master Catalog entry.';renderLibrary();return}if(action==='archive'&&!window.confirm(onlineCatalog()?'Remove this image from the online library? This deletes the stored file.':'Remove this image from the active library? Its original file will be retained for recovery.'))return;try{if(onlineCatalog()){if(window.archiveOnline?.isDeveloper!==true)throw new Error('Removing artwork needs a developer account.');if(!asset.storagePath)throw new Error('This artwork is linked from outside the catalog storage folder and cannot be removed here.');await window.archiveOnline.deleteStorageObject(asset.storagePath);catalogArtworkHashIndex=null;libraryAssets=libraryAssets.filter(item=>item.path!==assetPath);libraryMessage='Artwork removed from the online library.';renderLibrary();return}const data=await requestJson(apiBase+'/artwork-library',{method:'POST',headers:{'Content-Type':'application/json','X-Archive-Catalog-Token':await getSession()},body:JSON.stringify({action,path:assetPath})});libraryAssets=libraryAssets.map(item=>item.path===assetPath?data.asset:item);renderLibrary()}catch(failure){libraryMessage=failure.message;renderLibrary()}}
+  async function manageArtwork(assetPath,action){const asset=libraryAssets.find(item=>item.path===assetPath);if(!asset)return;if(action==='archive'&&asset.usedBy?.length){libraryMessage='This image is still assigned to a Master Catalog entry.';renderLibrary();return}if(action==='archive'&&!window.confirm(onlineCatalog()?'Remove this image from the online library? This deletes the stored file.':'Remove this image from the active library? Its original file will be retained for recovery.'))return;try{if(onlineCatalog()){if(window.archiveOnline?.isDeveloper!==true)throw new Error('Removing artwork needs a developer account.');if(!asset.storagePath)throw new Error('This artwork is linked from outside the catalog storage folder and cannot be removed here.');await window.archiveOnline.deleteStorageObject(asset.storagePath);catalogArtworkHashIndex=null;catalogArtworkUrlHashes=new Map();libraryAssets=libraryAssets.filter(item=>item.path!==assetPath);libraryMessage='Artwork removed from the online library.';renderLibrary();return}const data=await requestJson(apiBase+'/artwork-library',{method:'POST',headers:{'Content-Type':'application/json','X-Archive-Catalog-Token':await getSession()},body:JSON.stringify({action,path:assetPath})});libraryAssets=libraryAssets.map(item=>item.path===assetPath?data.asset:item);renderLibrary()}catch(failure){libraryMessage=failure.message;renderLibrary()}}
   function formatArtworkBytes(bytes){
     const value=Number(bytes)||0;
     if(value>=1024*1024)return (value/(1024*1024)).toFixed(value>=10*1024*1024?0:1)+' MB';
@@ -352,31 +356,54 @@
     const buffer=await response.arrayBuffer();
     return {hash:await hashArrayBuffer(buffer),size:buffer.byteLength};
   }
-  // hash -> first cover URL using it. Built lazily once per session (hashing
-  // every existing cover means downloading them), then kept up to date by
-  // bulk uploads and the dedupe run below.
+  // hash -> canonical cover URL using it (a catalog/ storage URL is
+  // preferred over a personal-folder or external link with identical
+  // bytes). The index is refreshed on every bulk run: URLs not yet hashed
+  // are fetched and added, failed fetches are retried next run, and hashes
+  // learned from uploads are kept. It must never go stale within a
+  // session -- a stale index is how bulk re-uploaded covers that dedupe
+  // had just merged (duplicates kept coming back).
+  function isCatalogStorageUrl(url){return /^catalog\//i.test(storagePathFromUrl(url))}
+  function rememberArtworkHash(hash,url){
+    if(!hash||!/^https:\/\//i.test(String(url||'')))return;
+    if(!catalogArtworkHashIndex)catalogArtworkHashIndex=new Map();
+    catalogArtworkUrlHashes.set(url,hash);
+    const existing=catalogArtworkHashIndex.get(hash);
+    if(!existing||(!isCatalogStorageUrl(existing)&&isCatalogStorageUrl(url)))
+      catalogArtworkHashIndex.set(hash,url);
+  }
   async function buildCatalogArtworkHashIndex(records,onProgress){
-    if(catalogArtworkHashIndex)return {index:catalogArtworkHashIndex,failed:0,cached:true};
+    if(!catalogArtworkHashIndex)catalogArtworkHashIndex=new Map();
+    const index=catalogArtworkHashIndex;
     const urls=[...new Set((records||[]).map(record=>String(record.artwork?.cover||''))
       .filter(url=>/^https:\/\//i.test(url)))];
-    const index=new Map();let done=0,failed=0;
-    for(let i=0;i<urls.length;i+=4){
-      await Promise.all(urls.slice(i,i+4).map(async url=>{
-        try{const {hash}=await fetchArtworkHash(url);if(!index.has(hash))index.set(hash,url)}
+    // Canonical upgrade for already-hashed URLs needs no refetch.
+    for(const url of urls){const known=catalogArtworkUrlHashes.get(url);if(known)rememberArtworkHash(known,url)}
+    const pending=urls.filter(url=>!catalogArtworkUrlHashes.has(url));
+    let done=0,failed=0;
+    for(let i=0;i<pending.length;i+=4){
+      await Promise.all(pending.slice(i,i+4).map(async url=>{
+        try{const {hash}=await fetchArtworkHash(url);rememberArtworkHash(hash,url)}
         catch(failure){failed++;console.warn('Existing artwork hash check failed:',url,failure.message)}
-        done++;if(onProgress)onProgress(done,urls.length);
+        done++;if(onProgress)onProgress(done,pending.length);
       }));
     }
-    catalogArtworkHashIndex=index;
-    return {index,failed,cached:false};
+    return {index,failed,cached:pending.length===0};
   }
-  // Upload cover jobs ({record,slot,suffix,value} data URLs), reusing an
-  // existing catalog file whenever the image bytes are identical, and
-  // uploading only one copy when several jobs carry the same image.
+  // Upload cover jobs ({record,slot,suffix,value} data URLs, or
+  // {record,slot,suffix,linkUrl} https links -- personal-folder links
+  // included). Every job is hashed and checked against the refreshed
+  // catalog index first: identical bytes always reuse the existing
+  // catalog URL and are never uploaded again. A link whose bytes are new
+  // is uploaded once into catalog/ so later runs reuse that canonical
+  // file instead of re-linking each entry's own duplicate copy.
   async function uploadCatalogArtworkJobs(jobs,existingRecords,onProgress){
-    let uploaded=0,reused=0,failed=0,done=0;
-    if(!jobs.length)return {uploaded,reused,failed};
-    for(const job of jobs){try{job.hash=await hashDataUrl(job.value)}catch{job.hash=''}}
+    let uploaded=0,reused=0,failed=0,linked=0,done=0;
+    if(!jobs.length)return {uploaded,reused,failed,linked};
+    for(const job of jobs){
+      try{job.hash=job.linkUrl?(await fetchArtworkHash(job.linkUrl)).hash:await hashDataUrl(job.value)}
+      catch{job.hash=''}
+    }
     let index=new Map();
     if(jobs.some(job=>job.hash)){
       const built=await buildCatalogArtworkHashIndex(existingRecords,(checked,total)=>{
@@ -395,24 +422,39 @@
       await Promise.all(groupList.slice(i,i+4).map(async group=>{
         const first=group[0],existingUrl=first.hash?index.get(first.hash):'';
         if(existingUrl){
+          // Identical image already in the catalog: reuse, never upload.
           for(const job of group)job.record.artwork[job.slot]=existingUrl;
           reused+=group.length;
         }else{
           try{
-            const url=await window.archiveOnline.uploadStorageObject('catalog/'+first.record.catalogId+'-'+first.suffix,first.value);
+            let dataUrl=first.value||'';
+            if(!dataUrl&&first.linkUrl)dataUrl=await fetchCoverAsDataUrl(first.linkUrl);
+            if(!dataUrl)throw new Error('No artwork bytes available to upload.');
+            const url=await window.archiveOnline.uploadStorageObject('catalog/'+first.record.catalogId+'-'+first.suffix,dataUrl);
             for(const job of group)job.record.artwork[job.slot]=url;
-            if(first.hash)index.set(first.hash,url);
+            if(first.hash)rememberArtworkHash(first.hash,url);
             uploaded++;reused+=group.length-1;
           }catch(failure){
-            failed+=group.length;
-            console.warn('Catalog artwork upload failed:',first.record.title,failure.message);
+            // Bytes could not be fetched/uploaded (e.g. external link
+            // blocked by CORS): keep the original link rather than
+            // losing the cover. Its hash is remembered so an identical
+            // cover reuses this URL instead of uploading a duplicate.
+            const fallback=group.find(job=>job.linkUrl);
+            if(fallback){
+              for(const job of group)job.record.artwork[job.slot]=fallback.linkUrl;
+              if(first.hash)rememberArtworkHash(first.hash,fallback.linkUrl);
+              linked+=group.length;
+            }else{
+              failed+=group.length;
+              console.warn('Catalog artwork upload failed:',first.record.title,failure.message);
+            }
           }
         }
         done+=group.length;
         if(onProgress)onProgress('uploading artwork '+done+' / '+jobs.length);
       }));
     }
-    return {uploaded,reused,failed};
+    return {uploaded,reused,failed,linked};
   }
 
   // Personal entries using catalog-default artwork have an empty coverImage:
@@ -544,24 +586,33 @@
         const resolved=await resolvePersonalCover(entry,collectionId,localIndex);
         if(!resolved){if(repairing)skipped++;else noArtTitles.push(title);continue}
         if(repairing&&resolved.kind==='link'&&resolved.value===currentCover){skipped++;continue}
-        if(repairing)repairedTitles.push(title);
         record.artwork={cover:null,homeFeature:null,...(record.artwork||{})};
         queuedRecords.add(record.catalogId);
-        if(resolved.kind==='link'){record.artwork.cover=resolved.value;touched.set(record.catalogId,record);jobs.push({record,slot:'cover',linked:true})}
-        else jobs.push({record,slot:'cover',suffix:'cover',value:resolved.value});
+        // Personal-folder/external links go through the same hash check
+        // as uploads: if identical bytes already exist in the catalog
+        // (e.g. dedupe repointed this entry to a shared cover), that URL
+        // is reused and nothing is re-linked or re-uploaded. Directly
+        // linking each entry's own copy is what brought duplicates back
+        // after every dedupe.
+        if(resolved.kind==='link')jobs.push({record,slot:'cover',suffix:'cover',linkUrl:resolved.value,originalCover:currentCover,repairing,title});
+        else jobs.push({record,slot:'cover',suffix:'cover',value:resolved.value,originalCover:currentCover,repairing,title});
       }
-      const uploads=jobs.filter(j=>!j.linked);
-      const {uploaded,reused,failed}=await uploadCatalogArtworkJobs(uploads,catalog,message=>{
+      const {uploaded,reused,failed,linked}=await uploadCatalogArtworkJobs(jobs,catalog,message=>{
         libraryMessage='Bulk artwork: '+message+'…';renderLibraryStatus();
         if(button)button.textContent='Bulk uploading…';
       });
-      for(const job of uploads)if(/^https:\/\//i.test(String(job.record.artwork[job.slot]||'')))touched.set(job.record.catalogId,job.record);
+      for(const job of jobs){
+        const finalCover=String(job.record.artwork[job.slot]||'');
+        if(!/^https:\/\//i.test(finalCover))continue;
+        if(finalCover===job.originalCover){skipped++;continue}
+        if(job.repairing)repairedTitles.push(job.title);
+        touched.set(job.record.catalogId,job.record);
+      }
       const records=[...touched.values()];
       for(let i=0;i<records.length;i+=100){
         await window.archiveOnline.restRequest('catalog_entries?on_conflict=id',{method:'POST',
           body:records.slice(i,i+100).map(recordToRow),headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
       }
-      const linked=jobs.filter(j=>j.linked).length;
       const noArtNote=noArtTitles.length?`, ${noArtTitles.length} matched ${noArtTitles.length===1?'entry':'entries'} had no usable cover (${noArtTitles.slice(0,5).map(t=>'\u201c'+t+'\u201d').join('; ')}${noArtTitles.length>5?'; \u2026':''})`:'';
       const repairedNote=repairedTitles.length?`, ${repairedTitles.length} mismatched cover${repairedTitles.length===1?'':'s'} repaired (${repairedTitles.slice(0,5).map(t=>'\u201c'+t+'\u201d').join('; ')}${repairedTitles.length>5?'; \u2026':''})`:'';
       libraryMessage=`Bulk artwork complete: ${uploaded} uploaded, ${reused} reused identical existing artwork, ${linked} linked, ${records.length} catalog entries updated, ${skipped} already had artwork${repairedNote}${failed?`, ${failed} failed`:''}${noMatch?`, ${noMatch} entries had no catalog match`:''}${noArtNote}.`;
@@ -702,9 +753,11 @@
       for(const group of urlsByHash.values()){
         if(group.length<2)continue;
         duplicateGroups++;
-        const keptUrl=group[0];
-        for(const duplicateUrl of group.slice(1)){
-          repoint.set(duplicateUrl,keptUrl);
+        // Keep a catalog/ storage file when one exists, so the shared
+        // cover is canonical and bulk repair never re-links duplicates.
+        const keptUrl=group.find(url=>isCatalogStorageUrl(url))||group[0];
+        for(const duplicateUrl of group.filter(url=>url!==keptUrl)){
+          if(duplicateUrl!==keptUrl)repoint.set(duplicateUrl,keptUrl);
           const storagePath=storagePathFromUrl(duplicateUrl);
           if(storagePath&&/^catalog\//i.test(storagePath))
             duplicateFiles.push({path:storagePath,size:infoByUrl.get(duplicateUrl)?.size||0});
@@ -749,9 +802,9 @@
           if(button)button.textContent='Deduping… deleting '+deleteDone+'/'+duplicateFiles.length;
         }));
       }
-      catalogArtworkHashIndex=new Map();
+      catalogArtworkHashIndex=new Map();catalogArtworkUrlHashes=new Map();
       for(const [url,info] of infoByUrl)
-        if(!repoint.has(url)&&!catalogArtworkHashIndex.has(info.hash))catalogArtworkHashIndex.set(info.hash,url);
+        if(!repoint.has(url))rememberArtworkHash(info.hash,url);
       libraryMessage='Dedupe artwork complete: '+duplicateGroups+' duplicate group'+(duplicateGroups===1?'':'s')+', '
         +updated.length+' catalog entr'+(updated.length===1?'y':'ies')+' repointed to a shared cover, '
         +deleted+' duplicate storage file'+(deleted===1?'':'s')+' deleted, about '+formatArtworkBytes(spaceSaved)+' saved'
@@ -1739,7 +1792,9 @@
         // entries resolve their displayed local-catalog cover too.
         const resolved=await resolvePersonalCover(entry,record.collectionId,localIndex);
         if(!resolved)continue;
-        if(resolved.kind==='link')record.artwork.cover=resolved.value;
+        // Links are hash-checked too: identical existing catalog art is
+        // reused, never duplicated as a personal-folder link.
+        if(resolved.kind==='link')artJobs.push({record,slot:'cover',suffix:'cover',linkUrl:resolved.value});
         else artJobs.push({record,slot:'cover',suffix:'cover',value:resolved.value});
       }
       const artResult=await uploadCatalogArtworkJobs(artJobs,catalog,message=>{
