@@ -2848,3 +2848,6 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
 /* v429 online Artwork Library bulk button */
 .catalog-artwork-category-row{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important}
 .catalog-artwork-category-row [data-catalog-action="bulk-upload-artwork"]{min-height:34px!important}
+
+/* v430 duplicate finder: multi-line Master Catalog status */
+#catalog-management [data-catalog-status]{white-space:pre-line!important;line-height:1.55!important}
