@@ -369,6 +369,39 @@
     }
     return `${base}/storage/v1/object/public/artwork/${fullPath.split('/').map(encodeURIComponent).join('/')}`;
   }
+  function publicStorageUrl(objectPath) {
+    return `${base}/storage/v1/object/public/artwork/${String(objectPath).split('/').map(encodeURIComponent).join('/')}`;
+  }
+  async function listStorageFolder(prefix) {
+    const token = await accessToken();
+    const objects = [];
+    for (let offset = 0; ; offset += 1000) {
+      const response = await fetch(`${base}/storage/v1/object/list/artwork`, {
+        method: 'POST', cache: 'no-store',
+        headers: { apikey: config.anonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefix, limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } })
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) fail(data?.message || data?.error || `Artwork list failed (${response.status}).`, response.status);
+      if (!Array.isArray(data)) break;
+      objects.push(...data.filter(item => item && item.id));
+      if (data.length < 1000) break;
+    }
+    return objects;
+  }
+  async function deleteStorageObject(objectPath) {
+    const token = await accessToken();
+    const response = await fetch(`${base}/storage/v1/object/artwork`, {
+      method: 'DELETE', cache: 'no-store',
+      headers: { apikey: config.anonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefixes: [objectPath] })
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      fail(data.message || data.error || `Artwork delete failed (${response.status}).`, response.status);
+    }
+    return true;
+  }
   window.archiveOnline = Object.freeze({
     enabled: () => enabled,
     get userId() { return userId; },
@@ -377,7 +410,7 @@
     get isDeveloper() { return profile?.is_developer === true; },
     fetchProfile,
     signIn, signUp, restoreSession, signOut, loadArchive, saveArchive, loadSetting, saveSetting, listBackups, readBackup,
-    updateProfile, changePassword, uploadAllArtwork, restRequest, uploadStorageObject,
+    updateProfile, changePassword, uploadAllArtwork, restRequest, uploadStorageObject, listStorageFolder, deleteStorageObject, publicStorageUrl,
     get rememberMe() { return rememberMe; },
     prepareArchive, hydrateArchive,
     async session() { return session ? { authenticated: true, userId, email: session.user?.email || '' } : { authenticated: false }; }

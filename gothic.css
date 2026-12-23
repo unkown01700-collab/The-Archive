@@ -2844,3 +2844,7 @@ dialog#sync-login.sync-login-dialog form#sync-login-form label[data-remember-me]
 dialog#sync-login.sync-login-dialog form#sync-login-form>button.primary[type="submit"],dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0 18px!important;margin-top:0!important;margin-bottom:0!important;vertical-align:top!important;box-sizing:border-box!important}
 dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup{margin-left:10px!important}
 dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hidden]{display:none!important}
+
+/* v429 online Artwork Library bulk button */
+.catalog-artwork-category-row{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important}
+.catalog-artwork-category-row [data-catalog-action="bulk-upload-artwork"]{min-height:34px!important}
