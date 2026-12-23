@@ -35,6 +35,7 @@
   function validAvatarSource(value) {
     const source = typeof value === 'string' ? value.trim() : '';
     if (validAvatar(source)) return source;
+    if (/^https:\/\/[^\s"'<>]+$/i.test(source)) return source;
     if (!/^(?:\.\/)?assets\/[A-Za-z0-9._/-]+$/.test(source) || source.split('/').includes('..')) return '';
     return source;
   }
@@ -168,12 +169,47 @@
   }
 
   function getIdentity() {
+    const online = onlineProfile();
+    if (online) return online;
     const profile = readProfile();
     return { ...profile, avatarCrop: profile.avatarCrop ? { ...profile.avatarCrop } : null };
   }
 
+  // --- Online (Supabase) profile ---
+  function onlineApi() {
+    const api = window.archiveOnline;
+    return api && api.enabled && api.enabled() && api.userId ? api : null;
+  }
+  function onlineCropKey() { return 'destroyers-domain-avatar-crop:' + (onlineApi()?.userId || ''); }
+  function readOnlineCrop() {
+    try { const raw = localStorage.getItem(onlineCropKey()); return raw ? normalizeCrop(JSON.parse(raw)) : null; } catch { return null; }
+  }
+  function onlineProfile() {
+    const api = onlineApi();
+    if (!api) return null;
+    const profile = api.profile || {};
+    const emailName = String(api.userEmail || '').split('@')[0];
+    const username = String(profile.username || emailName || 'user').trim().replace(/^@/, '');
+    const displayName = String(profile.display_name || username).trim();
+    const avatar = validAvatarSource(profile.avatar || '');
+    return {
+      id: api.userId,
+      username,
+      displayName,
+      avatar,
+      avatarCrop: avatar ? readOnlineCrop() : null,
+      email: api.userEmail || '',
+      online: true
+    };
+  }
+  function currentProfile() { return onlineProfile() || readProfile(); }
+
   function settingsMarkup() {
-    const profile = readProfile();
+    const online = onlineProfile();
+    const profile = online || readProfile();
+    if (onlineApi() && !onlineApi().profile) {
+      onlineApi().fetchProfile().then(() => refreshOnlineForm()).catch(() => {});
+    }
     pendingAvatar = '';
     pendingAvatarCrop = null;
     hasPendingAvatar = false;
@@ -200,11 +236,17 @@
       '</form></section>' +
       '<section class="panel account-security-panel" aria-labelledby="account-security-title">' +
       '<h2 id="account-security-title">Account Security</h2>' +
-      '<label>Email Address<input type="email" value="" disabled autocomplete="off"></label>' +
-      '<div class="account-security-actions"><button type="button" disabled>Change Email</button>' +
-      '<button type="button" disabled>Change Password</button><button type="button" disabled>Sign Out</button></div>' +
-      '<nav class="account-auth-preview-actions" aria-label="Authentication screen previews">' +
-      '<a href="#account-login">Preview Log In</a><a href="#account-signup">Preview Sign Up</a></nav>' +
+      '<label>Email Address<input type="email" value="' + esc(online ? online.email : '') + '" disabled autocomplete="off"></label>' +
+      (online
+        ? '<label>New Password<input type="password" data-account-new-password autocomplete="new-password" minlength="8" placeholder="Leave blank to keep current password"></label>' +
+          '<p class="account-form-message" data-account-security-message role="status" aria-live="polite"></p>' +
+          '<div class="account-security-actions"><button type="button" disabled>Change Email</button>' +
+          '<button type="button" data-account-change-password>Change Password</button>' +
+          '<button type="button" data-account-sign-out>Sign Out</button></div>'
+        : '<div class="account-security-actions"><button type="button" disabled>Change Email</button>' +
+          '<button type="button" disabled>Change Password</button><button type="button" disabled>Sign Out</button></div>' +
+          '<nav class="account-auth-preview-actions" aria-label="Authentication screen previews">' +
+          '<a href="#account-login">Preview Log In</a><a href="#account-signup">Preview Sign Up</a></nav>') +
       '</section></div>' +
       '<div class="panel settings-about-art-panel account-settings-art-panel" aria-hidden="true"><img src="./assets/accounts-profile.png" alt=""></div></div>';
   }
@@ -247,6 +289,19 @@
       '<a href="#account-signup">Create Account</a></nav></section>';
   }
 
+  function refreshOnlineForm() {
+    const form = document.querySelector('#local-account-profile-form');
+    const profile = onlineProfile();
+    if (!form || !profile || hasPendingAvatar) return;
+    form.elements.namedItem('username').value = profile.username;
+    form.elements.namedItem('displayName').value = profile.displayName;
+    const name = form.querySelector('[data-account-display-name]');
+    const user = form.querySelector('[data-account-username]');
+    if (name) name.textContent = profile.displayName;
+    if (user) user.textContent = '@' + profile.username;
+    updateAvatarPreview(form, profile.avatar, profile.avatarCrop);
+  }
+
   function showProfileMessage(form, message, isError) {
     const node = form.querySelector('[data-account-profile-message]');
     if (!node) return;
@@ -265,7 +320,7 @@
   }
 
   function resetProfileForm(form) {
-    const profile = readProfile();
+    const profile = currentProfile();
     form.elements.namedItem('username').value = profile.username;
     form.elements.namedItem('displayName').value = profile.displayName;
     pendingAvatar = '';
@@ -443,7 +498,30 @@
     return { profile: next };
   }
 
-  document.addEventListener('click', event => {
+  document.addEventListener('click', async event => {
+    const signOutButton = event.target.closest('[data-account-sign-out]');
+    if (signOutButton && onlineApi()) {
+      signOutButton.disabled = true;
+      try { await onlineApi().signOut(); location.replace(location.pathname + location.search + '#home'); location.reload(); }
+      catch (error) { signOutButton.disabled = false; }
+      return;
+    }
+    const passwordButton = event.target.closest('[data-account-change-password]');
+    if (passwordButton && onlineApi()) {
+      const panel = passwordButton.closest('.account-security-panel');
+      const input = panel?.querySelector('[data-account-new-password]');
+      const message = panel?.querySelector('[data-account-security-message]');
+      const show = (text, isError) => { if (message) { message.textContent = text; message.classList.toggle('is-error', Boolean(isError)); } };
+      if (!input?.value) { show('Enter a new password first.', true); input?.focus(); return; }
+      passwordButton.disabled = true;
+      try {
+        await onlineApi().changePassword(input.value);
+        input.value = '';
+        show('Password changed.', false);
+      } catch (error) { show(error.message || 'Password could not be changed.', true); }
+      passwordButton.disabled = false;
+      return;
+    }
     const myProfileButton = event.target.closest('[data-account-my-profile]');
     if (myProfileButton) {
       location.hash = '#my-profile';
@@ -457,7 +535,7 @@
     const adjustButton = event.target.closest('[data-account-adjust-picture]');
     if (adjustButton) {
       const form = adjustButton.closest('form');
-      const profile = readProfile();
+      const profile = currentProfile();
       const avatar = hasPendingAvatar ? pendingAvatar : profile.avatar;
       const crop = hasPendingAvatar ? pendingAvatarCrop : profile.avatarCrop;
       if (form && avatar) openCropEditor(form, avatar, crop);
@@ -501,19 +579,19 @@
       if (form) resetProfileForm(form);
       return;
     }
-    const passwordButton = event.target.closest('[data-account-toggle-passwords]');
-    if (passwordButton) {
-      const form = passwordButton.closest('form');
+    const togglePasswordButton = event.target.closest('[data-account-toggle-passwords]');
+    if (togglePasswordButton) {
+      const form = togglePasswordButton.closest('form');
       const fields = [...(form?.querySelectorAll('input[type="password"],input[type="text"][data-account-password-shown]') || [])];
       const show = fields.some(input => input.type === 'password');
       fields.forEach(input => {
         input.type = show ? 'text' : 'password';
         input.toggleAttribute('data-account-password-shown', show);
       });
-      passwordButton.textContent = show
+      togglePasswordButton.textContent = show
         ? (form?.dataset.accountAuthForm === 'login' ? 'Hide Password' : 'Hide Passwords')
         : (form?.dataset.accountAuthForm === 'login' ? 'Show Password' : 'Show Passwords');
-      passwordButton.setAttribute('aria-pressed', String(show));
+      togglePasswordButton.setAttribute('aria-pressed', String(show));
     }
   });
 
@@ -585,10 +663,43 @@
     }
   });
 
+  async function saveOnlineProfile(form) {
+    const username = String(form.elements.namedItem('username')?.value || '').trim().replace(/^@/, '');
+    const displayName = String(form.elements.namedItem('displayName')?.value || '').trim();
+    const usernameError = validateUsername(username);
+    if (usernameError) { showProfileMessage(form, usernameError, true); form.elements.namedItem('username')?.focus(); return; }
+    if (!displayName) { showProfileMessage(form, 'Enter a display name.', true); form.elements.namedItem('displayName')?.focus(); return; }
+    if (displayName.length > 48) { showProfileMessage(form, 'Display Name must be 48 characters or fewer.', true); return; }
+    const current = onlineProfile();
+    const avatar = hasPendingAvatar ? pendingAvatar : (current?.avatar || '');
+    const avatarCrop = avatar ? normalizeCrop(hasPendingAvatar ? pendingAvatarCrop : current?.avatarCrop) : null;
+    if (avatar && avatar.length > MAX_STORED_AVATAR_BYTES * 1.4) { showProfileMessage(form, 'This profile picture is too large to store.', true); return; }
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.disabled = true;
+    showProfileMessage(form, 'Saving…', false);
+    try {
+      await onlineApi().updateProfile(username, displayName, avatar);
+      try {
+        if (avatarCrop) localStorage.setItem(onlineCropKey(), JSON.stringify(avatarCrop));
+        else localStorage.removeItem(onlineCropKey());
+      } catch {}
+      pendingAvatar = ''; pendingAvatarCrop = null; hasPendingAvatar = false;
+      const saved = onlineProfile();
+      form.querySelector('[data-account-display-name]').textContent = saved.displayName;
+      form.querySelector('[data-account-username]').textContent = '@' + saved.username;
+      updateAvatarPreview(form, saved.avatar, saved.avatarCrop);
+      showProfileMessage(form, 'Profile saved.', false);
+      window.dispatchEvent(new CustomEvent('archive-local-profile-changed', { detail: getIdentity() }));
+    } catch (error) {
+      showProfileMessage(form, error.message || 'Profile could not be saved.', true);
+    } finally { if (submit) submit.disabled = false; }
+  }
+
   document.addEventListener('submit', event => {
     const profileForm = event.target.closest('#local-account-profile-form');
     if (profileForm) {
       event.preventDefault();
+      if (onlineApi()) { saveOnlineProfile(profileForm); return; }
       const result = saveProfile(profileForm);
       if (result.error) {
         showProfileMessage(profileForm, result.error, true);

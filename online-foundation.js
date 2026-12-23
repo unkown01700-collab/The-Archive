@@ -12,6 +12,7 @@
   let refreshInFlight = null;
   let userId = null;
   let profile = null;
+  let rememberMe = true;
 
   function fail(message, status = 0) { throw Object.assign(new Error(message), { status }); }
   async function json(response) {
@@ -29,14 +30,25 @@
   function persistSession(value) {
     session = value;
     userId = value?.user?.id || null;
-    if (value) localStorage.setItem(sessionKey, JSON.stringify(value));
-    else localStorage.removeItem(sessionKey);
+    try {
+      if (value) {
+        // Remember me: localStorage survives browser restarts; sessionStorage
+        // is cleared when the tab/browser session ends.
+        (rememberMe ? localStorage : sessionStorage).setItem(sessionKey, JSON.stringify(value));
+        (rememberMe ? sessionStorage : localStorage).removeItem(sessionKey);
+      } else {
+        localStorage.removeItem(sessionKey);
+        sessionStorage.removeItem(sessionKey);
+      }
+    } catch {}
   }
   async function restoreSession() {
     if (!enabled) fail('Online mode is not configured.');
-    const raw = localStorage.getItem(sessionKey);
+    let raw = null;
+    try { raw = localStorage.getItem(sessionKey); if (raw) rememberMe = true; } catch {}
+    if (!raw) { try { raw = sessionStorage.getItem(sessionKey); if (raw) rememberMe = false; } catch {} }
     if (!raw) return null;
-    try { session = JSON.parse(raw); } catch { localStorage.removeItem(sessionKey); return null; }
+    try { session = JSON.parse(raw); } catch { persistSession(null); return null; }
     if (!session?.access_token || !session?.refresh_token || !session?.user?.id) { persistSession(null); return null; }
     try {
       userId = session.user.id;
@@ -103,15 +115,31 @@
   async function prepareArchive(archive) {
     if (!userId) fail('Sign in before saving online.');
     const safe = structuredClone(archive);
+    const hashes = readArtworkHashes();
+    const jobs = [];
     for (const entry of safe.entries || []) {
       for (const field of ['coverImage', 'homeFeatureImage']) {
         const value = entry[field];
-        if (typeof value === 'string' && /^data:image\//i.test(value)) {
-          await putMedia(mediaKey(entry.id, field), value);
-          delete entry[field];
-        } else if (!value) await removeMedia(mediaKey(entry.id, field));
+        if (typeof value === 'string' && /^data:image\//i.test(value)) jobs.push({ entry, field, value });
+        else if (!value) await removeMedia(mediaKey(entry.id, field));
+        // https artwork URLs are stored as-is and render on every device.
       }
     }
+    for (let i = 0; i < jobs.length; i += 4) {
+      await Promise.all(jobs.slice(i, i + 4).map(async job => {
+        try {
+          job.entry[job.field] = await uploadArtwork(job.value, job.entry.id, job.field, hashes);
+        } catch (error) {
+          // Bucket not set up yet: keep the art on this device instead of
+          // blocking the whole archive save. Run supabase-artwork.sql, then
+          // use "Upload all artwork" to push it online.
+          console.warn('Artwork upload failed, keeping local copy:', error.message);
+          await putMedia(mediaKey(job.entry.id, job.field), job.value);
+          delete job.entry[job.field];
+        }
+      }));
+    }
+    writeArtworkHashes(hashes);
     for (const category of safe.categories || []) {
       const field = 'icon';
       const value = category[field];
@@ -150,7 +178,8 @@
     window.dispatchEvent(new CustomEvent('archive:developer-profile', { detail: profile }));
     return profile;
   }
-  async function signIn(email, password) {
+  async function signIn(email, password, remember = true) {
+    rememberMe = remember !== false;
     if (!enabled) fail('Online mode is not configured.');
     if (!String(email || '').trim() || !password) fail('Enter your invited account email and password.');
     const value = await authRequest('token?grant_type=password', { email: String(email).trim(), password });
@@ -159,7 +188,8 @@
     await fetchProfile();
     return value.user;
   }
-  async function signUp(email, password) {
+  async function signUp(email, password, remember = true) {
+    rememberMe = remember !== false;
     if (!enabled) fail('Online mode is not configured.');
     if (!String(email || '').trim() || !password) fail('Enter an email and a password to create your account.');
     const value = await authRequest('signup', { email: String(email).trim(), password });
@@ -178,6 +208,98 @@
     persistSession(null);
     userId = null;
     profile = null;
+  }
+
+  // --- Artwork sync (Supabase Storage bucket 'artwork', public read) ---
+  const artworkHashKey = () => `destroyers-archive-artwork-hashes:${userId}`;
+  function artworkHash(value) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < value.length; i++) { h ^= value.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(16) + ':' + value.length;
+  }
+  function readArtworkHashes() {
+    try { return JSON.parse(localStorage.getItem(artworkHashKey()) || '{}') || {}; } catch { return {}; }
+  }
+  function writeArtworkHashes(map) {
+    try { localStorage.setItem(artworkHashKey(), JSON.stringify(map)); } catch {}
+  }
+  const artworkFieldName = field => field === 'coverImage' ? 'cover' : 'home-feature';
+  function artworkPublicUrl(entryId, field, ext) {
+    return `${base}/storage/v1/object/public/artwork/${userId}/${encodeURIComponent(entryId)}-${artworkFieldName(field)}.${ext}`;
+  }
+  async function uploadArtwork(dataUrl, entryId, field, hashes) {
+    const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(dataUrl || '');
+    if (!match) fail('Artwork is not a supported image.');
+    const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+    const url = artworkPublicUrl(entryId, field, ext);
+    const hash = artworkHash(dataUrl);
+    const key = `${entryId}:${field}`;
+    if (hashes && hashes[key] === hash) return url; // unchanged since last upload
+    const binary = atob(match[2]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const token = await accessToken();
+    const response = await fetch(`${base}/storage/v1/object/artwork/${userId}/${encodeURIComponent(entryId)}-${artworkFieldName(field)}.${ext}`, {
+      method: 'POST', cache: 'no-store',
+      headers: { apikey: config.anonKey, Authorization: `Bearer ${token}`, 'Content-Type': `image/${match[1].toLowerCase()}`, 'x-upsert': 'true' },
+      body: bytes
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      fail(data.message || data.error || `Artwork upload failed (${response.status}). Run supabase-artwork.sql first.`, response.status);
+    }
+    if (hashes) hashes[key] = hash;
+    return url;
+  }
+  async function uploadAllArtwork(archive, onProgress) {
+    if (!userId) fail('Sign in before uploading artwork.');
+    const next = structuredClone(archive);
+    const jobs = [];
+    for (const entry of next.entries || []) {
+      for (const field of ['coverImage', 'homeFeatureImage']) {
+        let value = entry[field];
+        if (!(typeof value === 'string' && /^(data:image\/|https:\/\/)/i.test(value))) {
+          try { value = await getMedia(mediaKey(entry.id, field)); } catch { value = null; } // legacy per-device art
+        }
+        if (typeof value === 'string' && /^data:image\//i.test(value)) jobs.push({ entry, field, value });
+      }
+    }
+    const hashes = readArtworkHashes();
+    let done = 0, uploaded = 0, failed = 0;
+    const total = jobs.length;
+    if (onProgress) onProgress(0, total);
+    for (let i = 0; i < jobs.length; i += 4) {
+      await Promise.all(jobs.slice(i, i + 4).map(async job => {
+        try {
+          job.entry[job.field] = await uploadArtwork(job.value, job.entry.id, job.field, hashes);
+          uploaded++;
+        } catch (error) { failed++; console.warn('Artwork upload failed:', job.entry.id, job.field, error.message); }
+        done++;
+        if (onProgress) onProgress(done, total);
+      }));
+      writeArtworkHashes(hashes);
+    }
+    return { archive: next, total, uploaded, failed };
+  }
+  async function updateProfile(username, displayName, avatar) {
+    const value = await rpc('update_my_profile', {
+      p_username: username || null, p_display_name: displayName || null, p_avatar: avatar || ''
+    });
+    profile = Array.isArray(value) ? (value[0] || profile) : (value || profile);
+    window.dispatchEvent(new CustomEvent('archive:developer-profile', { detail: profile }));
+    return profile;
+  }
+  async function changePassword(newPassword) {
+    if (!newPassword || String(newPassword).length < 8) fail('Use a password of at least 8 characters.');
+    const token = await accessToken();
+    const response = await fetch(`${base}/auth/v1/user`, {
+      method: 'PUT', cache: 'no-store',
+      headers: { apikey: config.anonKey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: String(newPassword) })
+    });
+    const user = await json(response);
+    if (session) { session.user = user; persistSession(session); }
+    return user;
   }
   async function loadArchive(since = null) {
     const value = await rpc('read_my_archive');
@@ -214,6 +336,8 @@
     get isDeveloper() { return profile?.is_developer === true; },
     fetchProfile,
     signIn, signUp, restoreSession, signOut, loadArchive, saveArchive, loadSetting, saveSetting, listBackups, readBackup,
+    updateProfile, changePassword, uploadAllArtwork,
+    get rememberMe() { return rememberMe; },
     prepareArchive, hydrateArchive,
     async session() { return session ? { authenticated: true, userId, email: session.user?.email || '' } : { authenticated: false }; }
   });
