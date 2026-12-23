@@ -26,7 +26,7 @@
   let context={entries:[],categories:[],franchises:[],saveFranchises:null},franchiseError='',franchiseSearch='',catalog=[],revision='',filter='all',visibility='all',search='',token='',loading=false,error='',catalogLoadGeneration=0,libraryLoadGeneration=0,dialog=null,editorState=null,libraryAssets=[],libraryCategory='card',librarySearch='',selectedArtworkPath='',artworkActionMenu=null,view='catalog',bulkMessage='',bulkRunning=false,libraryMessage='',libraryBulkRunning=false,uploadDialog=null,uploadDataUrl='',artworkApprovalDialog=null;
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const warning=(field,message)=>({field,message});
-  const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/\+/g,' + ').replace(/[^\p{L}\p{N}+]+/gu,' ').replace(/\s+/g,' ').trim();
   const getCollectionId=value=>{const normalized=String(value??'').trim().toLowerCase().replace(/\s+/g,' ');if(['games','game','gaming','gaming bookshelf'].includes(normalized))return'gaming';if(normalized.includes('dlc')||normalized.includes('expansion'))return'dlc';if(normalized==='anime'||normalized==='anime library'||normalized==='anime series')return'anime';if(normalized.includes('movie'))return'anime movies';return''};
   const labelFor=id=>collections.find(([key])=>key===id)?.[1]||id;
   const personalCollectionId=entry=>{const category=context.categories.find(item=>item.id===entry?.category);return getCollectionId(category?.type)||getCollectionId(category?.name)||getCollectionId(category?.id)||getCollectionId(entry?.category)};
