@@ -1956,7 +1956,7 @@
       try{
         await context.saveFranchiseAssignments(franchiseId,[...checked]);
         context.entries=(context.entries||[]).map(entry=>checked.has(entry.id)?{...entry,franchiseId}:(entry.franchiseId===franchiseId?{...entry,franchiseId:undefined}:entry));
-        assignState.message='Assigned '+checked.size+(checked.size===1?' entry':' entries')+'. Bulk add my entries syncs this franchise to the Master Catalog.';
+        assignState.message='';
       }catch(failure){assignState.message=failure.message||'Assignments could not be saved.'}
       renderFranchises();
     }
