@@ -485,44 +485,55 @@ const designApi={isShared:()=>sharedMode||onlineMode,isOnline:()=>hideDeveloperC
 /* v450: profile/friends UI (friends-page.js) still hardcodes old collection names; rename at render. */
 (()=>{const map={'Gaming Bookshelf':'Gaming','DLCs & Expansions':'Game DLCs'};const fix=node=>{if(!node)return;if(node.nodeType===3){const t=node.nodeValue.trim();if(map[t])node.nodeValue=node.nodeValue.replace(t,map[t]);return}const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){const t=n.nodeValue.trim();if(map[t]&&!n.parentElement?.closest('input,textarea,select,option'))n.nodeValue=n.nodeValue.replace(t,map[t])}};const start=()=>{fix(document.body);new MutationObserver(rs=>{for(const r of rs)for(const node of r.addedNodes||[])fix(node)}).observe(document.documentElement,{subtree:true,childList:true})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
 
-/* v452: profile header (friends-page.js markup is not in this bundle).
-   Move the real Edit Profile button up to the top row, replacing the
-   "My Profile" text, and centre/scale the rarity emblem in the space
-   freed beside the name. Moving the node keeps its click handlers. */
-(()=>{let scheduled=false;
-const fix=()=>{scheduled=false;
+/* v453: profile header (friends-page.js markup is not in this bundle).
+   Edit Profile duplicated the "← Account & Profile" button (both go to
+   the same page), so remove it entirely and leave/restore the
+   "My Profile" text at the top right. The rarity emblem gets the whole
+   freed area beside the name: its wrapper flexes to fill that space and
+   centres the emblem in it (v452 left it hugging the right edge), at a
+   bigger size (~150px tall on mobile). */
+(()=>{let fixing=false;
+const fix=()=>{if(fixing)return;fixing=true;
+ try{
  if(!document.body?.classList.contains('friends-page-active'))return;
  const view=document.getElementById('view');if(!view)return;
- const doneBtn=view.querySelector('.profile-edit-profile-top');
- const doneEmblem=view.querySelector('img.profile-emblem-v452');
- if(doneBtn&&doneEmblem)return;
- if(!doneBtn){
-  const editBtn=[...view.querySelectorAll('button,a')].find(el=>el.textContent.trim()==='Edit Profile');
-  if(editBtn){
-   let label=null;const walker=document.createTreeWalker(view,NodeFilter.SHOW_TEXT);let n;
-   while(n=walker.nextNode()){if(n.nodeValue.trim()==='My Profile'&&!n.parentElement?.closest('button,a')){label=n.parentElement;break}}
-   if(label&&label!==editBtn&&!label.contains(editBtn)){
-    const oldParent=editBtn.parentElement;
-    const row=label.parentElement;
-    editBtn.classList.add('profile-edit-profile-top');
-    label.replaceWith(editBtn);
-    if(row)row.classList.add('profile-top-row-v452');
-    let p=oldParent;
-    while(p&&p!==view&&!p.textContent.trim()&&!p.querySelector('img,button,a,input,select,textarea')){const gp=p.parentElement;p.remove();p=gp}
-   }
+ /* Remove every Edit Profile control; remember it existed (own profile)
+    so the "My Profile" label can be restored if it is missing. */
+ const editBtns=[...view.querySelectorAll('button,a')].filter(el=>el.textContent.trim()==='Edit Profile');
+ const hadEdit=editBtns.length>0;
+ for(const btn of editBtns){
+  const oldParent=btn.parentElement;btn.remove();
+  let p=oldParent;
+  while(p&&p!==view&&!p.textContent.trim()&&!p.querySelector('img,button,a,input,select,textarea')){const gp=p.parentElement;p.remove();p=gp}
+ }
+ if(hadEdit&&!view.querySelector('.profile-my-profile-v453')){
+  let hasLabel=false;const walker=document.createTreeWalker(view,NodeFilter.SHOW_TEXT);let n;
+  while(n=walker.nextNode()){if(n.nodeValue.trim()==='My Profile'&&!n.parentElement?.closest('button,a')){hasLabel=true;break}}
+  if(!hasLabel){
+   const back=[...view.querySelectorAll('button,a')].find(el=>el.textContent.includes('Account & Profile'));
+   const row=back?.parentElement;
+   if(row&&row!==view){const span=document.createElement('span');span.className='profile-my-profile-v453';span.textContent='My Profile';row.appendChild(span);row.classList.add('profile-top-row-v453')}
   }
  }
- if(!doneEmblem){
-  const img=view.querySelector('img[src*="assets/rarities/"]')||[...view.querySelectorAll('img')].find(el=>/^(common|uncommon|rare|epic|legendary|exotic|mythic|divine|reality breaker|king of destruction)$/i.test((el.alt||'').trim()));
-  if(img){
-   img.classList.add('profile-emblem-v452');
-   let wrap=img.parentElement;
-   while(wrap&&wrap!==view&&wrap.parentElement&&wrap.parentElement!==view&&wrap.parentElement.children.length===1)wrap=wrap.parentElement;
-   if(wrap&&wrap!==view&&wrap.querySelectorAll('img').length===1&&!wrap.querySelector('button,a,input'))wrap.classList.add('profile-emblem-wrap-v452');
-   else img.classList.add('profile-emblem-item-v452');
-  }
+ if(view.querySelector('img.profile-emblem-v453'))return;
+ const img=view.querySelector('img[src*="assets/rarities/"]')||[...view.querySelectorAll('img')].find(el=>/^(common|uncommon|rare|epic|legendary|exotic|mythic|divine|reality breaker|king of destruction)$/i.test((el.alt||'').trim()));
+ if(!img)return;
+ img.classList.add('profile-emblem-v453');
+ /* Header row = smallest ancestor holding the emblem plus the avatar
+    and AGE text. Forcing it to flex lets the emblem area take all the
+    space beside the name instead of a narrow column at the right. */
+ let header=null,node=img.parentElement;
+ while(node&&node!==view){
+  const hasAvatar=[...node.querySelectorAll('img')].some(el=>el!==img);
+  if(hasAvatar&&/AGE\s*\d/.test(node.textContent||'')){header=node;break}
+  node=node.parentElement;
  }
+ if(header)header.classList.add('profile-header-row-v453');
+ let wrap=img.parentElement;
+ while(wrap&&wrap!==view&&wrap!==header&&wrap.parentElement&&wrap.parentElement!==view&&wrap.parentElement!==header&&wrap.parentElement.children.length===1)wrap=wrap.parentElement;
+ if(wrap&&wrap!==view&&wrap!==header&&wrap.querySelectorAll('img').length===1&&!wrap.querySelector('button,a,input'))wrap.classList.add('profile-emblem-wrap-v453');
+ else img.classList.add('profile-emblem-item-v453');
+ }finally{fixing=false}
 };
-const schedule=()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(fix)};
-const start=()=>{schedule();new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true})};
+const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
