@@ -3062,3 +3062,17 @@ body.friends-page-active #view img.profile-emblem-v453{width:140px!important;hei
 body.friends-page-active #view .profile-emblem-wrap-v453{height:131px!important;max-height:131px!important}
 body.friends-page-active #view img.profile-emblem-v453{width:115px!important;height:115px!important;max-width:115px!important;max-height:115px!important}
 }
+
+/* Profile emblem space (v461): long display name squeezed the emblem
+   wrapper to a sliver. Wrapper now reserves the emblem's full width
+   (flex:0 0 115px + min-width:115px on mobile, 140px on PC where the
+   emblem renders 140px); the name column flexes/shrinks instead
+   (flex:1 1 0, min-width:0). No avatar/name width caps. app.js mirrors
+   this inline !important since friends-page.css loads after gothic.css. */
+body.friends-page-active #view .profile-name-col-v461{flex:1 1 0!important;min-width:0!important}
+body.friends-page-active #view .profile-emblem-wrap-v453{flex:0 0 140px!important;min-width:140px!important;width:140px!important;padding:8px 0!important}
+body.friends-page-active #view img.profile-emblem-item-v453{flex:0 0 140px!important;min-width:140px!important}
+@media(max-width:650px){
+body.friends-page-active #view .profile-emblem-wrap-v453{flex:0 0 115px!important;min-width:115px!important;width:115px!important}
+body.friends-page-active #view img.profile-emblem-item-v453{flex:0 0 115px!important;min-width:115px!important}
+}

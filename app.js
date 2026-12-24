@@ -535,8 +535,24 @@ const fix=()=>{if(fixing)return;fixing=true;
  if(header)header.classList.add('profile-header-row-v453');
  let wrap=img.parentElement;
  while(wrap&&wrap!==view&&wrap!==header&&wrap.parentElement&&wrap.parentElement!==view&&wrap.parentElement!==header&&wrap.parentElement.children.length===1)wrap=wrap.parentElement;
- if(wrap&&wrap!==view&&wrap!==header&&wrap.querySelectorAll('img').length===1&&!wrap.querySelector('button,a,input'))wrap.classList.add('profile-emblem-wrap-v453');
- else img.classList.add('profile-emblem-item-v453');
+ /* v461: a long display name squeezed the emblem wrapper (flex:1 1 0,
+    min-width:0) down to a ~10px sliver at the right edge. Reserve the
+    emblem's full width (115px mobile / 140px PC) with flex:0 0 + min-width
+    inline !important, and let the name column (the header child holding
+    AGE, not the emblem) be the one that shrinks: flex:1 1 0, min-width:0.
+    No avatar or name width caps. */
+ if(header){
+  const nameCol=[...header.children].find(el=>el!==wrap&&!el.contains(img)&&/AGE\s*\d/.test(el.textContent||''));
+  if(nameCol){nameCol.classList.add('profile-name-col-v461');nameCol.style.setProperty('flex','1 1 0','important');nameCol.style.setProperty('min-width','0','important')}
+ }
+ if(wrap&&wrap!==view&&wrap!==header&&wrap.querySelectorAll('img').length===1&&!wrap.querySelector('button,a,input')){
+  wrap.classList.add('profile-emblem-wrap-v453');
+  for(const [prop,val] of [['flex','0 0 '+px+'px'],['min-width',px+'px'],['width',px+'px'],['padding','8px 0']])wrap.style.setProperty(prop,val,'important');
+ }else{
+  img.classList.add('profile-emblem-item-v453');
+  img.style.setProperty('flex','0 0 '+px+'px','important');
+  img.style.setProperty('min-width',px+'px','important');
+ }
  }finally{fixing=false}
 };
 const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});window.addEventListener('resize',()=>{document.querySelectorAll('img.profile-emblem-v453').forEach(el=>delete el.dataset.emblemSizedV456);fix()})};
