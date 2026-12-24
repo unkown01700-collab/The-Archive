@@ -3233,3 +3233,14 @@ body.friends-page-active #view .collection-grid .collection-entry:not(.anime-ent
 .home-page .upcoming-grid-v478 .dashboard-shelf-art{flex:1 1 auto;aspect-ratio:auto;min-height:0}
 .home-page .upcoming-grid-v478 .media-info{flex:0 0 auto;overflow:hidden}
 .home-page .upcoming-grid-v478 .media-info>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* v479 Upcoming 6x2, true 2:3 art scaled to row height */
+.home-page .upcoming-grid-v478{grid-auto-columns:calc((100% - 50px)/6)!important}
+.home-page .upcoming-grid-v478>.dashboard-shelf-card{display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important;padding:5px!important;gap:4px!important;overflow:hidden!important}
+.home-page .upcoming-grid-v478 .dashboard-shelf-art{flex:0 0 auto!important;height:calc(100% - 54px)!important;width:auto!important;max-width:100%!important;aspect-ratio:2/3!important;margin:0 auto!important;overflow:hidden!important}
+.home-page .upcoming-grid-v478 .dashboard-shelf-art>img,.home-page .upcoming-grid-v478 .dashboard-shelf-art>.cover-art{width:100%!important;height:100%!important;object-fit:cover!important}
+.home-page .upcoming-grid-v478 .media-info{flex:0 0 46px!important;height:46px!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important;overflow:hidden!important}
+.home-page .upcoming-grid-v478 .media-info>small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px!important}
+.home-page .upcoming-grid-v478 .dashboard-shelf-status{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;height:22px!important;max-width:100%!important;padding:0 8px!important;border:1px solid #78459c;border-radius:7px;background:linear-gradient(180deg,#52216f,#321243);color:#e0b7f8;font-size:10px!important;white-space:nowrap;overflow:hidden}
+.home-page .upcoming-grid-v478 .dashboard-shelf-status-icon{flex:0 0 12px!important;width:12px!important;height:12px!important}
+.home-page .upcoming-grid-v478 .dashboard-shelf-status svg{width:12px!important;height:12px!important}
