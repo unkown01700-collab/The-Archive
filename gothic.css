@@ -3062,39 +3062,3 @@ body.friends-page-active #view img.profile-emblem-v453{width:140px!important;hei
 body.friends-page-active #view .profile-emblem-wrap-v453{height:131px!important;max-height:131px!important}
 body.friends-page-active #view img.profile-emblem-v453{width:115px!important;height:115px!important;max-width:115px!important;max-height:115px!important}
 }
-
-
-/* Profile name 2 lines (v458): display name wraps to at most 2 lines
-   instead of the v457 marquee; username is 1 line with ellipsis.
-   Name column shrinks (min-width:0 + capped width) so a long name
-   never shoves the emblem or enables sideways drag. Emblem stays
-   centred in its area but shifted slightly left (extra right padding
-   on its wrapper) so it sits closer to the name. friends-page.css
-   loads after gothic.css, hence !important + scope. */
-body.friends-page-active #view .profile-header-row-v453{overflow:hidden!important;max-width:100%!important}
-body.friends-page-active #view .profile-name-col-v458{flex:0 1 auto!important;min-width:0!important;max-width:min(360px,48%)!important;overflow:hidden!important}
-body.friends-page-active #view .profile-display-name-v458{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;max-width:100%!important;overflow:hidden!important;white-space:normal!important;overflow-wrap:break-word!important;line-height:1.15!important}
-body.friends-page-active #view .profile-username-v458{display:block!important;max-width:100%!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}
-body.friends-page-active #view .profile-emblem-wrap-v453{justify-content:center!important;padding:8px 36px 8px 4px!important}
-@media(max-width:650px){
-body.friends-page-active #view .profile-name-col-v458{max-width:46%!important}
-body.friends-page-active #view .profile-emblem-wrap-v453{padding:8px 28px 8px 2px!important}
-}
-
-
-/* Profile header fix (v459): mobile header was messed up - name column
-   too wide, emblem clipped at the right edge. Avatar fixed, name
-   flexes min-width:0 capped ~38%, emblem wrapper flexes and centres
-   the 105px emblem with 16px right padding, header clips overflow.
-   app.js mirrors these inline !important (friends-page.css loads
-   after gothic.css); this block is the stylesheet copy. */
-@media(max-width:650px){
-body.friends-page-active #view .profile-header-row-v453{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;max-width:100%!important;overflow:hidden!important;box-sizing:border-box!important;padding:2px!important}
-body.friends-page-active #view .profile-avatar-wrap-v459{flex:0 0 88px!important;width:88px!important;max-width:88px!important;min-width:0!important;box-sizing:border-box!important}
-body.friends-page-active #view img.profile-avatar-v459{display:block!important;width:88px!important;height:88px!important;max-width:88px!important;max-height:88px!important;min-width:0!important;min-height:0!important;object-fit:cover!important;border-radius:50%!important}
-body.friends-page-active #view .profile-name-col-v458{flex:1 1 0!important;min-width:0!important;max-width:38%!important;overflow:hidden!important;box-sizing:border-box!important}
-body.friends-page-active #view .profile-display-name-v458{font-size:21px!important;line-height:1.12!important}
-body.friends-page-active #view .profile-emblem-wrap-v453{flex:1 1 121px!important;min-width:121px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:8px 16px 8px 0!important;height:121px!important;max-height:121px!important;overflow:hidden!important;box-sizing:border-box!important;margin:0!important}
-body.friends-page-active #view img.profile-emblem-v453{width:105px!important;height:105px!important;max-width:105px!important;max-height:105px!important;flex:0 0 auto!important}
-body.friends-page-active #view img.profile-emblem-item-v453{flex:0 0 105px!important;margin:0 16px 0 0!important}
-}
