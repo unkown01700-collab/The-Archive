@@ -3044,3 +3044,11 @@ body.friends-page-active #view img.profile-emblem-v453{display:block!important;h
 body.friends-page-active #view img.profile-emblem-v453{height:115px!important}
 }
 body.friends-page-active #view img.profile-emblem-item-v453{flex:1 1 0!important;align-self:center!important;margin:0 auto!important}
+
+
+/* Presence pill (v455): green Online / grey Offline under AGE on profile.
+   friends-page.css loads after gothic.css, hence !important + scope. */
+body.friends-page-active #view .presence-online-v455{color:#4ade80!important;border-color:rgba(74,222,128,.6)!important}
+body.friends-page-active #view .presence-online-v455>span:first-child,
+body.friends-page-active #view .presence-online-v455>i:first-child{background:#4ade80!important;box-shadow:0 0 8px rgba(74,222,128,.8)!important}
+body.friends-page-active #view .presence-offline-v455{color:#9a8fa8!important}

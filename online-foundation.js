@@ -13,6 +13,8 @@
   let userId = null;
   let profile = null;
   let rememberMe = true;
+  let presenceTimer = null;
+  let lastSeenAt = null;
 
   function fail(message, status = 0) { throw Object.assign(new Error(message), { status }); }
   async function json(response) {
@@ -184,9 +186,42 @@
     try {
       const value = await rpc('my_profile');
       profile = Array.isArray(value) ? (value[0] || null) : value;
+      if (profile?.last_seen_at) lastSeenAt = profile.last_seen_at;
     } catch { profile = null; }
+    if (session?.access_token) startPresence();
     window.dispatchEvent(new CustomEvent('archive:developer-profile', { detail: profile }));
     return profile;
+  }
+
+  // --- Presence heartbeat (supabase-presence.sql) ---
+  // While signed in online, touch profiles.last_seen_at on load and every
+  // 60s; the profile pill shows Online when last_seen is within 2 minutes.
+  // Silent if the SQL has not been run yet (pill simply stays Offline).
+  async function touchPresence() {
+    if (!enabled || !session?.access_token) return null;
+    try {
+      const value = await rpc('touch_presence');
+      const stamp = Array.isArray(value) ? (value[0]?.last_seen_at || value[0]) : (value?.last_seen_at || value);
+      lastSeenAt = typeof stamp === 'string' ? stamp : new Date().toISOString();
+      if (profile) profile = { ...profile, last_seen_at: lastSeenAt };
+      window.dispatchEvent(new CustomEvent('archive:presence', { detail: { lastSeenAt, online: true } }));
+      return lastSeenAt;
+    } catch { return null; }
+  }
+  function startPresence() {
+    if (!enabled || presenceTimer) return;
+    touchPresence();
+    presenceTimer = setInterval(() => { if (!document.hidden) touchPresence(); }, 60000);
+  }
+  function stopPresence() {
+    if (presenceTimer) clearInterval(presenceTimer);
+    presenceTimer = null;
+    lastSeenAt = null;
+    window.dispatchEvent(new CustomEvent('archive:presence', { detail: { lastSeenAt: null, online: false } }));
+  }
+  if (enabled) {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && session?.access_token) touchPresence(); });
+    window.addEventListener('online', () => { if (session?.access_token) touchPresence(); });
   }
   async function signIn(email, password, remember = true) {
     rememberMe = remember !== false;
@@ -215,6 +250,7 @@
     if (session?.access_token) {
       try { await fetch(`${base}/auth/v1/logout`, { method: 'POST', cache: 'no-store', headers: { apikey: config.anonKey, Authorization: `Bearer ${session.access_token}` } }); } catch {}
     }
+    stopPresence();
     persistSession(null);
     userId = null;
     profile = null;
@@ -303,6 +339,7 @@
       p_username: username || null, p_display_name: displayName || null, p_avatar: avatar || ''
     });
     profile = Array.isArray(value) ? (value[0] || profile) : (value || profile);
+    if (profile?.last_seen_at) lastSeenAt = profile.last_seen_at;
     window.dispatchEvent(new CustomEvent('archive:developer-profile', { detail: profile }));
     return profile;
   }
@@ -425,6 +462,9 @@
     get userEmail() { return session?.user?.email || ''; },
     get profile() { return profile; },
     get isDeveloper() { return profile?.is_developer === true; },
+    get lastSeenAt() { return lastSeenAt || profile?.last_seen_at || null; },
+    get isOnline() { const t = Date.parse(lastSeenAt || profile?.last_seen_at || ''); return !!session?.access_token && Number.isFinite(t) && Date.now() - t < 120000; },
+    touchPresence,
     fetchProfile,
     signIn, signUp, restoreSession, signOut, loadArchive, saveArchive, loadSetting, saveSetting, listBackups, readBackup,
     updateProfile, changePassword, uploadAllArtwork, restRequest, uploadStorageObject, listStorageFolder, deleteStorageObject, publicStorageUrl,
