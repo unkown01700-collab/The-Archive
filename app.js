@@ -728,3 +728,66 @@ const apply=()=>{if(fixing)return;fixing=true;
 const start=()=>{apply();new MutationObserver(apply).observe(document.documentElement,{subtree:true,childList:true});
  window.addEventListener('archive:presence',apply);setInterval(apply,15000)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
+
+
+/* v476: mobile swipe for Currently Playing / Watching.
+   currently-expandable-cards.js (loaded after app.js, not in this
+   bundle) turns each panel into a fixed 2-card carousel: body
+   overflow hidden, every card transform:translate3d(-offset) with
+   !important, off-window cards inert + aria-hidden. PC moves it with
+   the wheel; touch had no swipe handler and the arrows are gone on
+   mobile, so cards past the first 2 were unreachable there.
+   On mobile (<=650px) gothic.css makes the body a native horizontal
+   scroll-snap strip; this observer strips the carousel transform /
+   inert / aria-hidden so all cards sit in that strip, converting the
+   carousel offset into the initial scrollLeft so the same cards show
+   first. It runs ~90ms after DOM mutations so it lands after that
+   script's rAF layout, plus a slow safety interval. Style-attribute
+   changes do not retrigger its childList observer, so there is no
+   fight loop. Desktop is untouched: resizing back up lets its layout
+   reapply the carousel. A horizontal swipe also suppresses the
+   trailing click so swiping does not open the card under the finger. */
+(()=>{const mq=window.matchMedia('(max-width:650px)');
+let timer=0,swipe=null,suppressClickUntil=0;
+const fix=()=>{
+ const panels=document.querySelectorAll('.home-page .playing,.home-page .watching');
+ if(!mq.matches){panels.forEach(p=>{const b=p.querySelector('.section-body');if(b)delete b.dataset.swipeV476});return}
+ panels.forEach(panel=>{
+  const body=panel.querySelector('.section-body');if(!body)return;
+  const cards=body.querySelectorAll('.home-expandable-feature');if(!cards.length)return;
+  let offset=0;
+  cards.forEach(card=>{
+   const m=/translate3d\(\s*(-?[\d.]+)px/.exec(card.style.transform||'');
+   if(m)offset=Math.max(offset,-parseFloat(m[1])||0);
+   if(card.style.transform)card.style.removeProperty('transform');
+   if(card.inert)card.inert=false;
+   if(card.getAttribute('aria-hidden')==='true')card.setAttribute('aria-hidden','false');
+  });
+  if(!body.dataset.swipeV476){
+   body.dataset.swipeV476='1';
+   if(offset>0)requestAnimationFrame(()=>{body.scrollLeft=offset});
+  }
+ });
+};
+const schedule=()=>{if(timer)return;timer=setTimeout(()=>{timer=0;fix()},90)};
+document.addEventListener('pointerdown',event=>{
+ if(event.pointerType!=='touch'||!mq.matches)return;
+ const body=event.target.closest&&event.target.closest('.home-page .playing .section-body,.home-page .watching .section-body');
+ swipe=body?{x:event.clientX,y:event.clientY,body}:null;
+},true);
+document.addEventListener('pointermove',event=>{
+ if(!swipe||event.pointerType!=='touch')return;
+ const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
+ if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.2)suppressClickUntil=Date.now()+700;
+},true);
+document.addEventListener('pointerup',()=>{swipe=null},true);
+document.addEventListener('pointercancel',()=>{swipe=null},true);
+document.addEventListener('click',event=>{
+ if(Date.now()>suppressClickUntil||!mq.matches)return;
+ if(event.target.closest&&event.target.closest('.home-page .playing,.home-page .watching')){
+  event.preventDefault();event.stopImmediatePropagation();
+ }
+},true);
+const start=()=>{schedule();new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true});
+ window.addEventListener('resize',schedule,{passive:true});setInterval(fix,700)};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();

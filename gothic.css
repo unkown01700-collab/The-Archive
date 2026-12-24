@@ -3168,3 +3168,35 @@ body.friends-page-active #view .collection-grid .collection-entry:not(.anime-ent
 @media(max-width:650px){
 #catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button:last-child{grid-column:auto!important}
 }
+
+/* Currently swipe (v476): PC scroll moves the Currently Playing /
+   Watching carousel (wheel handler in currently-expandable-cards.js,
+   not in this bundle), but on mobile that script only showed 2 cards,
+   hid the rest with transform + inert, removed the arrows, and never
+   handled touch swipe -- so the other cards were unreachable.
+   Mobile now uses native horizontal scroll with snap on the panel
+   body; app.js (v476) strips the carousel transform/inert so every
+   card is in the scroll strip. Arrows stay hidden on mobile.
+   Desktop carousel/wheel behaviour is untouched. */
+@media(max-width:650px){
+.home-page .playing .section-body:has(>.home-expandable-feature),
+.home-page .watching .section-body:has(>.home-expandable-feature){
+  justify-content:flex-start!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  scroll-snap-type:x proximity;
+  scroll-padding-inline:8px;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x pan-y;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+}
+.home-page .playing .section-body:has(>.home-expandable-feature)::-webkit-scrollbar,
+.home-page .watching .section-body:has(>.home-expandable-feature)::-webkit-scrollbar{display:none;width:0;height:0}
+.home-page .playing .home-expandable-feature,
+.home-page .watching .home-expandable-feature{scroll-snap-align:start}
+.home-page .playing .home-feature-carousel-control,
+.home-page .watching .home-feature-carousel-control{display:none!important}
+.home-page .playing .section-body:has(>.home-expandable-feature:only-child),
+.home-page .watching .section-body:has(>.home-expandable-feature:only-child){justify-content:center!important}
+}
