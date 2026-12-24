@@ -537,47 +537,29 @@ const fix=()=>{if(fixing)return;fixing=true;
  while(wrap&&wrap!==view&&wrap!==header&&wrap.parentElement&&wrap.parentElement!==view&&wrap.parentElement!==header&&wrap.parentElement.children.length===1)wrap=wrap.parentElement;
  if(wrap&&wrap!==view&&wrap!==header&&wrap.querySelectorAll('img').length===1&&!wrap.querySelector('button,a,input'))wrap.classList.add('profile-emblem-wrap-v453');
  else img.classList.add('profile-emblem-item-v453');
- /* v457: long display name / username marquee (like Upcoming shelf
-    names) instead of pushing the emblem or dragging the page sideways.
-    Name column shrinks (min-width:0, capped width in CSS); only lines
-    that actually overflow get the scrolling track animation. */
+ /* v458: display name wraps to at most 2 lines (Klaus preferred this
+    over the v457 marquee); username stays 1 line with ellipsis.
+    Name column shrinks (min-width:0, capped width in CSS) so a long
+    name never pushes the emblem or enables sideways drag. */
  if(header){
   const nameCol=[...header.children].find(el=>el!==wrap&&/AGE\s*\d/.test(el.textContent||'')&&!el.querySelector('img'))||[...header.children].find(el=>el!==wrap&&/AGE\s*\d/.test(el.textContent||'')&&!el.contains(img))
     ||[...header.querySelectorAll(':scope > *')].find(el=>/AGE\s*\d/.test(el.textContent||''));
   if(nameCol){
-   nameCol.classList.add('profile-name-col-v457');
-   let lines=[...nameCol.querySelectorAll('.profile-name-line-v457')];
-   if(!lines.length){
-    const leaves=[...nameCol.querySelectorAll('h1,h2,h3,h4,p,span,div')].filter(el=>{
-     const t=(el.textContent||'').trim();
-     return t&&el.children.length===0&&!/^(AGE|Online|Offline)$/i.test(t)&&!/^AGE\s*\d/i.test(t)&&!/^\d+$/.test(t);
-    });
-    const display=nameCol.querySelector('h1,h2,h3,h4')||leaves[0];
-    const user=leaves.find(el=>el!==display&&(el.textContent||'').trim().startsWith('@'));
-    lines=[display,user].filter(Boolean);
-    for(const line of lines){
-     line.classList.add('profile-name-line-v457');
-     const box=document.createElement('span');box.className='profile-name-marquee-v457';
-     const track=document.createElement('span');track.className='profile-name-track-v457';
-     track.textContent=line.textContent;
-     box.appendChild(track);line.textContent='';line.appendChild(box);
-    }
+   nameCol.classList.remove('profile-name-col-v457');
+   nameCol.classList.add('profile-name-col-v458');
+   /* Unwrap any v457 marquee track left in the DOM. */
+   for(const track of nameCol.querySelectorAll('.profile-name-track-v457')){
+    const line=track.closest('.profile-name-line-v457');
+    if(line)line.textContent=track.textContent;
    }
-   for(const line of lines){
-    const box=line.querySelector('.profile-name-marquee-v457');
-    const track=line.querySelector('.profile-name-track-v457');
-    if(!box||!track)continue;
-    const distance=Math.ceil(track.getBoundingClientRect().width-box.clientWidth);
-    const overflowing=distance>1;
-    if(line.dataset.marqueeDistanceV457!==String(overflowing?distance:0)){
-     line.dataset.marqueeDistanceV457=String(overflowing?distance:0);
-     line.classList.toggle('is-overflowing',overflowing);
-     if(overflowing){
-      track.style.setProperty('--profile-marquee-distance',distance+'px');
-      track.style.setProperty('--profile-marquee-duration',Math.max(3600,distance*45+1800)+'ms');
-     }
-    }
-   }
+   const leaves=[...nameCol.querySelectorAll('h1,h2,h3,h4,p,span,div')].filter(el=>{
+    const t=(el.textContent||'').trim();
+    return t&&el.children.length===0&&!/^(AGE|Online|Offline)$/i.test(t)&&!/^AGE\s*\d/i.test(t)&&!/^\d+$/.test(t);
+   });
+   const display=nameCol.querySelector('h1,h2,h3,h4')||leaves.find(el=>!(el.textContent||'').trim().startsWith('@'));
+   const user=leaves.find(el=>el!==display&&(el.textContent||'').trim().startsWith('@'));
+   if(display){display.classList.remove('profile-name-line-v457','is-overflowing');display.classList.add('profile-display-name-v458');delete display.dataset.marqueeDistanceV457}
+   if(user){user.classList.remove('profile-name-line-v457','is-overflowing');user.classList.add('profile-username-v458');delete user.dataset.marqueeDistanceV457}
   }
  }
  }finally{fixing=false}

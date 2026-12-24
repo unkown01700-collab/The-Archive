@@ -3064,23 +3064,19 @@ body.friends-page-active #view img.profile-emblem-v453{width:115px!important;hei
 }
 
 
-/* Profile long name marquee (v457): a big display name / username used
-   to widen the name column, shove the emblem right and enable sideways
-   drag. Name column now shrinks (min-width:0 + capped width, emblem
-   area keeps its flex space) and only overflowing lines scroll like
-   the Upcoming shelf names: pause, glide to the end, pause, return.
-   friends-page.css loads after gothic.css, hence !important + scope. */
+/* Profile name 2 lines (v458): display name wraps to at most 2 lines
+   instead of the v457 marquee; username is 1 line with ellipsis.
+   Name column shrinks (min-width:0 + capped width) so a long name
+   never shoves the emblem or enables sideways drag. Emblem stays
+   centred in its area but shifted slightly left (extra right padding
+   on its wrapper) so it sits closer to the name. friends-page.css
+   loads after gothic.css, hence !important + scope. */
 body.friends-page-active #view .profile-header-row-v453{overflow:hidden!important;max-width:100%!important}
-body.friends-page-active #view .profile-name-col-v457{flex:0 1 auto!important;min-width:0!important;max-width:min(340px,46%)!important;overflow:hidden!important}
-body.friends-page-active #view .profile-name-line-v457{display:block!important;max-width:100%!important;overflow:hidden!important;white-space:nowrap!important}
-body.friends-page-active #view .profile-name-marquee-v457{display:block!important;max-width:100%!important;overflow:hidden!important;white-space:nowrap!important}
-body.friends-page-active #view .profile-name-track-v457{display:inline-block!important;white-space:nowrap!important;will-change:transform}
-body.friends-page-active #view .profile-name-line-v457.is-overflowing .profile-name-track-v457{animation:profile-name-marquee-v457 var(--profile-marquee-duration,5s) linear infinite}
-@keyframes profile-name-marquee-v457{0%,16%{transform:translateX(0)}72%,88%{transform:translateX(calc(-1 * var(--profile-marquee-distance,0px)))}100%{transform:translateX(0)}}
+body.friends-page-active #view .profile-name-col-v458{flex:0 1 auto!important;min-width:0!important;max-width:min(360px,48%)!important;overflow:hidden!important}
+body.friends-page-active #view .profile-display-name-v458{display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;max-width:100%!important;overflow:hidden!important;white-space:normal!important;overflow-wrap:break-word!important;line-height:1.15!important}
+body.friends-page-active #view .profile-username-v458{display:block!important;max-width:100%!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}
+body.friends-page-active #view .profile-emblem-wrap-v453{justify-content:center!important;padding:8px 36px 8px 4px!important}
 @media(max-width:650px){
-body.friends-page-active #view .profile-name-col-v457{max-width:42%!important}
-}
-@media(prefers-reduced-motion:reduce){
-body.friends-page-active #view .profile-name-line-v457.is-overflowing .profile-name-track-v457{animation:none!important}
-body.friends-page-active #view .profile-name-marquee-v457{text-overflow:ellipsis!important}
+body.friends-page-active #view .profile-name-col-v458{max-width:46%!important}
+body.friends-page-active #view .profile-emblem-wrap-v453{padding:8px 28px 8px 2px!important}
 }
