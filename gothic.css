@@ -3062,3 +3062,25 @@ body.friends-page-active #view img.profile-emblem-v453{width:140px!important;hei
 body.friends-page-active #view .profile-emblem-wrap-v453{height:131px!important;max-height:131px!important}
 body.friends-page-active #view img.profile-emblem-v453{width:115px!important;height:115px!important;max-width:115px!important;max-height:115px!important}
 }
+
+
+/* Profile long name marquee (v457): a big display name / username used
+   to widen the name column, shove the emblem right and enable sideways
+   drag. Name column now shrinks (min-width:0 + capped width, emblem
+   area keeps its flex space) and only overflowing lines scroll like
+   the Upcoming shelf names: pause, glide to the end, pause, return.
+   friends-page.css loads after gothic.css, hence !important + scope. */
+body.friends-page-active #view .profile-header-row-v453{overflow:hidden!important;max-width:100%!important}
+body.friends-page-active #view .profile-name-col-v457{flex:0 1 auto!important;min-width:0!important;max-width:min(340px,46%)!important;overflow:hidden!important}
+body.friends-page-active #view .profile-name-line-v457{display:block!important;max-width:100%!important;overflow:hidden!important;white-space:nowrap!important}
+body.friends-page-active #view .profile-name-marquee-v457{display:block!important;max-width:100%!important;overflow:hidden!important;white-space:nowrap!important}
+body.friends-page-active #view .profile-name-track-v457{display:inline-block!important;white-space:nowrap!important;will-change:transform}
+body.friends-page-active #view .profile-name-line-v457.is-overflowing .profile-name-track-v457{animation:profile-name-marquee-v457 var(--profile-marquee-duration,5s) linear infinite}
+@keyframes profile-name-marquee-v457{0%,16%{transform:translateX(0)}72%,88%{transform:translateX(calc(-1 * var(--profile-marquee-distance,0px)))}100%{transform:translateX(0)}}
+@media(max-width:650px){
+body.friends-page-active #view .profile-name-col-v457{max-width:42%!important}
+}
+@media(prefers-reduced-motion:reduce){
+body.friends-page-active #view .profile-name-line-v457.is-overflowing .profile-name-track-v457{animation:none!important}
+body.friends-page-active #view .profile-name-marquee-v457{text-overflow:ellipsis!important}
+}

@@ -522,7 +522,7 @@ const fix=()=>{if(fixing)return;fixing=true;
     force both dimensions inline with !important (115px mobile). */
  const px=window.matchMedia('(max-width:650px)').matches?115:140;
  for(const [prop,val] of [['width',px+'px'],['height',px+'px'],['max-width',px+'px'],['max-height',px+'px'],['min-width','0'],['min-height','0'],['object-fit','contain'],['transform','none'],['scale','none']])img.style.setProperty(prop,val,'important');
- if(img.dataset.emblemSizedV456)return;img.dataset.emblemSizedV456='1';
+ img.dataset.emblemSizedV456='1';
  /* Header row = smallest ancestor holding the emblem plus the avatar
     and AGE text. Forcing it to flex lets the emblem area take all the
     space beside the name instead of a narrow column at the right. */
@@ -537,6 +537,49 @@ const fix=()=>{if(fixing)return;fixing=true;
  while(wrap&&wrap!==view&&wrap!==header&&wrap.parentElement&&wrap.parentElement!==view&&wrap.parentElement!==header&&wrap.parentElement.children.length===1)wrap=wrap.parentElement;
  if(wrap&&wrap!==view&&wrap!==header&&wrap.querySelectorAll('img').length===1&&!wrap.querySelector('button,a,input'))wrap.classList.add('profile-emblem-wrap-v453');
  else img.classList.add('profile-emblem-item-v453');
+ /* v457: long display name / username marquee (like Upcoming shelf
+    names) instead of pushing the emblem or dragging the page sideways.
+    Name column shrinks (min-width:0, capped width in CSS); only lines
+    that actually overflow get the scrolling track animation. */
+ if(header){
+  const nameCol=[...header.children].find(el=>el!==wrap&&/AGE\s*\d/.test(el.textContent||'')&&!el.querySelector('img'))||[...header.children].find(el=>el!==wrap&&/AGE\s*\d/.test(el.textContent||'')&&!el.contains(img))
+    ||[...header.querySelectorAll(':scope > *')].find(el=>/AGE\s*\d/.test(el.textContent||''));
+  if(nameCol){
+   nameCol.classList.add('profile-name-col-v457');
+   let lines=[...nameCol.querySelectorAll('.profile-name-line-v457')];
+   if(!lines.length){
+    const leaves=[...nameCol.querySelectorAll('h1,h2,h3,h4,p,span,div')].filter(el=>{
+     const t=(el.textContent||'').trim();
+     return t&&el.children.length===0&&!/^(AGE|Online|Offline)$/i.test(t)&&!/^AGE\s*\d/i.test(t)&&!/^\d+$/.test(t);
+    });
+    const display=nameCol.querySelector('h1,h2,h3,h4')||leaves[0];
+    const user=leaves.find(el=>el!==display&&(el.textContent||'').trim().startsWith('@'));
+    lines=[display,user].filter(Boolean);
+    for(const line of lines){
+     line.classList.add('profile-name-line-v457');
+     const box=document.createElement('span');box.className='profile-name-marquee-v457';
+     const track=document.createElement('span');track.className='profile-name-track-v457';
+     track.textContent=line.textContent;
+     box.appendChild(track);line.textContent='';line.appendChild(box);
+    }
+   }
+   for(const line of lines){
+    const box=line.querySelector('.profile-name-marquee-v457');
+    const track=line.querySelector('.profile-name-track-v457');
+    if(!box||!track)continue;
+    const distance=Math.ceil(track.getBoundingClientRect().width-box.clientWidth);
+    const overflowing=distance>1;
+    if(line.dataset.marqueeDistanceV457!==String(overflowing?distance:0)){
+     line.dataset.marqueeDistanceV457=String(overflowing?distance:0);
+     line.classList.toggle('is-overflowing',overflowing);
+     if(overflowing){
+      track.style.setProperty('--profile-marquee-distance',distance+'px');
+      track.style.setProperty('--profile-marquee-duration',Math.max(3600,distance*45+1800)+'ms');
+     }
+    }
+   }
+  }
+ }
  }finally{fixing=false}
 };
 const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});window.addEventListener('resize',()=>{document.querySelectorAll('img.profile-emblem-v453').forEach(el=>delete el.dataset.emblemSizedV456);fix()})};
