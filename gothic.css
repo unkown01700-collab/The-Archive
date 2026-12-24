@@ -3080,3 +3080,21 @@ body.friends-page-active #view .profile-emblem-wrap-v453{justify-content:center!
 body.friends-page-active #view .profile-name-col-v458{max-width:46%!important}
 body.friends-page-active #view .profile-emblem-wrap-v453{padding:8px 28px 8px 2px!important}
 }
+
+
+/* Profile header fix (v459): mobile header was messed up - name column
+   too wide, emblem clipped at the right edge. Avatar fixed, name
+   flexes min-width:0 capped ~38%, emblem wrapper flexes and centres
+   the 105px emblem with 16px right padding, header clips overflow.
+   app.js mirrors these inline !important (friends-page.css loads
+   after gothic.css); this block is the stylesheet copy. */
+@media(max-width:650px){
+body.friends-page-active #view .profile-header-row-v453{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;max-width:100%!important;overflow:hidden!important;box-sizing:border-box!important;padding:2px!important}
+body.friends-page-active #view .profile-avatar-wrap-v459{flex:0 0 88px!important;width:88px!important;max-width:88px!important;min-width:0!important;box-sizing:border-box!important}
+body.friends-page-active #view img.profile-avatar-v459{display:block!important;width:88px!important;height:88px!important;max-width:88px!important;max-height:88px!important;min-width:0!important;min-height:0!important;object-fit:cover!important;border-radius:50%!important}
+body.friends-page-active #view .profile-name-col-v458{flex:1 1 0!important;min-width:0!important;max-width:38%!important;overflow:hidden!important;box-sizing:border-box!important}
+body.friends-page-active #view .profile-display-name-v458{font-size:21px!important;line-height:1.12!important}
+body.friends-page-active #view .profile-emblem-wrap-v453{flex:1 1 121px!important;min-width:121px!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:8px 16px 8px 0!important;height:121px!important;max-height:121px!important;overflow:hidden!important;box-sizing:border-box!important;margin:0!important}
+body.friends-page-active #view img.profile-emblem-v453{width:105px!important;height:105px!important;max-width:105px!important;max-height:105px!important;flex:0 0 auto!important}
+body.friends-page-active #view img.profile-emblem-item-v453{flex:0 0 105px!important;margin:0 16px 0 0!important}
+}

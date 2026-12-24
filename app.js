@@ -519,8 +519,9 @@ const fix=()=>{if(fixing)return;fixing=true;
  if(!img)return;
  img.classList.add('profile-emblem-v453');
  /* v456: friends-page.css width/height rules beat the stylesheet, so
-    force both dimensions inline with !important (115px mobile). */
- const px=window.matchMedia('(max-width:650px)').matches?115:140;
+    force both dimensions inline with !important (105px mobile, v459). */
+ const mobileHeader=window.matchMedia('(max-width:650px)').matches;
+ const px=mobileHeader?105:140;
  for(const [prop,val] of [['width',px+'px'],['height',px+'px'],['max-width',px+'px'],['max-height',px+'px'],['min-width','0'],['min-height','0'],['object-fit','contain'],['transform','none'],['scale','none']])img.style.setProperty(prop,val,'important');
  img.dataset.emblemSizedV456='1';
  /* Header row = smallest ancestor holding the emblem plus the avatar
@@ -537,6 +538,26 @@ const fix=()=>{if(fixing)return;fixing=true;
  while(wrap&&wrap!==view&&wrap!==header&&wrap.parentElement&&wrap.parentElement!==view&&wrap.parentElement!==header&&wrap.parentElement.children.length===1)wrap=wrap.parentElement;
  if(wrap&&wrap!==view&&wrap!==header&&wrap.querySelectorAll('img').length===1&&!wrap.querySelector('button,a,input'))wrap.classList.add('profile-emblem-wrap-v453');
  else img.classList.add('profile-emblem-item-v453');
+ /* v459: header was messed up on mobile - name column too wide and the
+    emblem clipped at the right edge (v458 right padding + 115px emblem
+    overflowed its flex area). Fix the three columns explicitly:
+    avatar fixed 88px, name flexes with min-width:0 capped at 38%,
+    emblem wrapper flexes (min 121px = 105px emblem + 16px right
+    padding) and centres the 105px emblem. Inline !important because
+    friends-page.css loads after gothic.css. Cleared again on PC. */
+ const setImp=(el,props)=>{if(!el)return;for(const [k,v] of Object.entries(props)){if(mobileHeader)el.style.setProperty(k,v,'important');else el.style.removeProperty(k)}};
+ let avatarWrap=null,avatarImg=null;
+ if(header){
+  avatarWrap=[...header.children].find(el=>el!==wrap&&!/AGE\s*\d/.test(el.textContent||'')&&[...el.querySelectorAll('img')].some(i=>i!==img))||null;
+  avatarImg=avatarWrap?[...avatarWrap.querySelectorAll('img')].find(i=>i!==img):null;
+  if(avatarWrap)avatarWrap.classList.add('profile-avatar-wrap-v459');
+  if(avatarImg)avatarImg.classList.add('profile-avatar-v459');
+ }
+ setImp(header,{'display':'flex','align-items':'center','gap':'8px','width':'100%','max-width':'100%','overflow':'hidden','box-sizing':'border-box','padding':'2px'});
+ setImp(avatarWrap,{'flex':'0 0 88px','width':'88px','max-width':'88px','min-width':'0','box-sizing':'border-box'});
+ setImp(avatarImg,{'display':'block','width':'88px','height':'88px','max-width':'88px','max-height':'88px','min-width':'0','min-height':'0','object-fit':'cover','border-radius':'50%'});
+ if(wrap&&wrap!==view&&wrap!==header)setImp(wrap,{'flex':'1 1 121px','min-width':'121px','display':'flex','align-items':'center','justify-content':'center','padding':'8px 16px 8px 0','height':'121px','max-height':'121px','overflow':'hidden','box-sizing':'border-box','margin':'0'});
+ else setImp(img,{'flex':'0 0 105px','margin':'0 16px 0 0'});
  /* v458: display name wraps to at most 2 lines (Klaus preferred this
     over the v457 marquee); username stays 1 line with ellipsis.
     Name column shrinks (min-width:0, capped width in CSS) so a long
@@ -547,6 +568,7 @@ const fix=()=>{if(fixing)return;fixing=true;
   if(nameCol){
    nameCol.classList.remove('profile-name-col-v457');
    nameCol.classList.add('profile-name-col-v458');
+   setImp(nameCol,{'flex':'1 1 0','min-width':'0','max-width':'38%','overflow':'hidden','box-sizing':'border-box'});
    /* Unwrap any v457 marquee track left in the DOM. */
    for(const track of nameCol.querySelectorAll('.profile-name-track-v457')){
     const line=track.closest('.profile-name-line-v457');
@@ -558,7 +580,7 @@ const fix=()=>{if(fixing)return;fixing=true;
    });
    const display=nameCol.querySelector('h1,h2,h3,h4')||leaves.find(el=>!(el.textContent||'').trim().startsWith('@'));
    const user=leaves.find(el=>el!==display&&(el.textContent||'').trim().startsWith('@'));
-   if(display){display.classList.remove('profile-name-line-v457','is-overflowing');display.classList.add('profile-display-name-v458');delete display.dataset.marqueeDistanceV457}
+   if(display){display.classList.remove('profile-name-line-v457','is-overflowing');display.classList.add('profile-display-name-v458');delete display.dataset.marqueeDistanceV457;setImp(display,{'font-size':'21px','line-height':'1.12'})}
    if(user){user.classList.remove('profile-name-line-v457','is-overflowing');user.classList.add('profile-username-v458');delete user.dataset.marqueeDistanceV457}
   }
  }
