@@ -549,7 +549,7 @@ function progressionRewardClaimed(claimId, ledger = progressionLedger()) {
   return ledger.completionClaims.some(claim => claim.id === claimId);
 }
 function progressionCollectionName(bucket) {
-  return ({ games: 'Games', anime: 'Anime', dlc: 'DLCs & Expansions', movies: 'Anime Movies' })[bucket] || 'Other';
+  return ({ games: 'Games', anime: 'Anime', dlc: 'Game DLCs', movies: 'Anime Movies' })[bucket] || 'Other';
 }
 
 function progressionRewardControls() {

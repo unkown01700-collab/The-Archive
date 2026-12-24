@@ -1,7 +1,7 @@
 (()=>{
   'use strict';
   const apiBase='/api/local-catalog-admin';
-  const collections=[['gaming','Gaming'],['dlc','DLCs & Expansions'],['anime','Anime'],['anime movies','Anime Movies']];
+  const collections=[['gaming','Gaming'],['dlc','Game DLCs'],['anime','Anime'],['anime movies','Anime Movies']];
   const adaptationOptions=['Unfinished Adaptation','Studio Abandoned','Promotional','Complete Adaptation'];
   const knownPersonalFields=new Set([
     'id','category','title','status','progress','progressPercent','queue','rank','watchTimeMinutes','episodesWatched',
