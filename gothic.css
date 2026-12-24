@@ -3128,3 +3128,13 @@ body.friends-page-active #view .profile-collection-panel-v470{display:flex!impor
 body.friends-page-active #view .profile-collection-scroll-v470{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important;box-sizing:border-box!important}
 body.friends-page-active #view .profile-collection-scroll-v470::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 }
+
+
+/* Progress bars Anime-only (v471): Gaming/Game DLCs/Anime Movies
+   cards no longer render a manual progress bar, so release the
+   fixed card min-height for non-Anime collection/profile cards
+   and let them shrink to their content. Anime cards keep the
+   auto episodes-watched bar. */
+.collection-entry:not(.anime-entry-card){min-height:0!important}
+body.friends-page-active #view .collection-entry:not(.anime-entry-card){min-height:0!important}
+.personal-artwork-tracking-fields[hidden]{display:none!important}
