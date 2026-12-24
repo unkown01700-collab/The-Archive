@@ -3092,3 +3092,17 @@ body.friends-page-active #view .profile-my-profile-v453{display:none!important}
 @media(max-width:650px){
 body.friends-page-active main{padding-top:9px!important}
 }
+
+/* My Profile beside heading (v464): the button used to sit in the
+   picture-actions row under Change/Adjust/Remove Picture, wrapping to
+   its own row on mobile and wasting space. It now sits at the right of
+   the "Account & Profile" heading; picture actions keep one row.
+   Click handler is document-delegated, so moving it out of the form
+   (into the title row) keeps navigation working. */
+.account-profile-title-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin:0 0 16px!important;min-width:0!important}
+.account-profile-title-row h2{margin:0!important;flex:1 1 auto!important;min-width:0!important}
+.account-my-profile-btn{flex:0 0 auto!important;white-space:nowrap!important;min-height:38px!important;padding:7px 11px!important;border:1px solid #684583!important;border-radius:8px!important;background:#1d1427!important;color:#eadcf2!important;font-size:calc((12px) * var(--archive-ui-scale))!important;text-align:center!important}
+.account-my-profile-btn:hover{border-color:#bd72e9!important;background:#2b1839!important}
+@media(max-width:650px){
+.account-my-profile-btn{padding:7px 10px!important}
+}

@@ -215,7 +215,8 @@
     hasPendingAvatar = false;
     return '<div class="account-settings-layout">' +
       '<section class="panel account-profile-panel" aria-labelledby="account-profile-title">' +
-      '<h2 id="account-profile-title">Account &amp; Profile</h2>' +
+      '<div class="account-profile-title-row"><h2 id="account-profile-title">Account &amp; Profile</h2>' +
+      '<button type="button" class="account-my-profile-btn" data-account-my-profile>My Profile</button></div>' +
       '<form id="local-account-profile-form" novalidate>' +
       '<input id="local-account-picture-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>' +
       '<div class="account-profile-header">' +
@@ -225,7 +226,7 @@
       '<div class="account-profile-picture-actions"><button type="button" data-account-change-picture>Change Picture</button>' +
       '<button type="button" data-account-adjust-picture' + (profile.avatar ? '' : ' disabled') + '>Adjust Picture</button>' +
       '<button type="button" class="danger account-remove-picture" data-account-remove-picture' + (profile.avatar ? '' : ' disabled') + '>Remove Picture</button>' +
-      '<button type="button" data-account-my-profile>My Profile</button></div></div>' +
+      '</div></div>' +
       '<div class="account-profile-fields">' +
       '<label>Username<input name="username" type="text" value="' + esc(profile.username) + '" required minlength="3" maxlength="24" autocomplete="username" spellcheck="false"></label>' +
       '<label>Display Name<input name="displayName" type="text" value="' + esc(profile.displayName) + '" required maxlength="48" autocomplete="nickname"></label>' +
