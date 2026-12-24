@@ -2906,3 +2906,27 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
   #catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions{margin-left:auto!important;width:auto!important;flex-wrap:nowrap!important}
   #catalog-management .catalog-artwork-toolbar .catalog-artwork-categories>button,#catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button{flex:0 0 auto!important;min-width:0!important;padding:0 8px!important;font-size:11.5px!important;white-space:nowrap!important;text-align:center!important}
 }
+
+/* v441 Assign Entries panel */
+#catalog-management .franchise-assign-panel{margin:0 0 14px!important;padding:12px!important;border:1px solid rgba(168,120,255,.45)!important;border-radius:12px!important;background:rgba(30,16,52,.65)!important;box-sizing:border-box!important}
+#catalog-management .franchise-assign-tabs{display:flex!important;gap:8px!important;flex-wrap:wrap!important;margin:0 0 10px!important}
+#catalog-management .franchise-assign-tabs button{height:34px!important;min-height:34px!important;padding:0 14px!important;font-size:13px!important;margin:0!important}
+#catalog-management .franchise-assign-tabs button.is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7)!important;color:#fff!important;border-color:#c084fc!important}
+#catalog-management .franchise-assign-tools{display:flex!important;gap:8px!important;align-items:center!important;margin:0 0 10px!important}
+#catalog-management .franchise-assign-tools input[type="search"]{flex:1 1 auto!important;min-width:0!important;height:34px!important;min-height:34px!important;margin:0!important;padding:0 12px!important;font-size:13px!important;box-sizing:border-box!important}
+#catalog-management .franchise-assign-tools button{height:34px!important;min-height:34px!important;padding:0 14px!important;font-size:13px!important;margin:0!important;white-space:nowrap!important;flex:0 0 auto!important}
+#catalog-management .franchise-assign-message{margin:0 0 10px!important;font-size:13px!important;color:#d8c9f5!important}
+#catalog-management .franchise-assign-list{max-height:360px!important;overflow-y:auto!important;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important;gap:4px 14px!important}
+#catalog-management .franchise-assign-row{display:flex!important;align-items:center!important;gap:9px!important;padding:6px 8px!important;margin:0!important;border-radius:8px!important;font-size:13.5px!important;cursor:pointer!important;min-height:34px!important;box-sizing:border-box!important}
+#catalog-management .franchise-assign-row:hover{background:rgba(139,92,246,.16)!important}
+#catalog-management .franchise-assign-row input[type="checkbox"]{width:18px!important;height:18px!important;min-height:18px!important;flex:0 0 18px!important;margin:0!important;padding:0!important;accent-color:#a855f7!important}
+#catalog-management .franchise-assign-row span{min-width:0!important;overflow-wrap:anywhere!important}
+#catalog-management .franchise-assign-row small{color:#b7a6d9!important}
+@media(max-width:650px){
+#catalog-management .franchise-row{flex-wrap:wrap!important}
+#catalog-management .franchise-assign-tools{flex-wrap:wrap!important}
+#catalog-management .franchise-assign-tools input[type="search"]{flex:1 1 100%!important;font-size:16px!important}
+#catalog-management .franchise-assign-tools button{flex:1 1 auto!important;padding:0 8px!important}
+#catalog-management .franchise-assign-tabs button{flex:1 1 auto!important;padding:0 8px!important}
+#catalog-management .franchise-assign-list{grid-template-columns:1fr!important;max-height:50vh!important}
+}

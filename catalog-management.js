@@ -23,7 +23,7 @@
     specials:{label:'Related Specials',collectionId:'anime movies',mediaType:'special'},
     series:{label:'Related Series',collectionId:'anime'}
   };
-  let context={entries:[],categories:[],franchises:[],saveFranchises:null},franchiseError='',franchiseSearch='',catalog=[],revision='',filter='all',visibility='all',search='',token='',loading=false,error='',catalogLoadGeneration=0,libraryLoadGeneration=0,dialog=null,editorState=null,libraryAssets=[],libraryCategory='card',librarySearch='',selectedArtworkPath='',artworkActionMenu=null,view='catalog',bulkMessage='',bulkRunning=false,libraryMessage='',libraryBulkRunning=false,uploadDialog=null,uploadDataUrl='',artworkApprovalDialog=null,catalogArtworkHashIndex=null,catalogArtworkUrlHashes=new Map();
+  let context={entries:[],categories:[],franchises:[],saveFranchises:null,saveFranchiseAssignments:null},assignState=null,franchiseError='',franchiseSearch='',catalog=[],revision='',filter='all',visibility='all',search='',token='',loading=false,error='',catalogLoadGeneration=0,libraryLoadGeneration=0,dialog=null,editorState=null,libraryAssets=[],libraryCategory='card',librarySearch='',selectedArtworkPath='',artworkActionMenu=null,view='catalog',bulkMessage='',bulkRunning=false,libraryMessage='',libraryBulkRunning=false,uploadDialog=null,uploadDataUrl='',artworkApprovalDialog=null,catalogArtworkHashIndex=null,catalogArtworkUrlHashes=new Map();
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const warning=(field,message)=>({field,message});
   const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/\+/g,' + ').replace(/[^\p{L}\p{N}+]+/gu,' ').replace(/\s+/g,' ').trim();
@@ -1893,7 +1893,7 @@
     }
   }
   async function updatePublication(record,action){const verb=action==='unpublish'?'Unpublish':'Restore';const question=action==='unpublish'?`Unpublish “${record.title}”? It will no longer appear in public browsing or new imports. Existing personal copies remain unchanged.`:`Restore “${record.title}” to public Master Catalog browsing?`;if(!window.confirm(question))return;try{loading=true;renderStatus();if(onlineCatalog()){const next={...structuredClone(record),published:action!=='unpublish'};await saveCatalogRecordOnline(next);catalog=catalog.map(item=>item.catalogId===record.catalogId?next:item);renderCounters();renderList();error='';renderStatus()}else{const payload=await requestJson(`${apiBase}/entry`,{method:'POST',headers:{'Content-Type':'application/json','X-Archive-Catalog-Token':await getSession()},body:JSON.stringify({action,expectedRevision:revision,catalogId:record.catalogId})});catalog=payload.entries;revision=payload.revision;renderCounters();renderList();error='';renderStatus()}}catch(failure){error=failure.message;renderStatus();if(failure.status===409)await loadCatalog()}finally{loading=false;renderStatus()}}
-  async function onRootClick(event){const root=event.currentTarget,viewButton=event.target.closest('[data-catalog-view]');if(viewButton&&root.contains(viewButton)){setView(viewButton.dataset.catalogView);return}const artworkSelection=event.target.closest('[data-artwork-select]');if(artworkSelection&&root.contains(artworkSelection)){const assetPath=artworkSelection.dataset.artPath;if(selectedArtworkPath===assetPath){closeArtworkActionMenu(true);return}closeArtworkActionMenu();const asset=libraryAssets.find(item=>item.path===assetPath);if(!asset)return;selectedArtworkPath=assetPath;artworkSelection.closest('.catalog-artwork-card')?.classList.add('is-selected');openArtworkActionMenu(artworkSelection,asset);return}const categoryButton=event.target.closest('[data-artwork-category]');if(categoryButton&&root.contains(categoryButton)){libraryCategory=categoryButton.dataset.artworkCategory;selectedArtworkPath='';root.querySelectorAll('[data-artwork-category]').forEach(item=>{const active=item===categoryButton;item.classList.toggle('is-active',active);item.setAttribute('aria-pressed',String(active))});renderLibrary();return}const franchiseButton=event.target.closest('[data-franchise-action]');if(franchiseButton&&root.contains(franchiseButton)){await onFranchiseAction(franchiseButton);return}const button=event.target.closest('[data-catalog-action]');if(!button||!root.contains(button))return;const action=button.dataset.catalogAction;if(action==='upload-artwork'){openUploadDialog();return}if(action==='bulk-upload-artwork'){await bulkUploadEntryArtwork(button);return}if(action==='remove-home-artwork'){await removeHomeArtworkFromCatalog(button);return}if(action==='find-missing-artwork'){await findEntriesWithoutArtwork(button);return}if(action==='dedupe-artwork'){await dedupeCatalogArtwork(button);return}if(action==='archive-artwork'){await manageArtwork(button.dataset.artPath,'archive');return}if(action==='restore-artwork'){await manageArtwork(button.dataset.artPath,'restore');return}if(action==='create'){openEditor(null);return}if(action==='from-personal'){openPersonalPicker();return}if(action==='bulk-add'){await bulkAddMyEntries(button);return}if(action==='find-duplicates'){findCollectionDuplicates();return}if(action==='edit-match')return;const record=catalog.find(item=>item.catalogId===button.dataset.catalogId);if(!record)return;if(action==='edit'){try{await openEditor(record)}catch(failure){error='The catalog editor could not open: '+String(failure?.message||failure);renderStatus()}return}if(action==='unpublish'||action==='restore')updatePublication(record,action)}  function onRootInput(event){if(event.target.matches('[data-catalog-search]')){search=event.target.value;renderList()}else if(event.target.matches('[data-artwork-library-search]')){librarySearch=event.target.value;renderLibrary()}else if(event.target.matches('[data-franchise-search]')){franchiseSearch=event.target.value;renderFranchises()}}  function onRootChange(event){if(event.target.matches('[data-catalog-collection]')){filter=event.target.value;renderList()}if(event.target.matches('[data-catalog-visibility]')){visibility=event.target.value;renderList()}}
+  async function onRootClick(event){const root=event.currentTarget,viewButton=event.target.closest('[data-catalog-view]');if(viewButton&&root.contains(viewButton)){setView(viewButton.dataset.catalogView);return}const artworkSelection=event.target.closest('[data-artwork-select]');if(artworkSelection&&root.contains(artworkSelection)){const assetPath=artworkSelection.dataset.artPath;if(selectedArtworkPath===assetPath){closeArtworkActionMenu(true);return}closeArtworkActionMenu();const asset=libraryAssets.find(item=>item.path===assetPath);if(!asset)return;selectedArtworkPath=assetPath;artworkSelection.closest('.catalog-artwork-card')?.classList.add('is-selected');openArtworkActionMenu(artworkSelection,asset);return}const categoryButton=event.target.closest('[data-artwork-category]');if(categoryButton&&root.contains(categoryButton)){libraryCategory=categoryButton.dataset.artworkCategory;selectedArtworkPath='';root.querySelectorAll('[data-artwork-category]').forEach(item=>{const active=item===categoryButton;item.classList.toggle('is-active',active);item.setAttribute('aria-pressed',String(active))});renderLibrary();return}const assignButton=event.target.closest('[data-assign-action]');if(assignButton&&root.contains(assignButton)){await onAssignAction(assignButton);return}const franchiseButton=event.target.closest('[data-franchise-action]');if(franchiseButton&&root.contains(franchiseButton)){await onFranchiseAction(franchiseButton);return}const button=event.target.closest('[data-catalog-action]');if(!button||!root.contains(button))return;const action=button.dataset.catalogAction;if(action==='upload-artwork'){openUploadDialog();return}if(action==='bulk-upload-artwork'){await bulkUploadEntryArtwork(button);return}if(action==='remove-home-artwork'){await removeHomeArtworkFromCatalog(button);return}if(action==='find-missing-artwork'){await findEntriesWithoutArtwork(button);return}if(action==='dedupe-artwork'){await dedupeCatalogArtwork(button);return}if(action==='archive-artwork'){await manageArtwork(button.dataset.artPath,'archive');return}if(action==='restore-artwork'){await manageArtwork(button.dataset.artPath,'restore');return}if(action==='create'){openEditor(null);return}if(action==='from-personal'){openPersonalPicker();return}if(action==='bulk-add'){await bulkAddMyEntries(button);return}if(action==='find-duplicates'){findCollectionDuplicates();return}if(action==='edit-match')return;const record=catalog.find(item=>item.catalogId===button.dataset.catalogId);if(!record)return;if(action==='edit'){try{await openEditor(record)}catch(failure){error='The catalog editor could not open: '+String(failure?.message||failure);renderStatus()}return}if(action==='unpublish'||action==='restore')updatePublication(record,action)}  function onRootInput(event){if(event.target.matches('[data-catalog-search]')){search=event.target.value;renderList()}else if(event.target.matches('[data-artwork-library-search]')){librarySearch=event.target.value;renderLibrary()}else if(event.target.matches('[data-franchise-search]')){franchiseSearch=event.target.value;renderFranchises()}else if(event.target.matches('[data-assign-search]')&&assignState){assignState.search=event.target.value;refreshAssignList()}}  function onRootChange(event){if(event.target.matches('[data-assign-entry]')&&assignState){const entryId=event.target.dataset.assignEntry;event.target.checked?assignState.checked.add(entryId):assignState.checked.delete(entryId);const count=document.querySelector('[data-assign-count]');if(count)count.textContent=String(assignState.checked.size);return}if(event.target.matches('[data-catalog-collection]')){filter=event.target.value;renderList()}if(event.target.matches('[data-catalog-visibility]')){visibility=event.target.value;renderList()}}
   function franchiseEntryCount(id){return (context.entries||[]).filter(entry=>entry.franchiseId===id).length}
   function renderFranchises(){
     const root=document.querySelector('#catalog-management');if(!root)return;
@@ -1904,8 +1904,62 @@
     const franchises=query?allFranchises.filter(fr=>fr.name.toLocaleLowerCase().includes(query)):allFranchises;
     list.innerHTML=franchises.length?franchises.map(fr=>{
       const count=franchiseEntryCount(fr.id);
-      return '<div class="franchise-row" data-franchise-row="'+esc(fr.id)+'"><input name="franchiseRename" value="'+esc(fr.name)+'" maxlength="100" aria-label="Franchise name"><span class="franchise-count">'+count+(count===1?' entry':' entries')+'</span><button type="button" data-franchise-action="rename" data-franchise-id="'+esc(fr.id)+'">Rename</button><button type="button" class="danger" data-franchise-action="delete" data-franchise-id="'+esc(fr.id)+'">Delete</button></div>';
+      return '<div class="franchise-row" data-franchise-row="'+esc(fr.id)+'"><input name="franchiseRename" value="'+esc(fr.name)+'" maxlength="100" aria-label="Franchise name"><span class="franchise-count">'+count+(count===1?' entry':' entries')+'</span><button type="button" data-franchise-action="assign" data-franchise-id="'+esc(fr.id)+'">Assign Entries</button><button type="button" data-franchise-action="rename" data-franchise-id="'+esc(fr.id)+'">Rename</button><button type="button" class="danger" data-franchise-action="delete" data-franchise-id="'+esc(fr.id)+'">Delete</button></div>'+(assignState&&assignState.franchiseId===fr.id?assignPanelMarkup(fr):'');
     }).join(''):(allFranchises.length?'<p class="catalog-management-empty">No franchises match \u201c'+esc(franchiseSearch.trim())+'\u201d.</p>':'<p class="catalog-management-empty">No franchises yet. Add your first franchise above, then pick it in any entry\'s Franchise dropdown.</p>');
+  }
+
+  const assignTabs=[['gaming','Gaming'],['dlc','Game DLCs'],['anime','Anime'],['anime movies','Anime Movies']];
+  function assignVisibleEntries(){
+    if(!assignState)return[];
+    const query=normalize(assignState.search);
+    return (context.entries||[]).filter(entry=>personalCollectionId(entry)===assignState.tab&&(!query||normalize(entry.title).includes(query)))
+      .sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{sensitivity:'base'}));
+  }
+  function assignListMarkup(){
+    const visible=assignVisibleEntries();
+    if(!visible.length)return '<p class="catalog-management-empty">No entries match.</p>';
+    return visible.map(entry=>{
+      const other=entry.franchiseId&&entry.franchiseId!==assignState.franchiseId?franchiseNameForEntry(entry):'';
+      return '<label class="franchise-assign-row"><input type="checkbox" data-assign-entry="'+esc(entry.id)+'"'+(assignState.checked.has(entry.id)?' checked':'')+'><span>'+esc(entry.title)+(other?' <small>(now: '+esc(other)+')</small>':'')+'</span></label>';
+    }).join('');
+  }
+  function assignPanelMarkup(fr){
+    const tabs=assignTabs.map(([id,label])=>'<button type="button" class="'+(assignState.tab===id?'is-active':'')+'" data-assign-action="tab" data-assign-tab="'+id+'" aria-pressed="'+(assignState.tab===id)+'">'+label+'</button>').join('');
+    return '<div class="franchise-assign-panel" data-assign-panel="'+esc(fr.id)+'">'
+      +'<div class="franchise-assign-tabs" role="group" aria-label="Collection">'+tabs+'</div>'
+      +'<div class="franchise-assign-tools"><input type="search" data-assign-search value="'+esc(assignState.search)+'" placeholder="Search entries..." autocomplete="off" aria-label="Search entries">'
+      +'<button type="button" data-assign-action="select-all">Select all visible</button>'
+      +'<button type="button" class="primary" data-assign-action="save">Assign (<span data-assign-count>'+assignState.checked.size+'</span>)</button>'
+      +'<button type="button" data-assign-action="close">Close</button></div>'
+      +(assignState.message?'<p class="franchise-assign-message" role="status">'+esc(assignState.message)+'</p>':'')
+      +'<div class="franchise-assign-list" data-assign-list>'+assignListMarkup()+'</div></div>';
+  }
+  function refreshAssignList(){
+    const root=document.querySelector('#catalog-management');if(!root||!assignState)return;
+    const list=root.querySelector('[data-assign-list]');if(list)list.innerHTML=assignListMarkup();
+    const count=root.querySelector('[data-assign-count]');if(count)count.textContent=String(assignState.checked.size);
+  }
+  async function onAssignAction(button){
+    if(!assignState)return;
+    const action=button.dataset.assignAction;
+    if(action==='close'){assignState=null;renderFranchises();return}
+    if(action==='tab'){assignState.tab=button.dataset.assignTab;assignState.message='';renderFranchises();return}
+    if(action==='select-all'){
+      const visible=assignVisibleEntries(),allChecked=visible.length&&visible.every(entry=>assignState.checked.has(entry.id));
+      visible.forEach(entry=>allChecked?assignState.checked.delete(entry.id):assignState.checked.add(entry.id));
+      refreshAssignList();return;
+    }
+    if(action==='save'){
+      if(typeof context.saveFranchiseAssignments!=='function'){assignState.message='Assignment saving is unavailable.';renderFranchises();return}
+      const franchiseId=assignState.franchiseId,checked=new Set(assignState.checked);
+      button.disabled=true;button.textContent='Assigning...';
+      try{
+        await context.saveFranchiseAssignments(franchiseId,[...checked]);
+        context.entries=(context.entries||[]).map(entry=>checked.has(entry.id)?{...entry,franchiseId}:(entry.franchiseId===franchiseId?{...entry,franchiseId:undefined}:entry));
+        assignState.message='Assigned '+checked.size+(checked.size===1?' entry':' entries')+'. Bulk add my entries syncs this franchise to the Master Catalog.';
+      }catch(failure){assignState.message=failure.message||'Assignments could not be saved.'}
+      renderFranchises();
+    }
   }
   async function saveFranchiseList(next,removedId){
     if(typeof context.saveFranchises!=='function')throw new Error('Franchise saving is unavailable.');
@@ -1928,6 +1982,11 @@
     const id=button.dataset.franchiseId,action=button.dataset.franchiseAction;
     const current=(context.franchises||[]).find(fr=>fr.id===id);if(!current)return;
     franchiseError='';
+    if(action==='assign'){
+      if(assignState&&assignState.franchiseId===id){assignState=null}
+      else assignState={franchiseId:id,tab:'gaming',search:current.name,message:'',checked:new Set((context.entries||[]).filter(entry=>entry.franchiseId===id).map(entry=>entry.id))};
+      renderFranchises();return;
+    }
     try{
       if(action==='rename'){
         const row=button.closest('[data-franchise-row]'),name=String(row?.querySelector('input[name="franchiseRename"]')?.value||'').trim();
@@ -1941,6 +2000,6 @@
       }
     }catch(failure){franchiseError=failure.message||'The franchise could not be saved.';renderFranchises()}
   }
-  async function setupPage(nextContext){if(!isEnabled())return;context={entries:Array.isArray(nextContext?.entries)?nextContext.entries:[],categories:Array.isArray(nextContext?.categories)?nextContext.categories:[],franchises:Array.isArray(nextContext?.franchises)?nextContext.franchises:[],saveFranchises:typeof nextContext?.saveFranchises==='function'?nextContext.saveFranchises:null};const root=document.querySelector('#catalog-management');if(!root)return;root.addEventListener('click',onRootClick);root.addEventListener('input',onRootInput);root.addEventListener('change',onRootChange);root.addEventListener('submit',onFranchiseSubmit);setView(view==='franchises'?'franchises':'catalog',true,view==='franchises');resetLibraryView(document.querySelector('#catalog-management'));await loadCatalog()}
+  async function setupPage(nextContext){if(!isEnabled())return;context={entries:Array.isArray(nextContext?.entries)?nextContext.entries:[],categories:Array.isArray(nextContext?.categories)?nextContext.categories:[],franchises:Array.isArray(nextContext?.franchises)?nextContext.franchises:[],saveFranchises:typeof nextContext?.saveFranchises==='function'?nextContext.saveFranchises:null,saveFranchiseAssignments:typeof nextContext?.saveFranchiseAssignments==='function'?nextContext.saveFranchiseAssignments:null};const root=document.querySelector('#catalog-management');if(!root)return;root.addEventListener('click',onRootClick);root.addEventListener('input',onRootInput);root.addEventListener('change',onRootChange);root.addEventListener('submit',onFranchiseSubmit);setView(view==='franchises'?'franchises':'catalog',true,view==='franchises');resetLibraryView(document.querySelector('#catalog-management'));await loadCatalog()}
   window.archiveCatalogManagement=Object.freeze({isEnabled,pageMarkup,setupPage});
 })();
