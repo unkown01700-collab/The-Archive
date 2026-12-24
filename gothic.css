@@ -2999,3 +2999,31 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
 #catalog-management .franchise-filter{gap:5px!important}
 #catalog-management .franchise-filter>button{height:30px!important;min-height:30px!important;max-height:30px!important;padding:0 9px!important;font-size:11.5px!important}
 }
+
+/* Profile Anime overflow (v451): View Profile Anime cards ran past the
+   right edge and dragged sideways, while Gaming/DLC/Movies fit. The
+   anime badge row (Completed + Rank + adaptation) is nowrap/max-content,
+   so its min-content width forced the card info column wider than the
+   phone. friends-page.css loads after gothic.css, hence !important and
+   the body.friends-page-active scope. Cards/info shrink to the screen,
+   badge row wraps, progress bar stays inside the card. */
+@media(max-width:650px){
+body.friends-page-active main,
+body.friends-page-active #view{width:100%!important;max-width:100%!important;overflow-x:clip!important;box-sizing:border-box!important}
+body.friends-page-active #view *{box-sizing:border-box!important;min-width:0!important}
+body.friends-page-active #view article,
+body.friends-page-active #view .entry,
+body.friends-page-active #view .collection-entry,
+body.friends-page-active #view [class*="collection-card"],
+body.friends-page-active #view [class*="profile-card"],
+body.friends-page-active #view [class*="entry-card"]{width:100%!important;max-width:100%!important;overflow:hidden!important}
+body.friends-page-active #view .entry-info,
+body.friends-page-active #view .media-info{flex:1 1 0!important;width:auto!important;max-width:100%!important}
+body.friends-page-active #view .collection-badges,
+body.friends-page-active #view [class*="badges"]{display:flex!important;flex-wrap:wrap!important;width:100%!important;max-width:100%!important}
+body.friends-page-active #view .badge{flex:0 1 auto!important;max-width:100%!important}
+body.friends-page-active #view .progress-line{width:100%!important;max-width:100%!important}
+body.friends-page-active #view .progress-line progress,
+body.friends-page-active #view progress{flex:1 1 0!important;width:100%!important;max-width:100%!important}
+body.friends-page-active #view img{max-width:100%!important}
+}
