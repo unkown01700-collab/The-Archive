@@ -3115,18 +3115,15 @@ body.friends-page-active main{padding-top:9px!important}
 .account-my-profile-btn{padding:7px 10px!important}
 }
 
-/* PC profile collection taller (v466): the collection panel ended
-   mid-screen with empty space below (Klaus's blue marker near the
-   viewport bottom). On PC it now fills down to near the bottom:
-   height calc(100dvh - 104px) (top row + gaps above it), flex column
-   so tabs/heading/search stay fixed and the entry list scrolls
-   internally (scrollbar hidden, standing preference). Panel/list are
-   tagged in app.js since friends-page.js/css are not in this bundle,
-   hence !important. Mobile untouched. */
+/* PC profile collection list taller (v468): v466 fixed the whole
+   panel height as a flex column and the upper tabs/buttons stretched
+   big. Now the panel/tabs/heading/search stay natural; only the
+   entry list (tagged + measured in app.js) extends down so its
+   bottom gap is ~12px, matching the gap under the back button, and
+   scrolls internally (scrollbar hidden, standing preference).
+   Height is set inline !important by app.js; this just enables the
+   scroll. Mobile untouched. */
 @media(min-width:651px){
-body.friends-page-active #view .profile-collection-v466{height:calc(100dvh - 104px)!important;max-height:calc(100dvh - 104px)!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;box-sizing:border-box!important}
-body.friends-page-active #view .profile-collection-v466>*{flex:0 0 auto!important;min-height:0!important}
-body.friends-page-active #view .profile-collection-v466>.profile-collection-scroll-v466{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;scrollbar-width:none!important}
-body.friends-page-active #view .profile-collection-v466.profile-collection-scroll-v466{overflow-y:auto!important;scrollbar-width:none!important}
-body.friends-page-active #view .profile-collection-scroll-v466::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+body.friends-page-active #view .profile-collection-scroll-v468{overflow-y:auto!important;scrollbar-width:none!important;box-sizing:border-box!important}
+body.friends-page-active #view .profile-collection-scroll-v468::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 }

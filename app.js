@@ -523,24 +523,45 @@ const fix=()=>{if(fixing)return;fixing=true;
   if(row===topEls[0]&&topEls.length===1)row=topEls[0].parentElement;
   if(row&&row!==view&&!/AGE\s*\d/.test(row.textContent||''))row.classList.add('profile-top-row-v453');
  }
- /* v466: PC profile collection panel fills the viewport height
-    (Klaus: empty space under the panel, blue marker near the bottom).
-    friends-page.js markup is not in this bundle, so tag the panel at
-    render time: it is the ancestor of the "Search collection..." box
-    just below the layout container that also holds the profile card
-    (AGE / No Title Equipped). CSS (PC only) gives it
-    height:calc(100dvh - 104px) as a flex column; the entry list
-    child scrolls internally, tabs/heading/search stay put. */
+ /* v468: PC profile collection list extends to near the viewport
+    bottom (Klaus: show more cards below, bottom gap ~12px like the
+    gap under the back button). v466 made the whole panel a fixed-
+    height flex column, which stretched the upper tabs/buttons big.
+    So the panel itself is left natural now; only the entry-list
+    container (deepest element holding many entry cards) gets a
+    measured height + internal scroll. Tabs/heading/search keep
+    their natural height. Measured in JS so the bottom gap stays
+    ~12px regardless of window size; resize re-runs fix(). */
  const searchBox=[...view.querySelectorAll('input')].find(el=>/search collection/i.test(el.placeholder||''));
  if(searchBox){
   let panel=searchBox.parentElement;
   while(panel&&panel.parentElement&&panel.parentElement!==view&&!/AGE\s*\d|No Title Equipped/.test(panel.parentElement.textContent||''))panel=panel.parentElement;
   if(panel&&panel!==view&&!/AGE\s*\d|No Title Equipped/.test(panel.textContent||'')){
-   panel.classList.add('profile-collection-v466');
-   const kids=[...panel.children].filter(el=>!el.contains(searchBox));
-   const list=kids.sort((a,b)=>b.querySelectorAll('*').length-a.querySelectorAll('*').length)[0];
-   if(list&&list.querySelectorAll('*').length>10)list.classList.add('profile-collection-scroll-v466');
-   else panel.classList.add('profile-collection-scroll-v466');
+   panel.classList.remove('profile-collection-v466','profile-collection-scroll-v466');
+   panel.style.removeProperty('height');panel.style.removeProperty('max-height');
+   /* Entry list = element whose direct children are mostly entry
+      cards (image + progress/% text), deepest such element. */
+   let list=null,bestScore=0;
+   for(const el of panel.querySelectorAll('*')){
+    if(el.contains(searchBox)||el.children.length<3)continue;
+    const cards=[...el.children].filter(c=>c.querySelector('img')&&/%|Completed|Previously played|Planned/.test(c.textContent||'')).length;
+    if(cards>=3&&cards>=el.children.length*0.6){
+     const depth=el.querySelectorAll('*').length;
+     const score=cards*1000-depth;
+     if(score>bestScore){bestScore=score;list=el}
+    }
+   }
+   const target=list||panel;
+   target.classList.add('profile-collection-scroll-v468');
+   if(window.matchMedia('(min-width:651px)').matches){
+    const top=target.getBoundingClientRect().top+window.scrollY;
+    const panelPad=list?14:0;
+    const h=Math.max(200,Math.floor(window.innerHeight-top-12-panelPad));
+    target.style.setProperty('height',h+'px','important');
+    target.style.setProperty('max-height',h+'px','important');
+   }else{
+    target.style.removeProperty('height');target.style.removeProperty('max-height');
+   }
   }
  }
  const img=view.querySelector('img.profile-emblem-v453')||view.querySelector('img[src*="assets/rarities/"]')||[...view.querySelectorAll('img')].find(el=>/^(common|uncommon|rare|epic|legendary|exotic|mythic|divine|reality breaker|king of destruction)$/i.test((el.alt||'').trim()));
