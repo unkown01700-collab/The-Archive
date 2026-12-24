@@ -3052,3 +3052,13 @@ body.friends-page-active #view .presence-online-v455{color:#4ade80!important;bor
 body.friends-page-active #view .presence-online-v455>span:first-child,
 body.friends-page-active #view .presence-online-v455>i:first-child{background:#4ade80!important;box-shadow:0 0 8px rgba(74,222,128,.8)!important}
 body.friends-page-active #view .presence-offline-v455{color:#9a8fa8!important}
+
+/* Profile emblem force (v456): friends-page.css width rule was winning,
+   emblem rendered ~180px touching the divider. Force BOTH dimensions
+   + max caps; app.js also sets them inline !important as belt-and-braces. */
+body.friends-page-active #view .profile-emblem-wrap-v453{height:131px!important;max-height:131px!important;overflow:hidden!important;box-sizing:border-box!important}
+body.friends-page-active #view img.profile-emblem-v453{width:140px!important;height:140px!important;max-width:140px!important;max-height:140px!important;min-width:0!important;min-height:0!important;object-fit:contain!important;flex:0 0 auto!important;scale:none!important}
+@media(max-width:650px){
+body.friends-page-active #view .profile-emblem-wrap-v453{height:131px!important;max-height:131px!important}
+body.friends-page-active #view img.profile-emblem-v453{width:115px!important;height:115px!important;max-width:115px!important;max-height:115px!important}
+}

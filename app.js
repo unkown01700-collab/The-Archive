@@ -515,10 +515,14 @@ const fix=()=>{if(fixing)return;fixing=true;
    if(row&&row!==view){const span=document.createElement('span');span.className='profile-my-profile-v453';span.textContent='My Profile';row.appendChild(span);row.classList.add('profile-top-row-v453')}
   }
  }
- if(view.querySelector('img.profile-emblem-v453'))return;
- const img=view.querySelector('img[src*="assets/rarities/"]')||[...view.querySelectorAll('img')].find(el=>/^(common|uncommon|rare|epic|legendary|exotic|mythic|divine|reality breaker|king of destruction)$/i.test((el.alt||'').trim()));
+ const img=view.querySelector('img.profile-emblem-v453')||view.querySelector('img[src*="assets/rarities/"]')||[...view.querySelectorAll('img')].find(el=>/^(common|uncommon|rare|epic|legendary|exotic|mythic|divine|reality breaker|king of destruction)$/i.test((el.alt||'').trim()));
  if(!img)return;
  img.classList.add('profile-emblem-v453');
+ /* v456: friends-page.css width/height rules beat the stylesheet, so
+    force both dimensions inline with !important (115px mobile). */
+ const px=window.matchMedia('(max-width:650px)').matches?115:140;
+ for(const [prop,val] of [['width',px+'px'],['height',px+'px'],['max-width',px+'px'],['max-height',px+'px'],['min-width','0'],['min-height','0'],['object-fit','contain'],['transform','none'],['scale','none']])img.style.setProperty(prop,val,'important');
+ if(img.dataset.emblemSizedV456)return;img.dataset.emblemSizedV456='1';
  /* Header row = smallest ancestor holding the emblem plus the avatar
     and AGE text. Forcing it to flex lets the emblem area take all the
     space beside the name instead of a narrow column at the right. */
@@ -535,7 +539,7 @@ const fix=()=>{if(fixing)return;fixing=true;
  else img.classList.add('profile-emblem-item-v453');
  }finally{fixing=false}
 };
-const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true})};
+const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});window.addEventListener('resize',()=>{document.querySelectorAll('img.profile-emblem-v453').forEach(el=>delete el.dataset.emblemSizedV456);fix()})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
 
 
