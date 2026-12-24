@@ -523,15 +523,18 @@ const fix=()=>{if(fixing)return;fixing=true;
   if(row===topEls[0]&&topEls.length===1)row=topEls[0].parentElement;
   if(row&&row!==view&&!/AGE\s*\d/.test(row.textContent||''))row.classList.add('profile-top-row-v453');
  }
- /* v468: PC profile collection list extends to near the viewport
+ /* v469: PC profile collection list extends to near the viewport
     bottom (Klaus: show more cards below, bottom gap ~12px like the
     gap under the back button). v466 made the whole panel a fixed-
-    height flex column, which stretched the upper tabs/buttons big.
-    So the panel itself is left natural now; only the entry-list
-    container (deepest element holding many entry cards) gets a
-    measured height + internal scroll. Tabs/heading/search keep
-    their natural height. Measured in JS so the bottom gap stays
-    ~12px regardless of window size; resize re-runs fix(). */
+    height flex column, which stretched the upper tabs/buttons big,
+    so only the entry-list container gets a measured height +
+    internal scroll; tabs/heading/search keep natural height.
+    v468 measured document-relative top (rect.top + scrollY), which
+    left a ~80px bottom gap whenever the page was scrolled past the
+    topbar. v469 measures viewport-relative, uses the real distance
+    from list bottom to panel bottom instead of a guessed padding,
+    then self-corrects next frame against the panel's actual bottom
+    so the gap lands at 12px whatever shifted during layout. */
  const searchBox=[...view.querySelectorAll('input')].find(el=>/search collection/i.test(el.placeholder||''));
  if(searchBox){
   let panel=searchBox.parentElement;
@@ -552,14 +555,32 @@ const fix=()=>{if(fixing)return;fixing=true;
     }
    }
    const target=list||panel;
-   target.classList.add('profile-collection-scroll-v468');
+   target.classList.remove('profile-collection-scroll-v468');
+   target.classList.add('profile-collection-scroll-v469');
    if(window.matchMedia('(min-width:651px)').matches){
-    const top=target.getBoundingClientRect().top+window.scrollY;
-    const panelPad=list?14:0;
-    const h=Math.max(200,Math.floor(window.innerHeight-top-12-panelPad));
-    target.style.setProperty('height',h+'px','important');
-    target.style.setProperty('max-height',h+'px','important');
+    const tRect=target.getBoundingClientRect();
+    const inset=list?Math.min(80,Math.max(0,panel.getBoundingClientRect().bottom-tRect.bottom)):0;
+    const h=Math.max(200,Math.floor(window.innerHeight-tRect.top-12-inset));
+    if(target.dataset.collectionH469!==String(h)||target.style.height!==h+'px'){
+     target.dataset.collectionH469=String(h);
+     target.style.setProperty('height',h+'px','important');
+     target.style.setProperty('max-height',h+'px','important');
+     /* Self-correct: if layout shifted after measuring (topbar
+        hidden, fonts, scroll), nudge by the real remaining gap. */
+     const correct=()=>{
+      if(!target.isConnected||!window.matchMedia('(min-width:651px)').matches)return;
+      const gap=window.innerHeight-panel.getBoundingClientRect().bottom;
+      if(Math.abs(gap-12)<=2)return;
+      const cur=parseFloat(target.style.height)||h;
+      const next=Math.max(200,Math.round(cur+gap-12));
+      target.dataset.collectionH469=String(next);
+      target.style.setProperty('height',next+'px','important');
+      target.style.setProperty('max-height',next+'px','important');
+     };
+     requestAnimationFrame(correct);setTimeout(correct,350);
+    }
    }else{
+    delete target.dataset.collectionH469;
     target.style.removeProperty('height');target.style.removeProperty('max-height');
    }
   }
