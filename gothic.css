@@ -3027,3 +3027,16 @@ body.friends-page-active #view .progress-line progress,
 body.friends-page-active #view progress{flex:1 1 0!important;width:100%!important;max-width:100%!important}
 body.friends-page-active #view img{max-width:100%!important}
 }
+
+/* Profile header (v452): Edit Profile moved to the top row in place of
+   the "My Profile" text (see app.js observer); rarity emblem centred
+   and scaled in the freed space beside the name. friends-page.css
+   loads after gothic.css, hence !important + friends-page-active scope. */
+body.friends-page-active #view .profile-top-row-v452{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;box-sizing:border-box!important}
+body.friends-page-active #view .profile-edit-profile-top{flex:0 0 auto!important;margin-left:auto!important;white-space:nowrap!important}
+body.friends-page-active #view .profile-emblem-wrap-v452{flex:1 1 auto!important;justify-self:center!important;align-self:center!important;display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;margin-left:auto!important;margin-right:auto!important;background:none!important;border:none!important;box-shadow:none!important;padding:0!important}
+body.friends-page-active #view img.profile-emblem-v452{display:block!important;height:clamp(104px,28vw,160px)!important;width:auto!important;max-width:100%!important;object-fit:contain!important;margin:0 auto!important}
+@media(max-width:650px){
+body.friends-page-active #view img.profile-emblem-v452{height:clamp(100px,30vw,132px)!important}
+}
+body.friends-page-active #view img.profile-emblem-item-v452{flex:1 1 auto!important;align-self:center!important;margin-left:auto!important;margin-right:auto!important}
