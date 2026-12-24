@@ -1,14 +1,21 @@
 {
-  "id": "./",
-  "name": "Destroyer's Domain",
+  "name": "Archive \u00b7 Destroyer's Domain",
   "short_name": "Archive",
-  "description": "Your personal Archive of games, anime, and the stories that move you.",
+  "description": "Your personal, local-first collection archive.",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#100d18",
   "theme_color": "#100d18",
   "icons": [
+    {
+      "src": "icon-144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "icon-192.png",
       "sizes": "192x192",
