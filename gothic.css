@@ -3250,3 +3250,12 @@ body.friends-page-active #view .collection-grid .collection-entry:not(.anime-ent
 .home-page .genres-tab-v478:not(.is-active) .glyph{filter:grayscale(.6) brightness(.75)}
 .home-page .genres-tab-v478:hover{opacity:1!important;color:#d9c2ec}
 .home-page .genres-tab-v478.is-active{opacity:1!important;color:#EBD8F4}
+
+/* v481 Upcoming: 4 big cards spanning full pane height, smooth snap scroll */
+.home-page .upcoming-grid-v478{grid-template-rows:minmax(0,1fr)!important;grid-auto-flow:column!important;grid-auto-columns:calc((100% - 36px)/4)!important;gap:12px!important;justify-content:start!important;align-content:stretch!important;scroll-behavior:smooth!important;scroll-snap-type:x mandatory!important;scroll-padding-left:2px}
+.home-page .upcoming-grid-v478>.dashboard-shelf-card{height:100%!important;padding:6px!important;gap:6px!important;scroll-snap-align:start;scroll-snap-stop:always}
+.home-page .upcoming-grid-v478 .dashboard-shelf-art{height:calc(100% - 64px)!important}
+.home-page .upcoming-grid-v478 .media-info{flex:0 0 46px!important;height:46px!important;gap:4px!important}
+.home-page .upcoming-grid-v478 .media-info>small{font-size:12.5px!important;line-height:1.25}
+.home-page .upcoming-grid-v478 .dashboard-shelf-status{height:24px!important;font-size:11px!important;padding:0 10px!important}
+@media(prefers-reduced-motion:reduce){.home-page .upcoming-grid-v478{scroll-behavior:auto!important}}
