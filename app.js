@@ -485,29 +485,44 @@ const designApi={isShared:()=>sharedMode||onlineMode,isOnline:()=>hideDeveloperC
 /* v450: profile/friends UI (friends-page.js) still hardcodes old collection names; rename at render. */
 (()=>{const map={'Gaming Bookshelf':'Gaming','DLCs & Expansions':'Game DLCs'};const fix=node=>{if(!node)return;if(node.nodeType===3){const t=node.nodeValue.trim();if(map[t])node.nodeValue=node.nodeValue.replace(t,map[t]);return}const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){const t=n.nodeValue.trim();if(map[t]&&!n.parentElement?.closest('input,textarea,select,option'))n.nodeValue=n.nodeValue.replace(t,map[t])}};const start=()=>{fix(document.body);new MutationObserver(rs=>{for(const r of rs)for(const node of r.addedNodes||[])fix(node)}).observe(document.documentElement,{subtree:true,childList:true})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
 
-/* v453/v462: profile header (friends-page.js markup is not in this bundle).
-   Edit Profile duplicated the "← Account & Profile" button, so it was
-   removed; v462 removes that back button and the "My Profile" text too
-   (swipe/browser back covers navigation), including their now-empty top
-   row so no gap is left. The rarity emblem keeps its reserved area
+/* v453/v462/v465: profile header (friends-page.js markup is not in
+   this bundle). Edit Profile duplicated the "← Account & Profile"
+   button, so it stays removed. v462 removed that back button and the
+   "My Profile" text too; v465 restores both on PC (>650px, no swipe
+   back there) and hides their top row on mobile only, via tagged
+   classes + CSS media query so resizing across the breakpoint works
+   without a re-render. The rarity emblem keeps its reserved area
    beside the name (v461). */
 (()=>{let fixing=false;
 const fix=()=>{if(fixing)return;fixing=true;
  try{
  if(!document.body?.classList.contains('friends-page-active'))return;
  const view=document.getElementById('view');if(!view)return;
- /* v462: remove the whole profile top row — Edit Profile (v453), the
-    "← Account & Profile" back button, and the "My Profile" text —
-    on mobile and PC; swipe/browser back covers navigation. Empty
-    wrappers left behind are pruned so no blank row/gap remains. */
+ /* v465: Edit Profile (v453) stays removed everywhere. The
+    "← Account & Profile" back button and "My Profile" text are back
+    on PC (>650px); on mobile their top row is hidden by CSS (swipe
+    back covers navigation). Tag, don't remove, so a resize across
+    650px shows/hides them live. */
  const pruneEmpty=el=>{let p=el;while(p&&p!==view&&!p.textContent.trim()&&!p.querySelector('img,button,a,input,select,textarea')){const gp=p.parentElement;p.remove();p=gp}};
- const topBtns=[...view.querySelectorAll('button,a')].filter(el=>{const t=el.textContent.trim();return t==='Edit Profile'||/^←?\s*Account & Profile$/.test(t)});
- for(const btn of topBtns){const oldParent=btn.parentElement;btn.remove();pruneEmpty(oldParent)}
+ const editBtns=[...view.querySelectorAll('button,a')].filter(el=>el.textContent.trim()==='Edit Profile');
+ for(const btn of editBtns){const oldParent=btn.parentElement;btn.remove();pruneEmpty(oldParent)}
+ const backBtns=[...view.querySelectorAll('button,a')].filter(el=>/^←?\s*Account & Profile$/.test(el.textContent.trim()));
+ for(const btn of backBtns)btn.classList.add('profile-back-v465');
  const labelEls=new Set(view.querySelectorAll('.profile-my-profile-v453'));
  const walker=document.createTreeWalker(view,NodeFilter.SHOW_TEXT);let n;
  while(n=walker.nextNode()){if(n.nodeValue.trim()==='My Profile'&&n.parentElement&&n.parentElement!==view&&n.parentElement.textContent.trim()==='My Profile')labelEls.add(n.parentElement)}
- for(const el of labelEls){if(!el.isConnected)continue;const oldParent=el.parentElement;el.remove();pruneEmpty(oldParent)}
- for(const row of [...view.querySelectorAll('.profile-top-row-v453')])pruneEmpty(row);
+ for(const el of labelEls)el.classList.add('profile-my-profile-v453');
+ /* Top row = smallest common ancestor of back button + label (or the
+    lone element's parent when only one exists), tagged so mobile CSS
+    hides the whole row with no blank gap. Never tag #view itself or
+    an ancestor that also holds the profile card (AGE text). */
+ const topEls=[...backBtns,...labelEls].filter(el=>el.isConnected);
+ if(topEls.length){
+  let row=topEls[0];
+  for(const el of topEls.slice(1)){while(row&&row!==view&&!row.contains(el))row=row.parentElement}
+  if(row===topEls[0]&&topEls.length===1)row=topEls[0].parentElement;
+  if(row&&row!==view&&!/AGE\s*\d/.test(row.textContent||''))row.classList.add('profile-top-row-v453');
+ }
  const img=view.querySelector('img.profile-emblem-v453')||view.querySelector('img[src*="assets/rarities/"]')||[...view.querySelectorAll('img')].find(el=>/^(common|uncommon|rare|epic|legendary|exotic|mythic|divine|reality breaker|king of destruction)$/i.test((el.alt||'').trim()));
  if(!img)return;
  img.classList.add('profile-emblem-v453');

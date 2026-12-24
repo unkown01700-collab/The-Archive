@@ -3077,12 +3077,20 @@ body.friends-page-active #view .profile-emblem-wrap-v453{flex:0 0 115px!importan
 body.friends-page-active #view img.profile-emblem-item-v453{flex:0 0 115px!important;min-width:115px!important}
 }
 
-/* Profile top row removed (v462): the "← Account & Profile" back button
-   and "My Profile" text are removed in app.js (swipe/browser back covers
-   navigation, mobile + PC). Hide any leftover top-row/label markup so no
-   blank row can flash before the observer prunes it. */
+/* Profile top row (v462/v465): v462 removed the "← Account & Profile"
+   back button and "My Profile" text everywhere; v465 restores them on
+   PC (>650px, no swipe back) and hides the whole top row on mobile
+   only. app.js tags the row/button/label; CSS does the show/hide so
+   resizing across 650px works live. */
+@media(min-width:651px){
+body.friends-page-active #view .profile-top-row-v453{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;box-sizing:border-box!important}
+body.friends-page-active #view .profile-my-profile-v453{display:block!important;flex:0 0 auto!important;margin-left:auto!important;white-space:nowrap!important}
+}
+@media(max-width:650px){
 body.friends-page-active #view .profile-top-row-v453,
-body.friends-page-active #view .profile-my-profile-v453{display:none!important}
+body.friends-page-active #view .profile-my-profile-v453,
+body.friends-page-active #view .profile-back-v465{display:none!important}
+}
 
 /* Profile card gap (v463): on mobile the sidebar's bottom border (the
    line under Add entry) touched the profile card, while Add entry sits
