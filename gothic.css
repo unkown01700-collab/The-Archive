@@ -3278,3 +3278,10 @@ body.friends-page-active #view .collection-grid .collection-entry:not(.anime-ent
 .home-page .upcoming-grid-v478 .dashboard-shelf-art>img,.home-page .upcoming-grid-v478 .dashboard-shelf-art>.cover-art,.home-page .upcoming-grid-v478 .dashboard-shelf-art>.cover-fallback{width:100%!important;height:100%!important;object-fit:cover!important}
 .home-page .upcoming-grid-v478 .media-info{flex:0 0 22px!important;height:22px!important;margin-top:6px!important;padding:0!important;justify-content:center!important;align-items:center!important;overflow:hidden!important}
 .home-page .upcoming-grid-v478 .dashboard-shelf-status{flex:0 0 26px!important;height:26px!important;min-height:26px!important;align-self:center!important;margin:4px auto 0!important;line-height:1!important}
+
+/* v485 Upcoming smooth glide: remove snap fight. Mandatory
+   scroll-snap + CSS smooth + JS smooth scrollBy stacked three
+   easings: slow drift then fast snap. Now no snap, no CSS
+   smooth; app.js lerps scrollLeft toward a wheel-fed target. */
+.home-page .upcoming-grid-v478{scroll-snap-type:none!important;scroll-behavior:auto!important}
+.home-page .upcoming-grid-v478>.dashboard-shelf-card{scroll-snap-align:none!important;scroll-snap-stop:normal!important}
