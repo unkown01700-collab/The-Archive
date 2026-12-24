@@ -2938,3 +2938,6 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
 .account-settings-layout{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:16px!important;width:100%!important;box-sizing:border-box!important}
 .account-settings-layout>.account-profile-panel,.account-settings-layout>.account-security-panel{min-width:0!important;margin-bottom:0!important}
 @media(max-width:1000px){.account-settings-layout{grid-template-columns:minmax(0,1fr)!important}}
+
+/* v444 artwork placeholders: themed backing while a cover loads, no blank flash */
+.cover-art,.master-catalog-artwork,.home-feature-image,.catalog-artwork-card img,.progression-trophy-art img{background:linear-gradient(160deg,#241239,#120a20 60%,#1b0f2e)!important}

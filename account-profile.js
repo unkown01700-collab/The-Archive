@@ -132,7 +132,7 @@
     const image = source
       ? '<span class="avatar-frame-image"' + (options?.editor ? ' data-avatar-editor-drag' : '') +
         ' data-avatar-crop-zoom="' + normalized.zoom + '" data-avatar-crop-x="' + normalized.x + '" data-avatar-crop-y="' + normalized.y +
-        '" data-avatar-rim-scale="' + rimScale + '"><img data-avatar-frame-image src="' + esc(source) + '" alt="" draggable="false"></span>'
+        '" data-avatar-rim-scale="' + rimScale + '"><img data-avatar-frame-image src="' + esc(source) + '" alt="" draggable="false" decoding="async"></span>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg>';
     return '<span class="avatar-frame ' + esc(frameClass) + '" style="' + esc(style) + '"' + (options?.editor ? ' role="img" aria-label="Circular profile picture crop preview"' : ' aria-hidden="true"') + '>' +
       '<span class="avatar-frame-opening">' + image + '</span></span>';
