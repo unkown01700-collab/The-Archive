@@ -3140,3 +3140,21 @@ body.friends-page-active #view .profile-collection-scroll-v470::-webkit-scrollba
 body.friends-page-active #view .profile-collection-scroll-v470{align-content:start!important}
 body.friends-page-active #view .profile-collection-scroll-v470>*{flex-shrink:0!important}
 .personal-artwork-tracking-fields[hidden]{display:none!important}
+
+/* Cards tight (v473): Gaming/Game DLCs/Anime Movies lost their bar
+   in v471 but kept the bar-sized card height, so tags floated with
+   wasted space around them while Anime (tags + auto bar) stayed
+   tight within the artwork range. Non-Anime cards drop ~one bar
+   height (158px -> 140px; bar was 13px + 5px margin) and tags sit
+   6px under the meta lines like Anime's 4px instead of being
+   auto-pushed to the card bottom. Two-line title slot untouched.
+   Grid rows stay auto and cards height:auto so nothing squashes
+   (v471 lesson); taller DLC meta simply grows its row. Profile
+   scope + !important because friends-page.css loads after this. */
+.collection-grid{grid-auto-rows:auto!important;align-content:start!important}
+.collection-grid .collection-entry:not(.anime-entry-card):not(.master-catalog-card),
+body.friends-page-active #view .collection-grid .collection-entry:not(.anime-entry-card):not(.master-catalog-card){min-height:140px!important;height:auto!important;flex-shrink:0!important}
+.collection-grid .collection-entry:not(.anime-entry-card) .entry-info>.collection-badges,
+.collection-grid .collection-entry:not(.anime-entry-card) .entry-info>.badge:first-of-type,
+body.friends-page-active #view .collection-grid .collection-entry:not(.anime-entry-card) .entry-info>.collection-badges,
+body.friends-page-active #view .collection-grid .collection-entry:not(.anime-entry-card) .entry-info>.badge:first-of-type{margin-top:6px!important}
