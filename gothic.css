@@ -2930,3 +2930,11 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
 #catalog-management .franchise-assign-tabs button{flex:1 1 auto!important;padding:0 8px!important}
 #catalog-management .franchise-assign-list{grid-template-columns:1fr!important;max-height:50vh!important}
 }
+
+/* Account settings layout (v443): mirror art panel removed; Profile left,
+   Security right on PC, stacked on mobile. Strong selectors at end so
+   earlier artwork-layout rules cannot reintroduce the art column. */
+.account-settings-art-panel{display:none!important}
+.account-settings-layout{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:16px!important;width:100%!important;box-sizing:border-box!important}
+.account-settings-layout>.account-profile-panel,.account-settings-layout>.account-security-panel{min-width:0!important;margin-bottom:0!important}
+@media(max-width:1000px){.account-settings-layout{grid-template-columns:minmax(0,1fr)!important}}

@@ -213,7 +213,7 @@
     pendingAvatar = '';
     pendingAvatarCrop = null;
     hasPendingAvatar = false;
-    return '<div class="account-settings-artwork-layout"><div class="account-settings-layout">' +
+    return '<div class="account-settings-layout">' +
       '<section class="panel account-profile-panel" aria-labelledby="account-profile-title">' +
       '<h2 id="account-profile-title">Account &amp; Profile</h2>' +
       '<form id="local-account-profile-form" novalidate>' +
@@ -247,8 +247,7 @@
           '<button type="button" disabled>Change Password</button><button type="button" disabled>Sign Out</button></div>' +
           '<nav class="account-auth-preview-actions" aria-label="Authentication screen previews">' +
           '<a href="#account-login">Preview Log In</a><a href="#account-signup">Preview Sign Up</a></nav>') +
-      '</section></div>' +
-      '<div class="panel settings-about-art-panel account-settings-art-panel" aria-hidden="true"><img src="./assets/accounts-profile.png" alt=""></div></div>';
+      '</section></div>';
   }
 
   function authHeader(title) {
