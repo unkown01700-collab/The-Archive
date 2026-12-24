@@ -3130,11 +3130,13 @@ body.friends-page-active #view .profile-collection-scroll-v470::-webkit-scrollba
 }
 
 
-/* Progress bars Anime-only (v471): Gaming/Game DLCs/Anime Movies
-   cards no longer render a manual progress bar, so release the
-   fixed card min-height for non-Anime collection/profile cards
-   and let them shrink to their content. Anime cards keep the
-   auto episodes-watched bar. */
-.collection-entry:not(.anime-entry-card){min-height:0!important}
-body.friends-page-active #view .collection-entry:not(.anime-entry-card){min-height:0!important}
+/* Progress bars Anime-only (v471) + card height restore (v472):
+   Gaming/Game DLCs/Anime Movies no longer render a manual bar
+   (app.js progressBar), Anime keeps the auto episodes bar.
+   v471 also released card min-height, which let the profile
+   collection grid squash every card into a thin overlapping row.
+   Cards keep their original height; only the bar is gone.
+   Guard: profile list rows never shrink/compress to fit. */
+body.friends-page-active #view .profile-collection-scroll-v470{align-content:start!important}
+body.friends-page-active #view .profile-collection-scroll-v470>*{flex-shrink:0!important}
 .personal-artwork-tracking-fields[hidden]{display:none!important}
