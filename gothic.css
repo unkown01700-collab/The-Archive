@@ -3244,3 +3244,9 @@ body.friends-page-active #view .collection-grid .collection-entry:not(.anime-ent
 .home-page .upcoming-grid-v478 .dashboard-shelf-status{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;height:22px!important;max-width:100%!important;padding:0 8px!important;border:1px solid #78459c;border-radius:7px;background:linear-gradient(180deg,#52216f,#321243);color:#e0b7f8;font-size:10px!important;white-space:nowrap;overflow:hidden}
 .home-page .upcoming-grid-v478 .dashboard-shelf-status-icon{flex:0 0 12px!important;width:12px!important;height:12px!important}
 .home-page .upcoming-grid-v478 .dashboard-shelf-status svg{width:12px!important;height:12px!important}
+/* v480: tab labels opaque - no transparency revealing box line */
+.home-page .genres-tab-v478{opacity:1!important}
+.home-page .genres-tab-v478:not(.is-active){color:#9a84ad}
+.home-page .genres-tab-v478:not(.is-active) .glyph{filter:grayscale(.6) brightness(.75)}
+.home-page .genres-tab-v478:hover{opacity:1!important;color:#d9c2ec}
+.home-page .genres-tab-v478.is-active{opacity:1!important;color:#EBD8F4}
