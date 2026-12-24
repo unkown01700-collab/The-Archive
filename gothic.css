@@ -3076,3 +3076,10 @@ body.friends-page-active #view img.profile-emblem-item-v453{flex:0 0 140px!impor
 body.friends-page-active #view .profile-emblem-wrap-v453{flex:0 0 115px!important;min-width:115px!important;width:115px!important}
 body.friends-page-active #view img.profile-emblem-item-v453{flex:0 0 115px!important;min-width:115px!important}
 }
+
+/* Profile top row removed (v462): the "← Account & Profile" back button
+   and "My Profile" text are removed in app.js (swipe/browser back covers
+   navigation, mobile + PC). Hide any leftover top-row/label markup so no
+   blank row can flash before the observer prunes it. */
+body.friends-page-active #view .profile-top-row-v453,
+body.friends-page-active #view .profile-my-profile-v453{display:none!important}

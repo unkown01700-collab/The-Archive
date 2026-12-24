@@ -485,36 +485,29 @@ const designApi={isShared:()=>sharedMode||onlineMode,isOnline:()=>hideDeveloperC
 /* v450: profile/friends UI (friends-page.js) still hardcodes old collection names; rename at render. */
 (()=>{const map={'Gaming Bookshelf':'Gaming','DLCs & Expansions':'Game DLCs'};const fix=node=>{if(!node)return;if(node.nodeType===3){const t=node.nodeValue.trim();if(map[t])node.nodeValue=node.nodeValue.replace(t,map[t]);return}const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){const t=n.nodeValue.trim();if(map[t]&&!n.parentElement?.closest('input,textarea,select,option'))n.nodeValue=n.nodeValue.replace(t,map[t])}};const start=()=>{fix(document.body);new MutationObserver(rs=>{for(const r of rs)for(const node of r.addedNodes||[])fix(node)}).observe(document.documentElement,{subtree:true,childList:true})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
 
-/* v453: profile header (friends-page.js markup is not in this bundle).
-   Edit Profile duplicated the "← Account & Profile" button (both go to
-   the same page), so remove it entirely and leave/restore the
-   "My Profile" text at the top right. The rarity emblem gets the whole
-   freed area beside the name: its wrapper flexes to fill that space and
-   centres the emblem in it (v452 left it hugging the right edge), at a
-   bigger size (~150px tall on mobile). */
+/* v453/v462: profile header (friends-page.js markup is not in this bundle).
+   Edit Profile duplicated the "← Account & Profile" button, so it was
+   removed; v462 removes that back button and the "My Profile" text too
+   (swipe/browser back covers navigation), including their now-empty top
+   row so no gap is left. The rarity emblem keeps its reserved area
+   beside the name (v461). */
 (()=>{let fixing=false;
 const fix=()=>{if(fixing)return;fixing=true;
  try{
  if(!document.body?.classList.contains('friends-page-active'))return;
  const view=document.getElementById('view');if(!view)return;
- /* Remove every Edit Profile control; remember it existed (own profile)
-    so the "My Profile" label can be restored if it is missing. */
- const editBtns=[...view.querySelectorAll('button,a')].filter(el=>el.textContent.trim()==='Edit Profile');
- const hadEdit=editBtns.length>0;
- for(const btn of editBtns){
-  const oldParent=btn.parentElement;btn.remove();
-  let p=oldParent;
-  while(p&&p!==view&&!p.textContent.trim()&&!p.querySelector('img,button,a,input,select,textarea')){const gp=p.parentElement;p.remove();p=gp}
- }
- if(hadEdit&&!view.querySelector('.profile-my-profile-v453')){
-  let hasLabel=false;const walker=document.createTreeWalker(view,NodeFilter.SHOW_TEXT);let n;
-  while(n=walker.nextNode()){if(n.nodeValue.trim()==='My Profile'&&!n.parentElement?.closest('button,a')){hasLabel=true;break}}
-  if(!hasLabel){
-   const back=[...view.querySelectorAll('button,a')].find(el=>el.textContent.includes('Account & Profile'));
-   const row=back?.parentElement;
-   if(row&&row!==view){const span=document.createElement('span');span.className='profile-my-profile-v453';span.textContent='My Profile';row.appendChild(span);row.classList.add('profile-top-row-v453')}
-  }
- }
+ /* v462: remove the whole profile top row — Edit Profile (v453), the
+    "← Account & Profile" back button, and the "My Profile" text —
+    on mobile and PC; swipe/browser back covers navigation. Empty
+    wrappers left behind are pruned so no blank row/gap remains. */
+ const pruneEmpty=el=>{let p=el;while(p&&p!==view&&!p.textContent.trim()&&!p.querySelector('img,button,a,input,select,textarea')){const gp=p.parentElement;p.remove();p=gp}};
+ const topBtns=[...view.querySelectorAll('button,a')].filter(el=>{const t=el.textContent.trim();return t==='Edit Profile'||/^←?\s*Account & Profile$/.test(t)});
+ for(const btn of topBtns){const oldParent=btn.parentElement;btn.remove();pruneEmpty(oldParent)}
+ const labelEls=new Set(view.querySelectorAll('.profile-my-profile-v453'));
+ const walker=document.createTreeWalker(view,NodeFilter.SHOW_TEXT);let n;
+ while(n=walker.nextNode()){if(n.nodeValue.trim()==='My Profile'&&n.parentElement&&n.parentElement!==view&&n.parentElement.textContent.trim()==='My Profile')labelEls.add(n.parentElement)}
+ for(const el of labelEls){if(!el.isConnected)continue;const oldParent=el.parentElement;el.remove();pruneEmpty(oldParent)}
+ for(const row of [...view.querySelectorAll('.profile-top-row-v453')])pruneEmpty(row);
  const img=view.querySelector('img.profile-emblem-v453')||view.querySelector('img[src*="assets/rarities/"]')||[...view.querySelectorAll('img')].find(el=>/^(common|uncommon|rare|epic|legendary|exotic|mythic|divine|reality breaker|king of destruction)$/i.test((el.alt||'').trim()));
  if(!img)return;
  img.classList.add('profile-emblem-v453');
@@ -565,14 +558,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    profiles.last_seen_at every 60s while signed in (supabase-presence.sql);
    Online (green) when last_seen is within 2 minutes, else Offline.
    This observer keeps the pill live without a re-render, and only touches
-   the owner's own profile (My Profile / back-button row present) so other
-   people's pills are never overwritten with our presence. */
+   the owner's own profile (route page==='my-profile'; the old My Profile /
+   back-button markers were removed in v462) so other people's pills are
+   never overwritten with our presence. */
 (()=>{let fixing=false;
 const apply=()=>{if(fixing)return;fixing=true;
  try{
  if(!document.body?.classList.contains('friends-page-active'))return;
  const view=document.getElementById('view');if(!view)return;
- const ownProfile=[...view.querySelectorAll('button,a,span')].some(el=>/^(My Profile|← Account & Profile)$/.test(el.textContent.trim()));
+ const ownProfile=(typeof page!=='undefined'&&page==='my-profile')||[...view.querySelectorAll('button,a,span')].some(el=>/^(My Profile|← Account & Profile)$/.test(el.textContent.trim()));
  if(!ownProfile)return;
  const online=!!(window.archiveOnline?.userId&&window.archiveOnline?.isOnline);
  const walker=document.createTreeWalker(view,NodeFilter.SHOW_TEXT);let n;
