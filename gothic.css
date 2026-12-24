@@ -3285,3 +3285,13 @@ body.friends-page-active #view .collection-grid .collection-entry:not(.anime-ent
    smooth; app.js lerps scrollLeft toward a wheel-fed target. */
 .home-page .upcoming-grid-v478{scroll-snap-type:none!important;scroll-behavior:auto!important}
 .home-page .upcoming-grid-v478>.dashboard-shelf-card{scroll-snap-align:none!important;scroll-snap-stop:normal!important}
+
+/* v486 details solid: details page rendered transparent over the
+   collection list (stale composited layer / see-through panel).
+   Force opaque backgrounds + own stacking context on details
+   routes, solid dialog backdrop; app.js forces a repaint. */
+html,body{background-color:#080710}
+body.details-page-active #view{position:relative;z-index:1;isolation:isolate;background:#080710;opacity:1}
+.game-details:not(.master-catalog-detail){position:relative;z-index:2;isolation:isolate;opacity:1;background-color:#0d0913;background-image:linear-gradient(145deg,#120c1a,#0d0913);-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog{background-color:#0d0913;opacity:1}
+dialog::backdrop{background:rgba(4,2,8,.82)}
