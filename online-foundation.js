@@ -139,15 +139,25 @@
         }
       }));
     }
-    writeArtworkHashes(hashes);
     for (const category of safe.categories || []) {
       const field = 'icon';
       const value = category[field];
       if (typeof value === 'string' && /^data:image\//i.test(value)) {
-        await putMedia(mediaKey(category.id, field), value);
-        delete category[field];
+        try {
+          // Custom collection icons sync like entry artwork: upload to the
+          // user's storage folder and store the public URL in the category,
+          // so Game DLCs / Anime Movies logos render on every device.
+          category[field] = await uploadArtwork(value, `category-${category.id}`, field, hashes);
+          await removeMedia(mediaKey(category.id, field));
+        } catch (error) {
+          console.warn('Collection icon upload failed, keeping local copy:', error.message);
+          await putMedia(mediaKey(category.id, field), value);
+          delete category[field];
+        }
       } else if (!value) await removeMedia(mediaKey(category.id, field));
+      // https icon URLs are stored as-is and render on every device.
     }
+    writeArtworkHashes(hashes);
     return safe;
   }
   async function hydrateArchive(archive) {
@@ -223,7 +233,7 @@
   function writeArtworkHashes(map) {
     try { localStorage.setItem(artworkHashKey(), JSON.stringify(map)); } catch {}
   }
-  const artworkFieldName = field => field === 'coverImage' ? 'cover' : 'home-feature';
+  const artworkFieldName = field => field === 'coverImage' ? 'cover' : field === 'icon' ? 'icon' : 'home-feature';
   function artworkPublicUrl(entryId, field, ext) {
     return `${base}/storage/v1/object/public/artwork/${userId}/${encodeURIComponent(entryId)}-${artworkFieldName(field)}.${ext}`;
   }
@@ -264,6 +274,13 @@
         if (typeof value === 'string' && /^data:image\//i.test(value)) jobs.push({ entry, field, value });
       }
     }
+    for (const category of next.categories || []) {
+      let value = category.icon;
+      if (!(typeof value === 'string' && /^(data:image\/|https:\/\/)/i.test(value))) {
+        try { value = await getMedia(mediaKey(category.id, 'icon')); } catch { value = null; } // legacy per-device icon
+      }
+      if (typeof value === 'string' && /^data:image\//i.test(value)) jobs.push({ entry: category, field: 'icon', value, uploadId: `category-${category.id}` });
+    }
     const hashes = readArtworkHashes();
     let done = 0, uploaded = 0, failed = 0;
     const total = jobs.length;
@@ -271,7 +288,7 @@
     for (let i = 0; i < jobs.length; i += 4) {
       await Promise.all(jobs.slice(i, i + 4).map(async job => {
         try {
-          job.entry[job.field] = await uploadArtwork(job.value, job.entry.id, job.field, hashes);
+          job.entry[job.field] = await uploadArtwork(job.value, job.uploadId || job.entry.id, job.field, hashes);
           uploaded++;
         } catch (error) { failed++; console.warn('Artwork upload failed:', job.entry.id, job.field, error.message); }
         done++;
