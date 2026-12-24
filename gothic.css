@@ -3200,3 +3200,15 @@ body.friends-page-active #view .collection-grid .collection-entry:not(.anime-ent
 .home-page .playing .section-body:has(>.home-expandable-feature:only-child),
 .home-page .watching .section-body:has(>.home-expandable-feature:only-child){justify-content:center!important}
 }
+
+/* Mobile home (v477): remove the second home page on mobile.
+   Page two only repeated Upcoming Plans (already on the mobile
+   first page) plus the Spotify placeholder, so mobile keeps a
+   single page: page two is hidden, the track is one page wide
+   with no paging transform, and app.js forces page 0 / ignores
+   touch paging at <=650px. PC two-page dashboard untouched. */
+@media(max-width:650px){
+.home-dashboard-page-two{display:none!important}
+.home-dashboard-track{grid-template-columns:minmax(0,1fr)!important;width:100%!important;transform:none!important}
+.home-dashboard-viewport[data-page="1"] .home-dashboard-track{transform:none!important}
+}
