@@ -2985,3 +2985,17 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
   html body input::placeholder,
   html body textarea::placeholder{font-size:inherit!important}
 }
+
+/* Franchise All/Unassigned filter (v449): toggle beside the Franchises
+   heading, in the empty area to its right. Unassigned = 0 entries, so
+   newly added franchises are one tap away instead of scrolling the list. */
+#catalog-management .franchise-heading-row{display:flex!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important}
+#catalog-management .franchise-heading-row>h2{margin:0!important}
+#catalog-management .franchise-filter{display:flex!important;gap:6px!important;margin-left:auto!important;flex:0 0 auto!important}
+#catalog-management .franchise-filter>button{display:inline-flex!important;align-items:center!important;justify-content:center!important;height:32px!important;min-height:32px!important;max-height:32px!important;margin:0!important;padding:0 12px!important;box-sizing:border-box!important;font-size:12.5px!important;line-height:1!important;white-space:nowrap!important}
+#catalog-management .franchise-filter>button.is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7)!important;color:#fff!important;border-color:#c084fc!important}
+@media(max-width:650px){
+#catalog-management .franchise-heading-row{gap:8px!important;flex-wrap:nowrap!important}
+#catalog-management .franchise-filter{gap:5px!important}
+#catalog-management .franchise-filter>button{height:30px!important;min-height:30px!important;max-height:30px!important;padding:0 9px!important;font-size:11.5px!important}
+}
