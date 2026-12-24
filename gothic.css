@@ -2962,3 +2962,26 @@ dialog#sync-login.sync-login-dialog form#sync-login-form>button#online-signup[hi
 #catalog-management .franchise-row>.franchise-count{grid-column:6/7!important;width:100%!important;min-width:0!important;margin:0!important;text-align:right!important;white-space:nowrap!important;font-size:12.5px!important;align-self:center!important;justify-self:end!important}
 #catalog-management .franchise-row>button{grid-column:span 2!important;width:100%!important;min-width:0!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0 4px!important;box-sizing:border-box!important;font-size:13.5px!important;white-space:nowrap!important}
 }
+
+/* No focus-zoom (v446): tapping/typing in Add entry (and every other form)
+   zoomed the page on mobile. v413 set 16px at <=650px, but specific rules
+   (franchise toolbar 13px, progression search, entry-form notes) and
+   landscape/tablet widths still slipped under 16px. This block sits last
+   in gothic.css with strong selectors and covers up to 1024px; app.js
+   additionally forces 16px inline on touch screens so stylesheets loaded
+   after this one cannot reintroduce the zoom. Pinch zoom is untouched. */
+@media(max-width:1024px){
+  html body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]),
+  html body select,
+  html body textarea,
+  html body dialog#editor form#entry-form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+  html body dialog#editor form#entry-form select,
+  html body dialog#editor form#entry-form textarea,
+  html body #catalog-management .franchise-toolbar .franchise-find input,
+  html body #catalog-management .franchise-toolbar .franchise-add-form input,
+  html body #catalog-management .franchise-assign-tools input[type="search"],
+  html body.progression-page-active .progression-reward-search input,
+  html body.progression-page-active .progression-reward-sort select{font-size:16px!important}
+  html body input::placeholder,
+  html body textarea::placeholder{font-size:inherit!important}
+}
