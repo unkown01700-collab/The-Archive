@@ -3158,3 +3158,13 @@ body.friends-page-active #view .collection-grid .collection-entry:not(.anime-ent
 .collection-grid .collection-entry:not(.anime-entry-card) .entry-info>.badge:first-of-type,
 body.friends-page-active #view .collection-grid .collection-entry:not(.anime-entry-card) .entry-info>.collection-badges,
 body.friends-page-active #view .collection-grid .collection-entry:not(.anime-entry-card) .entry-info>.badge:first-of-type{margin-top:6px!important}
+
+
+/* Dedupe place (v475): Remove home artwork button removed, Dedupe
+   moved into its place beside Find entries without artwork.
+   Mobile toolbar is a 2-col grid and the old last-child rule made
+   the 5th button (Dedupe) span full width; with 4 buttons now
+   (Upload/Bulk, Dedupe/Find) no button should span. */
+@media(max-width:650px){
+#catalog-management .catalog-artwork-toolbar .catalog-artwork-upload-actions>button:last-child{grid-column:auto!important}
+}
