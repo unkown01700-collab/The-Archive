@@ -3295,3 +3295,15 @@ body.details-page-active #view{position:relative;z-index:1;isolation:isolate;bac
 .game-details:not(.master-catalog-detail){position:relative;z-index:2;isolation:isolate;opacity:1;background-color:#0d0913;background-image:linear-gradient(145deg,#120c1a,#0d0913);-webkit-backdrop-filter:none;backdrop-filter:none}
 dialog{background-color:#0d0913;opacity:1}
 dialog::backdrop{background:rgba(4,2,8,.82)}
+
+/* v487 OLED black behind details: v486's solid #080710 on
+   #view killed the pure-black surround the details card sat
+   on (only the strip above stayed OLED black). Keep the
+   solid, own-stacking-context anti-glitch layer, but make
+   everything behind/around the card pure #000 on details
+   routes only. Card (.game-details) and other pages keep
+   their existing colours. */
+body.details-page-active{background:#000!important}
+body.details-page-active main{background:#000!important}
+body.details-page-active #view{background:#000!important;opacity:1}
+html:has(>body.details-page-active){background:#000!important}
