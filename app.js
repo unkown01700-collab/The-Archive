@@ -523,6 +523,26 @@ const fix=()=>{if(fixing)return;fixing=true;
   if(row===topEls[0]&&topEls.length===1)row=topEls[0].parentElement;
   if(row&&row!==view&&!/AGE\s*\d/.test(row.textContent||''))row.classList.add('profile-top-row-v453');
  }
+ /* v466: PC profile collection panel fills the viewport height
+    (Klaus: empty space under the panel, blue marker near the bottom).
+    friends-page.js markup is not in this bundle, so tag the panel at
+    render time: it is the ancestor of the "Search collection..." box
+    just below the layout container that also holds the profile card
+    (AGE / No Title Equipped). CSS (PC only) gives it
+    height:calc(100dvh - 104px) as a flex column; the entry list
+    child scrolls internally, tabs/heading/search stay put. */
+ const searchBox=[...view.querySelectorAll('input')].find(el=>/search collection/i.test(el.placeholder||''));
+ if(searchBox){
+  let panel=searchBox.parentElement;
+  while(panel&&panel.parentElement&&panel.parentElement!==view&&!/AGE\s*\d|No Title Equipped/.test(panel.parentElement.textContent||''))panel=panel.parentElement;
+  if(panel&&panel!==view&&!/AGE\s*\d|No Title Equipped/.test(panel.textContent||'')){
+   panel.classList.add('profile-collection-v466');
+   const kids=[...panel.children].filter(el=>!el.contains(searchBox));
+   const list=kids.sort((a,b)=>b.querySelectorAll('*').length-a.querySelectorAll('*').length)[0];
+   if(list&&list.querySelectorAll('*').length>10)list.classList.add('profile-collection-scroll-v466');
+   else panel.classList.add('profile-collection-scroll-v466');
+  }
+ }
  const img=view.querySelector('img.profile-emblem-v453')||view.querySelector('img[src*="assets/rarities/"]')||[...view.querySelectorAll('img')].find(el=>/^(common|uncommon|rare|epic|legendary|exotic|mythic|divine|reality breaker|king of destruction)$/i.test((el.alt||'').trim()));
  if(!img)return;
  img.classList.add('profile-emblem-v453');
