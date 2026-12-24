@@ -3115,15 +3115,16 @@ body.friends-page-active main{padding-top:9px!important}
 .account-my-profile-btn{padding:7px 10px!important}
 }
 
-/* PC profile collection list taller (v469): v466 fixed the whole
-   panel height as a flex column and the upper tabs/buttons stretched
-   big. Now the panel/tabs/heading/search stay natural; only the
-   entry list (tagged + measured in app.js) extends down so its
-   bottom gap is 12px, matching the gap under the back button, and
-   scrolls internally (scrollbar hidden, standing preference).
-   Height is set inline !important by app.js; this just enables the
-   scroll. Mobile untouched. */
+/* PC profile collection panel forced tall (v470): v468/v469 sized
+   only the inner list and the bottom gap stayed ~70px in Electron
+   fullscreen, so the panel/parent is capped in friends-page.css.
+   app.js now forces the panel height inline !important
+   (innerHeight - panel top - 12), uncaps ancestors, and flexes
+   only the entry list; tabs/heading/search stay natural height.
+   This CSS mirrors the inline forces as a first-paint fallback.
+   Scrollbar hidden (standing preference). Mobile untouched. */
 @media(min-width:651px){
-body.friends-page-active #view .profile-collection-scroll-v469{overflow-y:auto!important;scrollbar-width:none!important;box-sizing:border-box!important}
-body.friends-page-active #view .profile-collection-scroll-v469::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+body.friends-page-active #view .profile-collection-panel-v470{display:flex!important;flex-direction:column!important;box-sizing:border-box!important;align-self:start!important;overflow:hidden!important}
+body.friends-page-active #view .profile-collection-scroll-v470{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important;box-sizing:border-box!important}
+body.friends-page-active #view .profile-collection-scroll-v470::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 }

@@ -523,25 +523,30 @@ const fix=()=>{if(fixing)return;fixing=true;
   if(row===topEls[0]&&topEls.length===1)row=topEls[0].parentElement;
   if(row&&row!==view&&!/AGE\s*\d/.test(row.textContent||''))row.classList.add('profile-top-row-v453');
  }
- /* v469: PC profile collection list extends to near the viewport
-    bottom (Klaus: show more cards below, bottom gap ~12px like the
-    gap under the back button). v466 made the whole panel a fixed-
-    height flex column, which stretched the upper tabs/buttons big,
-    so only the entry-list container gets a measured height +
-    internal scroll; tabs/heading/search keep natural height.
-    v468 measured document-relative top (rect.top + scrollY), which
-    left a ~80px bottom gap whenever the page was scrolled past the
-    topbar. v469 measures viewport-relative, uses the real distance
-    from list bottom to panel bottom instead of a guessed padding,
-    then self-corrects next frame against the panel's actual bottom
-    so the gap lands at 12px whatever shifted during layout. */
+ /* v470: PC profile collection panel forced to the viewport bottom
+    (Klaus: bottom gap ~12px like the gap under the back button, show
+    more cards). v468/v469 only gave the inner entry list a measured
+    height; in Electron fullscreen the gap stayed ~70px, so something
+    above the list caps the panel: a max-height/height/overflow rule
+    on the panel or an ancestor in friends-page.css (not held here).
+    Growing the list cannot move a capped panel's bottom edge.
+    v470 forces the PANEL itself: height = innerHeight - panel top
+    - 12, inline !important (height + max-height + min-height, so no
+    stylesheet cap wins), clears height/max-height/overflow caps on
+    every ancestor up to #view so the panel is not clipped, and makes
+    the panel a flex column where tabs/heading/search keep natural
+    height (v466 stretched them big) and only the entry list flexes
+    and scrolls internally. Re-checked next frame + 120/400/1000ms
+    and nudged by the real remaining gap, so late layout shifts
+    (topbar, fonts) still land the bottom 12px from the viewport
+    bottom. If the page is scrolled so the panel top is off-screen,
+    the height is left alone instead of growing without bound. */
  const searchBox=[...view.querySelectorAll('input')].find(el=>/search collection/i.test(el.placeholder||''));
  if(searchBox){
   let panel=searchBox.parentElement;
   while(panel&&panel.parentElement&&panel.parentElement!==view&&!/AGE\s*\d|No Title Equipped/.test(panel.parentElement.textContent||''))panel=panel.parentElement;
   if(panel&&panel!==view&&!/AGE\s*\d|No Title Equipped/.test(panel.textContent||'')){
    panel.classList.remove('profile-collection-v466','profile-collection-scroll-v466');
-   panel.style.removeProperty('height');panel.style.removeProperty('max-height');
    /* Entry list = element whose direct children are mostly entry
       cards (image + progress/% text), deepest such element. */
    let list=null,bestScore=0;
@@ -554,34 +559,96 @@ const fix=()=>{if(fixing)return;fixing=true;
      if(score>bestScore){bestScore=score;list=el}
     }
    }
-   const target=list||panel;
-   target.classList.remove('profile-collection-scroll-v468');
-   target.classList.add('profile-collection-scroll-v469');
+   if(list)list.classList.remove('profile-collection-scroll-v468','profile-collection-scroll-v469');
+   const clearBox=el=>{for(const prop of ['height','max-height','min-height','flex','flex-direction','display','overflow','overflow-x','overflow-y','align-self','box-sizing'])el.style.removeProperty(prop)};
    if(window.matchMedia('(min-width:651px)').matches){
-    const tRect=target.getBoundingClientRect();
-    const inset=list?Math.min(80,Math.max(0,panel.getBoundingClientRect().bottom-tRect.bottom)):0;
-    const h=Math.max(200,Math.floor(window.innerHeight-tRect.top-12-inset));
-    if(target.dataset.collectionH469!==String(h)||target.style.height!==h+'px'){
-     target.dataset.collectionH469=String(h);
-     target.style.setProperty('height',h+'px','important');
-     target.style.setProperty('max-height',h+'px','important');
-     /* Self-correct: if layout shifted after measuring (topbar
-        hidden, fonts, scroll), nudge by the real remaining gap. */
-     const correct=()=>{
-      if(!target.isConnected||!window.matchMedia('(min-width:651px)').matches)return;
-      const gap=window.innerHeight-panel.getBoundingClientRect().bottom;
-      if(Math.abs(gap-12)<=2)return;
-      const cur=parseFloat(target.style.height)||h;
-      const next=Math.max(200,Math.round(cur+gap-12));
-      target.dataset.collectionH469=String(next);
-      target.style.setProperty('height',next+'px','important');
-      target.style.setProperty('max-height',next+'px','important');
-     };
-     requestAnimationFrame(correct);setTimeout(correct,350);
+    panel.classList.add('profile-collection-panel-v470');
+    /* Uncap ancestors: a parent height/max-height/overflow:hidden
+       (grid row sized to the right card, main padding, etc.) would
+       clip or cap the forced panel height. Inline !important beats
+       friends-page.css, which loads after gothic.css. */
+    let anc=panel.parentElement;
+    while(anc&&anc!==view&&anc!==document.body){
+     anc.style.setProperty('height','auto','important');
+     anc.style.setProperty('max-height','none','important');
+     anc.style.setProperty('min-height','0','important');
+     anc.style.setProperty('overflow','visible','important');
+     anc.style.setProperty('overflow-y','visible','important');
+     anc=anc.parentElement;
     }
+    view.style.setProperty('max-height','none','important');
+    /* Panel = flex column; only the branch holding the list flexes. */
+    panel.style.setProperty('display','flex','important');
+    panel.style.setProperty('flex-direction','column','important');
+    panel.style.setProperty('box-sizing','border-box','important');
+    panel.style.setProperty('align-self','start','important');
+    panel.style.setProperty('overflow','hidden','important');
+    for(const child of panel.children){
+     const holdsList=!!(list&&(child===list||child.contains(list)));
+     child.style.setProperty('flex',holdsList?'1 1 auto':'0 0 auto','important');
+     child.style.setProperty('min-height','0','important');
+     child.style.setProperty('max-height','none','important');
+     if(holdsList&&child!==list){
+      child.style.setProperty('display','flex','important');
+      child.style.setProperty('flex-direction','column','important');
+      child.style.setProperty('overflow','hidden','important');
+     }
+    }
+    if(list){
+     let node=list.parentElement;
+     while(node&&node!==panel){
+      node.style.setProperty('display','flex','important');
+      node.style.setProperty('flex-direction','column','important');
+      node.style.setProperty('flex','1 1 auto','important');
+      node.style.setProperty('min-height','0','important');
+      node.style.setProperty('max-height','none','important');
+      node.style.setProperty('overflow','hidden','important');
+      node=node.parentElement;
+     }
+     list.classList.add('profile-collection-scroll-v470');
+     delete list.dataset.collectionH469;
+     list.style.removeProperty('height');
+     list.style.setProperty('flex','1 1 auto','important');
+     list.style.setProperty('min-height','0','important');
+     list.style.setProperty('max-height','none','important');
+     list.style.setProperty('overflow-y','auto','important');
+     list.style.setProperty('overflow-x','hidden','important');
+    }
+    const applyH=()=>{
+     if(!panel.isConnected||!window.matchMedia('(min-width:651px)').matches)return;
+     const top=panel.getBoundingClientRect().top;
+     if(top<0)return; /* scrolled past: keep height, don't grow */
+     const h=Math.max(240,Math.floor(window.innerHeight-top-12));
+     if(Math.abs((parseFloat(panel.style.height)||0)-h)>1){
+      panel.style.setProperty('height',h+'px','important');
+      panel.style.setProperty('max-height',h+'px','important');
+      panel.style.setProperty('min-height',h+'px','important');
+     }
+     /* Verify against the real bottom edge (transform/scale or a
+        late shift can still leave a gap) and nudge by the error. */
+     const gap=window.innerHeight-panel.getBoundingClientRect().bottom;
+     if(Math.abs(gap-12)>2){
+      const cur=parseFloat(panel.style.height)||h;
+      const next=Math.max(240,Math.round(cur+gap-12));
+      panel.style.setProperty('height',next+'px','important');
+      panel.style.setProperty('max-height',next+'px','important');
+      panel.style.setProperty('min-height',next+'px','important');
+     }
+    };
+    applyH();
+    requestAnimationFrame(applyH);
+    setTimeout(applyH,120);setTimeout(applyH,400);setTimeout(applyH,1000);
    }else{
-    delete target.dataset.collectionH469;
-    target.style.removeProperty('height');target.style.removeProperty('max-height');
+    /* Mobile untouched: strip every inline force from v470/v469. */
+    panel.classList.remove('profile-collection-panel-v470');
+    clearBox(panel);
+    for(const child of panel.children)clearBox(child);
+    if(list){list.classList.remove('profile-collection-scroll-v470');delete list.dataset.collectionH469;clearBox(list)}
+    let anc=panel.parentElement;
+    while(anc&&anc!==view&&anc!==document.body){
+     for(const prop of ['height','max-height','min-height','overflow','overflow-y'])anc.style.removeProperty(prop);
+     anc=anc.parentElement;
+    }
    }
   }
  }
