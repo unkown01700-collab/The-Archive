@@ -3083,3 +3083,12 @@ body.friends-page-active #view img.profile-emblem-item-v453{flex:0 0 115px!impor
    blank row can flash before the observer prunes it. */
 body.friends-page-active #view .profile-top-row-v453,
 body.friends-page-active #view .profile-my-profile-v453{display:none!important}
+
+/* Profile card gap (v463): on mobile the sidebar's bottom border (the
+   line under Add entry) touched the profile card, while Add entry sits
+   ~9px above that line (sidebar bottom padding). Give main the same
+   9px above the card so the line has an equal gap on both sides.
+   Mobile only: on PC the sidebar is on the left, no horizontal line. */
+@media(max-width:650px){
+body.friends-page-active main{padding-top:9px!important}
+}
