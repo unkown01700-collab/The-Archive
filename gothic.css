@@ -3740,3 +3740,16 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .gaming-entry-details .game-detail-heading-actions{margin-top:auto}
 .gaming-entry-details .game-detail-divider{margin:16px 0}
 }
+
+/* v548: detail titles 32% smaller on MOBILE ONLY (Klaus) -- long titles
+   like the Assassin's Creed III DLC took too much space in Master
+   Catalog details on the phone. The v547 reduction is now scoped to
+   <=650px, so PC titles return to their previous sizes (26px, 23.4px
+   on large desktop, friend archive 28px) through the original cascade.
+   Mobile keeps 17.68px (friend archive 19.04px, legacy master heading
+   14.96px). Nothing else changes. */
+@media(max-width:650px){
+.game-detail-heading h1{font-size:calc(17.68px * var(--archive-ui-scale,1))!important}
+.master-catalog-detail-heading h2{font-size:calc(14.96px * var(--archive-ui-scale,1))!important}
+.friend-archive-detail .game-detail-heading h1{font-size:19.04px!important}
+}
