@@ -3480,3 +3480,22 @@ body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .fri
 body.friends-page-active.friend-full-v495:not(.friend-collection-open-v495)>.friend-full-right-v495{pointer-events:auto!important}
 body.friends-page-active.friend-full-v495 .friend-full-close-v495{pointer-events:auto!important;z-index:50!important}
 }
+
+/* v501 gap + cross: Klaus -- upper Profile button stays put now,
+   but a big black empty space sits below it before the collection
+   panel, and after tapping a collection tab once the profile
+   popup cross stops working. app.js tags the panel's ancestor
+   chain and every non-panel sibling; here the chain's reserved
+   header/padding height collapses in collection view so the
+   panel sits one equal 12px gap below the button (same as above
+   it), siblings take no flow height, and the cross gets a bigger
+   hit area above everything in the panel. PC untouched. */
+@media(max-width:650px){
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view{row-gap:0!important;justify-content:flex-start!important;align-content:flex-start!important}
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-back-v496{margin:0 auto 12px 0!important}
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-collection-chain-v501{margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;min-height:0!important;height:auto!important;flex:0 1 auto!important;row-gap:0!important;align-content:flex-start!important;justify-content:flex-start!important;grid-template-rows:auto!important;grid-auto-rows:auto!important}
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-left-v495{margin-top:0!important;margin-bottom:0!important}
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-collection-hide-v501{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;visibility:hidden!important}
+body.friends-page-active.friend-full-v495 .friend-full-close-v495{pointer-events:auto!important;z-index:9999!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent!important}
+body.friends-page-active.friend-full-v495 .friend-full-close-v495::after{content:''!important;position:absolute!important;inset:-10px!important;border-radius:50%!important}
+}

@@ -842,9 +842,19 @@ const ensureBackdrop=()=>{if(document.querySelector('.friend-popup-backdrop-v493
 const restoreFullRight=()=>{if(!fullRight)return;
  if(fullPlaceholder?.isConnected)fullPlaceholder.replaceWith(fullRight);else fullRight.remove();
  fullRight=null;fullPlaceholder=null};
-const goBackToFriends=()=>{document.body.classList.remove('friend-collection-open-v495');restoreFullRight();
+let lastGoBackV501=0;
+const goBackToFriends=()=>{const now=Date.now();if(now-lastGoBackV501<600)return;lastGoBackV501=now;
+ document.body.classList.remove('friend-collection-open-v495');restoreFullRight();closePopup();
  const back=[...document.querySelectorAll('#view button,#view a')].find(el=>/^\u2190\s*Friends$/.test(txt(el)));
- if(back)back.click();else document.body.classList.remove('friend-full-v495')};
+ if(back)back.click();else document.body.classList.remove('friend-full-v495');
+ /* v501: if the hidden <- Friends button lost its handler in a tab
+    re-render (clone), its click does nothing and the popup looks
+    stuck -- the cross "stops working". Fallback: if the full
+    profile is still up shortly after, strip the popup state so
+    the tap always visibly does something; fix() re-tags if the
+    profile page genuinely is still there. */
+ setTimeout(()=>{if(document.body.classList.contains('friend-full-v495')){
+  document.body.classList.remove('friend-full-v495','friend-collection-open-v495');restoreFullRight();closePopup();fix()}},700)};
 const tagFullProfile=view=>{
  let vc=[...view.querySelectorAll('button,a')].find(el=>txt(el)==='View Collection');
  if(vc&&fullRight&&!fullRight.contains(vc))restoreFullRight(); /* re-rendered panel */
@@ -939,7 +949,7 @@ const tagFullProfile=view=>{
     any re-render, and inline !important beats any stylesheet.
     Display is left to CSS (hidden outside mobile collection view),
     so PC / popup view are untouched. */
- for(const [prop,value] of [['width','fit-content'],['max-width','fit-content'],['min-width','0'],['flex','0 0 auto'],['align-self','flex-start'],['justify-self','start'],['margin-top','0'],['margin-right','auto'],['white-space','nowrap'],['box-sizing','border-box'],['pointer-events','auto']])
+ for(const [prop,value] of [['width','fit-content'],['max-width','fit-content'],['min-width','0'],['flex','0 0 auto'],['align-self','flex-start'],['justify-self','start'],['margin-top','0'],['margin-bottom','12px'],['margin-left','0'],['margin-right','auto'],['white-space','nowrap'],['box-sizing','border-box'],['pointer-events','auto']])
   if(back.style.getPropertyValue(prop)!==value||back.style.getPropertyPriority(prop)!=='important')
    back.style.setProperty(prop,value,'important');
  /* v497: Klaus screenshot -- inner Profile gone but the <- Friends /
@@ -994,6 +1004,44 @@ const tagFullProfile=view=>{
  if(backdropEl&&right.parentElement===document.body&&backdropEl.parentElement===document.body&&
     (right.compareDocumentPosition(backdropEl)&Node.DOCUMENT_POSITION_FOLLOWING))
   document.body.insertBefore(backdropEl,right);
+ /* v501 gap + cross: Klaus -- button no longer drops, but a big
+    black empty space sits below it before the collection panel,
+    and after tapping a collection tab once, the cross in the
+    profile popup stops working. Causes a tab re-render can leave
+    behind: (a) the page container the button was pinned out of
+    still reserves its header/padding height above the panel, and
+    sibling wrappers (header row, stale panels) take flow height;
+    (b) duplicate/stale panels, backdrops or close buttons from
+    the re-render overlay the real cross. Fix both generically:
+    tag every ancestor between the collection panel and #view as
+    a collapsed chain (CSS zeroes its top/bottom space in
+    collection view), tag every sibling that does not hold the
+    collection panel as hidden in collection view, drop duplicate
+    panels/backdrops/close buttons, and keep the real cross as
+    the last child of the right panel so nothing paints over it.
+    Equal gap: back button margin-bottom is 12px, same as the
+    space above it. PC untouched: CSS is max-width:650px and
+    collection-scoped; tagging alone changes nothing on PC. */
+ for(const el of document.querySelectorAll('.friend-full-right-v495'))
+  if(el!==right){if(fullRight===el){fullRight=null;fullPlaceholder=null}el.remove()}
+ if(left)for(const el of document.querySelectorAll('.friend-full-left-v495'))
+  if(el!==left)el.remove();
+ for(const el of [...document.querySelectorAll('.friend-popup-backdrop-v493')].slice(1))el.remove();
+ for(const el of document.querySelectorAll('body > .friend-profile-v493'))el.remove();
+ const crosses=right.querySelectorAll(':scope > .friend-full-close-v495');
+ crosses.forEach((el,i)=>{if(i>0)el.remove()});
+ if(crosses[0]&&right.lastElementChild!==crosses[0])right.appendChild(crosses[0]);
+ if(left){left.classList.remove('friend-collection-hide-v501');let node=left.parentElement;
+  while(node&&node!==view){
+   node.classList.add('friend-collection-chain-v501');
+   node.classList.remove('friend-collection-hide-v501');
+   for(const child of node.children){
+    if(child!==back&&!child.contains(left))child.classList.add('friend-collection-hide-v501');
+    else child.classList.remove('friend-collection-hide-v501')}
+   node=node.parentElement}
+  for(const child of view.children){
+   if(child!==back&&!child.contains(left))child.classList.add('friend-collection-hide-v501');
+   else child.classList.remove('friend-collection-hide-v501')}}
  return true;
 };
 const fix=()=>{if(fixing)return;fixing=true;
@@ -1071,6 +1119,16 @@ const fix=()=>{if(fixing)return;fixing=true;
   }
  }finally{fixing=false}
 };
+/* v501: cross tap on pointerdown too, not only click -- after a
+   collection tab tap the returning popup's cross stopped
+   responding to taps. Pointerdown cannot be swallowed by a
+   scroll/click-suppression path; goBackToFriends is guarded so
+   the following click cannot double-fire it. */
+document.addEventListener('pointerdown',event=>{
+ if(!mq.matches||typeof page==='undefined'||page!=='friends')return;
+ if(event.target.closest?.('.friend-full-close-v495')){
+  event.preventDefault();event.stopPropagation();goBackToFriends()}
+},true);
 document.addEventListener('click',event=>{
  if(!mq.matches||typeof page==='undefined'||page!=='friends')return;
  const view=document.getElementById('view');if(!view)return;
