@@ -3884,3 +3884,36 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .gaming-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:4;align-self:end;margin:0}
 .gaming-entry-details .game-detail-heading-actions{grid-column:2;grid-row:3/5;align-self:end;justify-self:end;margin:0}
 }
+
+/* v556: personal Anime Movies details (Klaus) -- same redesign as
+   Gaming/DLC/Anime: bottom Your Journey section and bottom actions
+   removed (already shown above); Back (shortened) + Edit Entry move
+   into the heading -- above the title on mobile, right-hand row
+   pinned to the heading bottom on PC. 1st line after the title is
+   the release date, 2nd line is Movie · edition (the year is not
+   repeated), 3rd line is Watch Time, then the labels (status, rank,
+   queue/planned). Scoped to .movie-entry-details so other linked
+   entries sharing .linked-entry-details are untouched. */
+.movie-entry-details .game-detail-heading{display:flex;flex-direction:column}
+@media(max-width:650px){
+.movie-entry-details .game-detail-heading-actions{order:0;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 13px}
+.movie-entry-details .game-detail-heading-actions .game-back-link{flex:0 0 auto;white-space:nowrap;font-size:13px}
+.movie-entry-details .game-detail-heading-actions .primary{flex:0 0 auto;white-space:nowrap;padding:8px 15px}
+.movie-entry-details .game-detail-heading>h1{order:1}
+.movie-entry-details .movie-detail-release-line{order:2;margin:0 0 6px}
+.movie-entry-details .movie-detail-type-line{order:3;margin:0 0 6px}
+.movie-entry-details .movie-detail-watch-line{order:4;margin:0 0 9px}
+.movie-entry-details .game-detail-heading>.game-detail-badges{order:5}
+}
+@media(min-width:651px){
+.movie-entry-details .game-detail-hero{align-items:stretch}
+.movie-entry-details .game-detail-heading>h1{order:1}
+.movie-entry-details .movie-detail-release-line{order:2;margin:0 0 6px}
+.movie-entry-details .movie-detail-type-line{order:3;margin:0 0 6px}
+.movie-entry-details .movie-detail-watch-line{order:4;margin:0 0 9px}
+.movie-entry-details .game-detail-heading>.game-detail-badges{order:5;margin-bottom:14px}
+.movie-entry-details .game-detail-heading-actions{order:6;display:flex;justify-content:flex-end;align-items:center;gap:24px;margin-top:auto}
+.movie-entry-details .game-detail-heading-actions .game-back-link{flex:0 0 auto;white-space:nowrap}
+.movie-entry-details .game-detail-heading-actions .primary{flex:0 0 auto;white-space:nowrap}
+.movie-entry-details .game-detail-divider{margin:16px 0}
+}
