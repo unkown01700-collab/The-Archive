@@ -66,6 +66,13 @@ function normalizeProgressionLedger(value, activity = []) {
   if (!Array.isArray(unlockedTitleIds) || unlockedTitleIds.length > 100 ||
       !unlockedTitleIds.every(id => typeof id === 'string' && /^[a-z0-9-]{1,100}$/.test(id)) ||
       new Set(unlockedTitleIds).size !== unlockedTitleIds.length) throw new Error('Invalid unlocked Title records.');
+  // v491 trophy latch: once a trophy's requirement has been met it stays
+  // unlocked (unclaimed) even if the live metric later drops below target
+  // (e.g. 3 Currently Playing + 3 Currently Watching, then statuses change).
+  const unlockedTrophyIds = value.unlockedTrophyIds === undefined ? [] : value.unlockedTrophyIds;
+  if (!Array.isArray(unlockedTrophyIds) || unlockedTrophyIds.length > 1000 ||
+      !unlockedTrophyIds.every(id => typeof id === 'string' && /^[a-z0-9-]{1,100}$/.test(id)) ||
+      new Set(unlockedTrophyIds).size !== unlockedTrophyIds.length) throw new Error('Invalid unlocked Trophy records.');
   const dpRaw = value.divinePotential === undefined || value.divinePotential === null ? null : value.divinePotential;
   let divinePotential = null;
   if (dpRaw !== null) {
@@ -78,7 +85,7 @@ function normalizeProgressionLedger(value, activity = []) {
   const equippedTitleId = value.equippedTitleId === undefined ? '' : value.equippedTitleId;
   if (typeof equippedTitleId !== 'string' || equippedTitleId.length > 100 ||
       (equippedTitleId && !/^[a-z0-9-]+$/.test(equippedTitleId))) throw new Error('Invalid equipped Title.');
-  return { completionClaims, completionReversals: [...reversals.values()], trophyClaims, unlockedTitleIds: [...unlockedTitleIds], equippedTitleId, divinePotential };
+  return { completionClaims, completionReversals: [...reversals.values()], trophyClaims, unlockedTitleIds: [...unlockedTitleIds], unlockedTrophyIds: [...unlockedTrophyIds], equippedTitleId, divinePotential };
 }
 
 function mergeProgressionLedgers(currentValue, restoredValue, currentActivity = [], restoredActivity = []) {
@@ -102,6 +109,7 @@ function mergeProgressionLedgers(currentValue, restoredValue, currentActivity = 
     completionReversals: mergeLatest(restored.completionReversals, current.completionReversals, 'reversedAt'),
     trophyClaims: merge(restored.trophyClaims, current.trophyClaims),
     unlockedTitleIds: [...new Set([...restored.unlockedTitleIds, ...current.unlockedTitleIds])],
+    unlockedTrophyIds: [...new Set([...restored.unlockedTrophyIds, ...current.unlockedTrophyIds])],
     equippedTitleId: restored.equippedTitleId || current.equippedTitleId,
     divinePotential: current.divinePotential || restored.divinePotential || null,
   });
@@ -797,7 +805,7 @@ function trophyProgress(trophy, metrics = trophyMetrics(), ledger = progressionL
   if (!trophy.checks) return { evaluable: false, eligible: false, parts: [] };
   if (trophy.id === DIVINE_POTENTIAL_ID) {
     const prereqs = TROPHY_DEFINITIONS.filter(t => ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'].includes(t.rarity));
-    const earned = prereqs.filter(t => ledger.trophyClaims.some(c => c.trophyId === t.id) || trophyProgress(t, metrics, ledger).eligible).length;
+    const earned = prereqs.filter(t => ledger.trophyClaims.some(c => c.trophyId === t.id) || (ledger.unlockedTrophyIds || []).includes(t.id) || trophyProgress(t, metrics, ledger).eligible).length;
     const parts = [
       { label: 'AGE', current: metrics.age, target: 501 },
       { label: 'Prerequisite trophies earned', current: earned, target: prereqs.length },
@@ -810,11 +818,49 @@ function trophyProgress(trophy, metrics = trophyMetrics(), ledger = progressionL
   return { evaluable: true, eligible: parts.every(p => p.current >= p.target), parts };
 }
 function trophyWithStatus(ledger = progressionLedger(), metrics = trophyMetrics()) {
+  const latched = new Set(ledger.unlockedTrophyIds || []);
   return TROPHY_DEFINITIONS.map(trophy => {
     const progress = trophyProgress(trophy, metrics, ledger);
     const claimed = ledger.trophyClaims.some(c => c.trophyId === trophy.id);
-    return { ...trophy, progress, status: claimed ? 'earned' : progress.eligible ? 'unclaimed' : 'locked' };
+    // Latched unlocks stay claimable even if the live requirement drops away.
+    const unlocked = progress.eligible || latched.has(trophy.id);
+    return { ...trophy, progress, latched: latched.has(trophy.id), status: claimed ? 'earned' : unlocked ? 'unclaimed' : 'locked' };
   });
+}
+
+let trophyLatchSyncRunning = false;
+let trophyLatchSyncQueued = false;
+let trophyLatchRetryAfter = 0;
+// Record every currently-eligible unclaimed trophy as permanently unlocked.
+// Runs on navigation and after every save (see app.js), so a requirement met
+// for only a moment is still latched before it can drop. Silent: no toast.
+async function syncTrophyUnlockLatches(afterSave = false) {
+  if (!afterSave && Date.now() < trophyLatchRetryAfter) return;
+  if (trophyLatchSyncRunning) { trophyLatchSyncQueued = true; return; }
+  trophyLatchSyncRunning = true;
+  try {
+    do {
+      trophyLatchSyncQueued = false;
+      const ledger = progressionLedger();
+      const latched = new Set(ledger.unlockedTrophyIds || []);
+      const newly = trophyWithStatus(ledger)
+        .filter(t => t.status === 'unclaimed' && t.progress.eligible && !latched.has(t.id))
+        .map(t => t.id);
+      if (!newly.length) break;
+      const next = structuredClone(state);
+      next.progression = { ...ledger, unlockedTrophyIds: [...latched, ...newly] };
+      try {
+        await commit(next, '');
+      } catch (error) {
+        // Never retry-loop on a broken save; next navigation after the
+        // cooldown (or any later successful save) tries again.
+        trophyLatchRetryAfter = Date.now() + 60000;
+        throw error;
+      }
+    } while (trophyLatchSyncQueued);
+  } finally {
+    trophyLatchSyncRunning = false;
+  }
 }
 function trophyClaimXP(trophy, ledger = progressionLedger()) {
   if (trophy.id === DIVINE_POTENTIAL_ID) return trophy.xp;
@@ -874,6 +920,7 @@ function progressionTrophiesPanel() {
     <h3>${esc(selected.name)}</h3>
     <p class="progression-numeric-copy">${esc(selected.requirement || '')}</p>
     ${progressText ? `<p class="progression-trophy-progress progression-numeric-copy">${progressText}</p>` : ''}
+    ${selected.latched && !selected.progress.eligible && selected.status === 'unclaimed' ? '<p class="progression-numeric-copy">Requirement met earlier — this trophy stays unlocked until you claim it.</p>' : ''}
     ${selected.status === 'unclaimed' ? `<button type="button" class="progression-claim-button progression-trophy-claim" data-progression-trophy-claim="${esc(selected.id)}">Claim Reward</button>` : ''}
     ${selected.id === DIVINE_POTENTIAL_ID ? '<p class="progression-numeric-copy">Claiming activates a permanent 2.5× XP multiplier on future automatic XP and on rewards claimed after activation. Prerequisite trophy XP need not be claimed first.</p>' : ''}`
     : '<h3>Trophy Details</h3><p>Select a trophy.</p>';
