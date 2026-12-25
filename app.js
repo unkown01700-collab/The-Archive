@@ -920,6 +920,19 @@ const tagFullProfile=view=>{
  const anchor=header||left;
  if(anchor&&anchor.parentElement&&(back.parentElement!==anchor.parentElement||back.nextElementSibling!==anchor))
   anchor.parentElement.insertBefore(back,anchor);
+ /* v499: Klaus -- the upper Profile button starts small, but the
+    moment a collection tab (Gaming/Game DLCs/Anime/Anime Movies)
+    is tapped it stretches full width. The tab tap re-renders the
+    page and the button ends up as a stretched flex/grid item (or
+    under a full-width button rule in friends-page.css, which loads
+    after gothic.css). Force it small INLINE with !important on
+    every fix() pass -- observer + 700ms interval re-apply it after
+    any re-render, and inline !important beats any stylesheet.
+    Display is left to CSS (hidden outside mobile collection view),
+    so PC / popup view are untouched. */
+ for(const [prop,value] of [['width','fit-content'],['max-width','fit-content'],['min-width','0'],['flex','0 0 auto'],['align-self','flex-start'],['justify-self','start'],['margin-right','auto'],['white-space','nowrap'],['box-sizing','border-box']])
+  if(back.style.getPropertyValue(prop)!==value||back.style.getPropertyPriority(prop)!=='important')
+   back.style.setProperty(prop,value,'important');
  /* v497: Klaus screenshot -- inner Profile gone but the <- Friends /
     Friend Profile row still visible, so the v496 header-row tag
     missed (button/label likely not wrapped in their own row, so the

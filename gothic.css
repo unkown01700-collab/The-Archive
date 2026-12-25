@@ -3450,3 +3450,15 @@ body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .fri
 body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-row-hide-v497,
 body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-header-v496{display:none!important;visibility:hidden!important}
 }
+
+/* v499 profile button stays small: Klaus -- the single upper
+   <- Profile button starts as a small pill, but tapping any of
+   the 4 collection tabs stretches it full width (the tab tap
+   re-renders and the button becomes a stretched flex/grid item).
+   Pin it to its content size and the left edge whatever parent
+   it lands in. app.js also forces the same inline !important on
+   every fix() pass, since friends-page.css loads after this file.
+   PC untouched: inside max-width:650px, display unchanged. */
+@media(max-width:650px){
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-back-v496{width:fit-content!important;max-width:fit-content!important;min-width:0!important;flex:0 0 auto!important;align-self:flex-start!important;justify-self:start!important;margin-right:auto!important;white-space:nowrap!important;box-sizing:border-box!important}
+}
