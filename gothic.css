@@ -3521,3 +3521,30 @@ body.settings-page:has(#catalog-management) .settings-content{display:flex!impor
 /* v520: orphan finder toggle (catalog entries not in Klaus's personal
    collection) -- active state matches the franchise filter purple. */
 #catalog-management [data-catalog-action="find-orphans"].is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7)!important;color:#fff!important;border-color:#c084fc!important}
+
+/* v522: PC Data & Backups redesign (Klaus) -- first two panels in
+   the left half, Automatic recovery points alone in the right half
+   extending to the bottom, no page scroll. Bottom gap below the
+   panels is 8px, the same as the marked gap between the divider
+   line and the first panel (footer margin-top). Recovery list
+   scrolls inside its panel. Scoped to the data section only;
+   mobile (<=650px) untouched. */
+@media(min-width:651px){
+html:has(body.settings-page.data-page .settings-content>.data-card){height:100%;overflow:hidden!important}
+body.settings-page.data-page:has(.settings-content>.data-card){height:100dvh;overflow:hidden!important}
+body.settings-page.data-page:has(.settings-content>.data-card) main{display:flex!important;height:100dvh!important;min-height:0!important;flex-direction:column!important;overflow:hidden!important}
+body.settings-page.data-page:has(.settings-content>.data-card) main>#view{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;padding-bottom:0!important}
+body.settings-page.data-page:has(.settings-content>.data-card) main>footer{flex:0 0 auto!important;margin-top:8px!important;padding:8px 0!important}
+body.settings-page.data-page .settings-page-root{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important}
+body.settings-page.data-page .settings-section-nav,
+body.settings-page.data-page .settings-section-divider{flex:0 0 auto!important}
+body.settings-page.data-page .settings-content{display:grid!important;flex:1 1 0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto auto minmax(0,1fr)!important;gap:14px!important;min-height:0!important}
+body.settings-page.data-page .settings-content:has(>.data-card:nth-child(4)){grid-template-rows:auto auto auto minmax(0,1fr)!important}
+body.settings-page.data-page .settings-content>.data-card{margin-bottom:0!important;min-width:0!important;min-height:0!important}
+body.settings-page.data-page .settings-content>.data-card:not(:last-child){grid-column:1!important;align-self:start!important}
+body.settings-page.data-page .settings-content>.data-card:last-child{grid-column:2!important;grid-row:1/-1!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+body.settings-page.data-page .settings-content>.data-card:last-child>h2,
+body.settings-page.data-page .settings-content>.data-card:last-child>p{flex:0 0 auto!important}
+body.settings-page.data-page #backups{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
+body.settings-page.data-page #backups::-webkit-scrollbar{display:none!important}
+}
