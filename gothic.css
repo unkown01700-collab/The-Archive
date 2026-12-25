@@ -3321,3 +3321,13 @@ html:has(>body.details-page-active){background:#000!important}
 @media(max-width:650px){
 #catalog-management .franchise-missed-toggle{width:100%!important}
 }
+
+/* v489 no arrows: PC Currently Playing/Watching carousel
+   prev/next circles gone (Klaus circled the > on the Playing
+   panel). Mobile already hid them in v476. Wheel scrolling
+   is untouched -- it lives in currently-expandable-cards.js
+   and moves the carousel without the buttons. */
+@media(min-width:651px){
+.home-page .playing .home-feature-carousel-control,
+.home-page .watching .home-feature-carousel-control{display:none!important;visibility:hidden!important;pointer-events:none!important}
+}
