@@ -4001,3 +4001,36 @@ html body dialog#editor form#entry-form input.anime-progress-current{font-size:1
 /* v563: details Episodes Watched tab uses same bar as Edit entry progress */
 .episode-picker-bar-row{margin-top:2px}
 #action-dialog.episode-picker-dialog input#episode-picker-input{font-size:16px!important}
+
+/* v564: edition removed from non-developer Anime edit (set already by
+   the developer, restored on save); non-developer Anime Movies edit
+   shows Status only -- edition/watch time fixed from his card. */
+#entry-form.anime-restricted #edition-field,
+#entry-form.anime-restricted #edition-release-fields{display:none!important}
+#entry-form.movies-restricted>label:has(>input[name="title"]),
+#entry-form.movies-restricted label:has(>#entry-category),
+#entry-form.movies-restricted #anime-movies-media-release-fields,
+#entry-form.movies-restricted #edition-release-fields,
+#entry-form.movies-restricted #release-progress-fields,
+#entry-form.movies-restricted #anime-movies-time-media-fields,
+#entry-form.movies-restricted #anime-episode-media-fields,
+#entry-form.movies-restricted #media-type-field,
+#entry-form.movies-restricted #anime-rank-franchise-fields,
+#entry-form.movies-restricted #franchise-field,
+#entry-form.movies-restricted #anime-movie-entry-fields,
+#entry-form.movies-restricted #anime-genre-field,
+#entry-form.movies-restricted #adaptation-status-field,
+#entry-form.movies-restricted #gaming-genre-field,
+#entry-form.movies-restricted #platinum-trophy-field,
+#entry-form.movies-restricted #game-fields,
+#entry-form.movies-restricted #dlc-recording-fields,
+#entry-form.movies-restricted #dlc-entry-fields,
+#entry-form.movies-restricted #game-youtube-field-slot,
+#entry-form.movies-restricted #watch-time-fields,
+#entry-form.movies-restricted #anime-watch-time-label,
+#entry-form.movies-restricted .art-fields,
+#entry-form.movies-restricted label:has(>textarea[name="notes"]),
+#entry-form.movies-restricted .personal-artwork-tracking-fields,
+#entry-form.movies-restricted .master-catalog-total-episodes-field,
+#entry-form.movies-restricted .master-catalog-max-completion-field{display:none!important}
+#entry-form.movies-restricted .form-grid:has(#entry-category){grid-template-columns:minmax(0,1fr)}
