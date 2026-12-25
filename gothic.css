@@ -3562,3 +3562,13 @@ body.settings-page.data-page #backups::-webkit-scrollbar{display:none!important}
 .settings-about-copy{min-height:0}
 .settings-about-info-panel{min-height:502px}
 }
+
+/* v525: small trophy purple cut box removed (Klaus) -- the v444
+   artwork-placeholder rule painted a purple gradient on the cup
+   <img> itself (88% x 92%), hiding the rarity backdrop behind a
+   cut rectangle; the big detail cup was never in that rule, so
+   its brown backdrop showed. Cup/lock images are transparent
+   again so the rarity backdrop (brown Common, green Uncommon,
+   grey locked, etc.) fills the whole small card art like big. */
+body.progression-page-active .progression-trophy-art img,
+body.progression-page-active .progression-detail-art img{background:transparent!important}
