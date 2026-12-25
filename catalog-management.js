@@ -29,8 +29,8 @@
   const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/\+/g,' + ').replace(/[^\p{L}\p{N}+]+/gu,' ').replace(/\s+/g,' ').trim();
   /* v505: developer-set maximum completion time for Gaming/DLC catalog
      cards; non-developer completion time is capped at this value. */
-  const parseMaxCompletion=value=>{const text=String(value??'').replace(/^Completion\s*Time\s*[-:–]\s*/i,'').trim(),pattern=/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)/gi,matches=[...text.matchAll(pattern)];if(!matches.length||text.replace(pattern,'').replace(/[\s,·+.]/g,''))return null;let total=0;const seen=new Set();for(const match of matches){const unit=match[2].toLowerCase(),kind=/^(?:h|hr|hour)/.test(unit)?'h':/^(?:m|min|minute)/.test(unit)?'m':'s';if(seen.has(kind))return null;seen.add(kind);total+=Number(match[1])*(kind==='h'?3600:kind==='m'?60:1)}return Number.isFinite(total)&&total>0?total:null};
-  const canonicalMaxCompletion=value=>{const seconds=parseMaxCompletion(value);if(seconds===null)return'';const total=Math.round(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),sec=total%60;return[h?h+'H':'',m?m+'M':'',sec?sec+'S':''].filter(Boolean).join(' ')||'0M'};
+  const parseMaxCompletion=value=>{const text=String(value??'').replace(/^Completion\s*Time\s*[-:–]\s*/i,'').trim(),pattern=/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)/gi,matches=[...text.matchAll(pattern)];if(!matches.length||text.replace(pattern,'').replace(/[\s,·+.]/g,''))return null;let total=0;const seen=new Set();for(const match of matches){const unit=match[2].toLowerCase(),kind=/^(?:h|hr|hour)/.test(unit)?'h':/^(?:m|min|minute)/.test(unit)?'m':'s';if(seen.has(kind))return null;seen.add(kind);total+=Number(match[1])*(kind==='h'?3600:kind==='m'?60:1)}return Number.isFinite(total)&&total>=0?total:null};
+  const canonicalMaxCompletion=value=>{const seconds=parseMaxCompletion(value);if(seconds===null)return'';const total=Math.round(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),sec=total%60;return[h?h+'H':'',m?m+'M':'',sec?sec+'S':''].filter(Boolean).join(' ')||'0H'};
   const getCollectionId=value=>{const normalized=String(value??'').trim().toLowerCase().replace(/\s+/g,' ');if(['games','game','gaming','gaming bookshelf'].includes(normalized))return'gaming';if(normalized.includes('dlc')||normalized.includes('expansion'))return'dlc';if(normalized==='anime'||normalized==='anime library'||normalized==='anime series')return'anime';if(normalized.includes('movie'))return'anime movies';return''};
   const labelFor=id=>collections.find(([key])=>key===id)?.[1]||id;
   /* v561: the developer's given maximum episodes for an anime is the
@@ -1610,7 +1610,7 @@
     const dateInput=form.elements.namedItem('releaseDate');if(dateInput)updateCatalogDate(dateInput);
     if(!form.reportValidity())return;
     {const maxRaw=String(form.elements.namedItem('catalogMaxCompletionTime')?.value||'').trim(),maxCollection=selectedCatalogCollectionId(form);
-     if(maxRaw&&(maxCollection==='gaming'||maxCollection==='dlc')&&parseMaxCompletion(maxRaw)===null){if(status)status.textContent='Maximum Completion Time: Enter a time like 25H or 25H 30M.';form.elements.namedItem('catalogMaxCompletionTime')?.focus();return}}
+     if(maxRaw&&(maxCollection==='gaming'||maxCollection==='dlc')&&parseMaxCompletion(maxRaw)===null){if(status)status.textContent='Maximum Completion Time: Enter a time like 0H, 25H or 25H 30M.';form.elements.namedItem('catalogMaxCompletionTime')?.focus();return}}
     if(editorState.artworkLookupPending){if(status)status.textContent='Checking whether the existing image is already in the Artwork Library. Please wait before saving.';return}
     const draft=currentDraftFromForm(form),omittedPersonalArtwork=Boolean(editorState.artworkOmitted);
     if(button)button.disabled=false;

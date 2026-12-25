@@ -43,9 +43,11 @@ function isDeveloperAccount(){return window.archiveOnline?.isDeveloper===true}
 function hideDeveloperControls(){return isOnlineEdition()&&!isDeveloperAccount()}
 /* v505 gaming restrictions: non-developer Gaming/DLC edit is limited to
    status, completion time (capped by the catalog max the developer sets),
-   YouTube details, edition, platform, and gaming history. */
-function formatCompletionCap(seconds){const total=Math.round(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),sec=total%60;return [h?h+'H':'',m?m+'M':'',sec?sec+'S':''].filter(Boolean).join(' ')||'0M'}
-function completionCapSeconds(value){const seconds=parseCompletionDuration(value);return seconds!==null&&seconds>0?seconds:null}
+   YouTube details, edition, platform, and gaming history.
+   v566: 0H is a real maximum (e.g. WWE main games carry no time, their
+   connected DLCs do); only an empty field means no maximum set. */
+function formatCompletionCap(seconds){const total=Math.round(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),sec=total%60;return [h?h+'H':'',m?m+'M':'',sec?sec+'S':''].filter(Boolean).join(' ')||'0H'}
+function completionCapSeconds(value){const seconds=parseCompletionDuration(value);return seconds!==null&&seconds>=0?seconds:null}
 function canonicalCompletionCap(value){const seconds=completionCapSeconds(value);return seconds===null?'':formatCompletionCap(seconds)}
 function gamingEntryRestricted(category){return hideDeveloperControls()&&(category==='games'||isDlcCollection(category))}
 function knownCompletionCap(form,entry){const catalogId=String(form?.dataset.masterCatalogId||entry?.masterCatalogId||entry?.catalogSourceId||'').trim();let record=null;try{record=catalogId?(masterCatalogUi.records.find(item=>item.catalogId===catalogId)||personalDefaultArtworkRecords.get(catalogId)||null):null}catch{record=null}if(record)return canonicalCompletionCap(record.maxCompletionTime);return canonicalCompletionCap(form?.dataset.maxCompletionTime)||canonicalCompletionCap(entry?.maxCompletionTime)}
@@ -540,7 +542,7 @@ const restrictedMovies=moviesEntryRestricted(String(f.get('category')||''))&&!fo
 let enteredMaxCap=null;
 if(!restrictedGaming&&!form.classList.contains('catalog-shared-mode')&&(String(f.get('category')||'')==='games'||isDlcCollection(String(f.get('category')||'')))){
 const rawMax=String(f.get('maxCompletionTime')||'').trim();enteredMaxCap=canonicalCompletionCap(rawMax);
-if(rawMax&&!enteredMaxCap){showEntrySaveError('Maximum Completion Time: Enter a time like 25H or 25H 30M.',form.elements.namedItem('maxCompletionTime'));return}
+if(rawMax&&!enteredMaxCap){showEntrySaveError('Maximum Completion Time: Enter a time like 0H, 25H or 25H 30M.',form.elements.namedItem('maxCompletionTime'));return}
 const timeField=isDlcCollection(String(f.get('category')||''))?'completionTime':'progress',timeText=String(f.get(timeField)||'').trim();
 if(enteredMaxCap&&timeText){const seconds=parseCompletionDuration(timeText);if(seconds===null||seconds<0){showEntrySaveError('Completion Time: Enter a time like 7H 41M.',form.elements.namedItem(timeField));return}
 if(seconds>completionCapSeconds(enteredMaxCap)){showEntrySaveError('Completion Time cannot exceed the maximum of '+enteredMaxCap+' for this entry.',form.elements.namedItem(timeField));return}}
