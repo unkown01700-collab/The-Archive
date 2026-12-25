@@ -3517,3 +3517,7 @@ body.settings-page:has(#catalog-management) .settings-content{display:flex!impor
 #catalog-management [data-user-requests-host]{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important}
 #catalog-management [data-user-requests-host]::-webkit-scrollbar{display:none!important}
 }
+
+/* v520: orphan finder toggle (catalog entries not in Klaus's personal
+   collection) -- active state matches the franchise filter purple. */
+#catalog-management [data-catalog-action="find-orphans"].is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7)!important;color:#fff!important;border-color:#c084fc!important}
