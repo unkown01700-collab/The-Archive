@@ -3833,3 +3833,37 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .gaming-entry-details .game-detail-heading-actions{margin-top:0}
 .gaming-entry-details .game-detail-heading:not(:has(>.game-detail-meta-line))>.game-detail-badges{margin-top:auto}
 }
+
+/* v554: personal Anime details (Klaus) -- same redesign as Gaming/DLC:
+   bottom Your Anime Journey section and bottom actions removed (already
+   shown above); Back (shortened) + Edit Entry move into the heading --
+   above the title on mobile, right-hand row pinned to the heading
+   bottom on PC. 1st line after the title stays the aired dates, 2nd
+   line is Watch Time, then the labels (status, rank/Unranked,
+   adaptation, queue/planned). The episodes-watched line above is gone
+   from the markup -- the Episodes Watched panel below already shows
+   it. Scoped to .anime-entry-details so Anime Movies (which shares
+   .anime-details) is untouched. */
+.anime-entry-details .game-detail-heading{display:flex;flex-direction:column}
+@media(max-width:650px){
+.anime-entry-details .game-detail-heading-actions{order:0;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 13px}
+.anime-entry-details .game-detail-heading-actions .game-back-link{flex:0 0 auto;white-space:nowrap;font-size:13px}
+.anime-entry-details .game-detail-heading-actions .primary{flex:0 0 auto;white-space:nowrap;padding:8px 15px}
+.anime-entry-details .game-detail-heading>h1{order:1}
+.anime-entry-details .anime-detail-airing{order:2;margin:0 0 6px}
+.anime-entry-details .anime-detail-watch-line{order:3;margin:0 0 9px}
+.anime-entry-details .game-detail-heading>.game-detail-badges{order:4}
+.anime-entry-details .game-detail-heading>.game-detail-progress{order:5}
+}
+@media(min-width:651px){
+.anime-entry-details .game-detail-hero{align-items:stretch}
+.anime-entry-details .game-detail-heading>h1{order:1}
+.anime-entry-details .anime-detail-airing{order:2;margin:0 0 6px}
+.anime-entry-details .anime-detail-watch-line{order:3;margin:0 0 9px}
+.anime-entry-details .game-detail-heading>.game-detail-badges{order:4;margin-bottom:14px}
+.anime-entry-details .game-detail-heading>.game-detail-progress{order:5;margin-bottom:14px}
+.anime-entry-details .game-detail-heading-actions{order:6;display:flex;justify-content:flex-end;align-items:center;gap:24px;margin-top:auto}
+.anime-entry-details .game-detail-heading-actions .game-back-link{flex:0 0 auto;white-space:nowrap}
+.anime-entry-details .game-detail-heading-actions .primary{flex:0 0 auto;white-space:nowrap}
+.anime-entry-details .game-detail-divider{margin:16px 0}
+}
