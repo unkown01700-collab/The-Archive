@@ -3818,3 +3818,18 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 @media(min-width:651px){
 .gaming-entry-details>.game-detail-divider{display:block!important;height:1px!important;min-height:1px;opacity:1!important;visibility:visible!important;background:linear-gradient(90deg,#6b1ba7,#8f34c9 50%,#6b1ba7)!important;box-shadow:0 0 8px #842bb455;margin:16px 0!important}
 }
+
+/* v553: PC personal Gaming details (Klaus) -- shift the release line
+   and the labels below, down near the buttons. The free space that
+   v546 put between the labels and the Back/Edit row (margin-top:auto
+   on the actions) now sits above the release line instead, so title
+   stays at the top and release line, labels and buttons group at the
+   bottom of the heading, level with the cover bottom. The 14px gap
+   between labels and buttons (v546 badges margin) is kept. Long
+   titles taller than the cover just flow naturally. PC only; mobile
+   and Game DLC details unchanged. */
+@media(min-width:651px){
+.gaming-entry-details .game-detail-heading>.game-detail-meta-line{margin-top:auto}
+.gaming-entry-details .game-detail-heading-actions{margin-top:0}
+.gaming-entry-details .game-detail-heading:not(:has(>.game-detail-meta-line))>.game-detail-badges{margin-top:auto}
+}
