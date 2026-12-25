@@ -4034,3 +4034,7 @@ html body dialog#editor form#entry-form input.anime-progress-current{font-size:1
 #entry-form.movies-restricted .master-catalog-total-episodes-field,
 #entry-form.movies-restricted .master-catalog-max-completion-field{display:none!important}
 #entry-form.movies-restricted .form-grid:has(#entry-category){grid-template-columns:minmax(0,1fr)}
+
+/* v567: 0H-maximum main games -- Completion Time box reads
+   'Connect Related DLCs', disabled/not clickable, text stays readable */
+#entry-form input.connect-related-dlcs{cursor:not-allowed;opacity:1;color:#cdb2e2;-webkit-text-fill-color:#cdb2e2}
