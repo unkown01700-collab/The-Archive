@@ -3652,3 +3652,11 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .gaming-entry-details .game-history,
 .gaming-entry-details .game-detail-bottom-actions{display:none!important}
 }
+
+/* v535: mobile Gaming details -- Back + Edit Entry move above the title
+   (Klaus), instead of below the labels. Same row, same sizes/alignment
+   in the heading column; release, edition/platform, then labels follow
+   under the title as in v534. PC unchanged. */
+@media(max-width:650px){
+.gaming-entry-details .game-detail-heading-actions{order:0;margin:0 0 13px}
+}
