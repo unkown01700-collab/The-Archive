@@ -805,10 +805,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    v453/v465) and all layout lives in gothic.css behind a max-width
    media query -- resizing to PC restores the exact PC layout. */
 (()=>{const mq=window.matchMedia('(max-width:650px)');
-let fixing=false;
+let fixing=false,popupProfile=null,popupPlaceholder=null;
 const txt=el=>(el?.textContent||'').replace(/\s+/g,' ').trim();
 const hasBtn=(el,label)=>[...el.querySelectorAll('button,a')].some(b=>txt(b)===label);
-const closePopup=()=>document.body.classList.remove('friend-popup-open-v493');
+const closePopup=()=>{document.body.classList.remove('friend-popup-open-v493');
+ /* v494: profile was moved to <body> while open (see openPopup);
+    put it back where it came from, or drop it if that spot is gone
+    (page changed under it) so it can never linger over another page. */
+ if(popupProfile){if(popupPlaceholder?.isConnected)popupPlaceholder.replaceWith(popupProfile);else popupProfile.remove();popupProfile=null;popupPlaceholder=null}};
+const openPopup=()=>{const profile=document.querySelector('#view .friend-profile-v493');if(!profile)return;
+ /* v494 dark-popup fix: the backdrop is a direct child of #view but
+    the profile sits inside a stacking-context ancestor, so backdrop
+    z-index 1001 painted OVER profile z-index 1002. Moving the profile
+    to <body> (sibling of the backdrop's stacking root) puts its
+    z-index back on top. Placeholder marks its home for closePopup. */
+ if(profile.parentElement!==document.body){popupPlaceholder=document.createComment('friend-profile-home');profile.replaceWith(popupPlaceholder);document.body.appendChild(profile);popupProfile=profile}
+ document.body.classList.add('friend-popup-open-v493')};
 const fix=()=>{if(fixing)return;fixing=true;
  try{
   if(typeof page!=='undefined'&&page!=='friends'){closePopup();return}
@@ -819,15 +831,38 @@ const fix=()=>{if(fixing)return;fixing=true;
   const heading=[...view.querySelectorAll('h1,h2,h3,h4,div,span,p')].filter(el=>txt(el)==='Friend Profile').sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
   let profile=null;
   if(heading){let node=heading.parentElement;while(node&&node!==view){if(hasBtn(node,'View Profile')&&hasBtn(node,'Message')){profile=node;break}node=node.parentElement}}
+  if(!profile&&popupProfile&&document.body.classList.contains('friend-popup-open-v493'))profile=popupProfile;
   if(!profile){closePopup();return}
   profile.classList.add('friend-profile-v493');
+  /* Tag the presence pill so mobile CSS can shift it clear of the
+     popup close button (they overlapped in Klaus's screenshot). */
+  const pill=[...profile.querySelectorAll('span,div')].filter(el=>/^(●\s*)?(Online|Offline)$/.test(txt(el))).sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
+  if(pill)pill.classList.add('friend-presence-v494');
   /* Requests panel: first ancestor of the Friend Requests tab that
      also holds Find Users, stopping before anything that also holds
      the profile panel or the friends search. */
   const reqTab=[...view.querySelectorAll('button,a')].find(el=>txt(el)==='Friend Requests');
+  const findTab=[...view.querySelectorAll('button,a')].find(el=>txt(el)==='Find Users');
   let requests=null;
-  if(reqTab){let node=reqTab.parentElement;while(node&&node!==view){if(node.contains(profile))break;if(hasBtn(node,'Find Users')&&!/Search friends/.test(node.innerHTML||'')){requests=node;break}node=node.parentElement}}
+  /* v494: the panel is the HIGHEST ancestor of the tabs that holds the
+     Search users box / user rows but not the profile or the friends
+     search. (v493 stopped at the first ancestor holding both tabs --
+     just the tab row -- so the panel itself was never tagged and the
+     buttons stayed below the user list on mobile.) */
+  if(reqTab){let node=reqTab.parentElement;while(node&&node!==view){if(profile&&node.contains(profile))break;if(popupPlaceholder&&node.contains(popupPlaceholder))break;if([...node.querySelectorAll('input')].some(el=>/search friends/i.test(el.placeholder||'')))break;if(hasBtn(node,'Find Users'))requests=node;node=node.parentElement}}
   if(requests)requests.classList.add('friend-requests-v493');
+  /* Tab row: common parent of both buttons; if they are direct
+     children of the panel, wrap them so CSS can lift the row above
+     the search/users with one even gap. Moving nodes keeps their
+     click handlers. */
+  if(reqTab&&findTab){
+   let row=reqTab.parentElement;
+   if(row&&row===findTab.parentElement&&row!==requests)row.classList.add('friend-tabs-v494');
+   else if(requests&&reqTab.parentElement===requests&&findTab.parentElement===requests){
+    row=document.createElement('div');row.className='friend-tabs-v494';
+    requests.insertBefore(row,reqTab);row.append(reqTab,findTab);
+   }
+  }
   /* Friends list panel: highest ancestor of the search box that does
      not also contain the profile/requests panels. */
   const search=[...view.querySelectorAll('input')].find(el=>/search friends/i.test(el.placeholder||''));
@@ -836,17 +871,16 @@ const fix=()=>{if(fixing)return;fixing=true;
   if(list)list.classList.add('friend-list-v493');
   /* Tag the panels' parents so mobile CSS can stack them in one
      column (grid or flex) without touching PC. */
-  for(const panel of [list,profile,requests]){const parent=panel?.parentElement;if(parent&&parent!==view)parent.classList.add('friends-stack-v493')}
+  for(const panel of [list,profile,requests]){const parent=panel?.parentElement;if(parent&&parent!==view&&parent!==document.body)parent.classList.add('friends-stack-v493')}
   /* Popup backdrop + close button (CSS shows them on mobile only). */
   if(!document.querySelector('.friend-popup-backdrop-v493')){
    const backdrop=document.createElement('div');
    backdrop.className='friend-popup-backdrop-v493';
    backdrop.setAttribute('aria-hidden','true');
    backdrop.addEventListener('click',closePopup);
-   /* Inside #view, same stacking context as the panel, so the
-      backdrop can never paint over the popup itself. A re-render
-      wipes it and this observer re-adds it. */
-   view.appendChild(backdrop);
+   /* v494: on <body>, same stacking root as the moved profile;
+      backdrop z-index sits below the profile's. */
+   document.body.appendChild(backdrop);
   }
   if(!profile.querySelector(':scope > .friend-popup-close-v493')){
    const close=document.createElement('button');
@@ -860,7 +894,7 @@ const fix=()=>{if(fixing)return;fixing=true;
 document.addEventListener('click',event=>{
  if(!mq.matches||typeof page==='undefined'||page!=='friends')return;
  const view=document.getElementById('view');if(!view)return;
- const profile=view.querySelector('.friend-profile-v493');
+ const profile=document.querySelector('.friend-profile-v493');
  /* View Profile / Message leave the popup: close it so whatever they
     open is not hidden behind the backdrop. */
  if(profile&&profile.contains(event.target)){
@@ -881,7 +915,7 @@ document.addEventListener('click',event=>{
   if(node.querySelector?.('img')&&/@\w/.test(t)&&/AGE\s*\d/.test(t)&&!node.querySelector('input')){card=node;break}
   node=node.parentElement;
  }
- if(card)setTimeout(()=>{fix();document.body.classList.add('friend-popup-open-v493')},60);
+ if(card)setTimeout(()=>{fix();openPopup()},60);
 },true);
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closePopup()});
 const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});

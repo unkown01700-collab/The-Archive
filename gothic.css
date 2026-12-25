@@ -3370,3 +3370,25 @@ body.friends-page-active #view .friend-profile-v493 *{min-width:0!important;word
 body.friends-page-active.friend-popup-open-v493 .friend-popup-backdrop-v493{display:block!important;position:fixed!important;inset:0!important;background:rgba(3,1,8,.8)!important;z-index:1001!important}
 body.friends-page-active.friend-popup-open-v493 #view .friend-popup-close-v493{display:flex!important;align-items:center!important;justify-content:center!important;position:absolute!important;top:10px!important;right:10px!important;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;font-size:20px!important;line-height:1!important;z-index:3!important;cursor:pointer!important}
 }
+
+/* v494 mobile Friends fix2: (1) popup was dark -- backdrop (child of
+   #view, z 1001) painted over the profile (z 1002 but trapped in a
+   stacking-context ancestor). app.js now moves the profile to <body>
+   while open; these rules style it there, above the backdrop.
+   (2) Friend Requests / Find Users buttons sat BELOW the user list
+   on mobile, touching the last user card. The real requests panel is
+   now tagged (v493 tagged only the tab row) and laid out as a flex
+   column with the tab row ordered first and one even 16px gap --
+   buttons stay above search/users like PC however long the list
+   grows. PC untouched: everything inside max-width:650px. */
+@media(max-width:650px){
+body.friends-page-active.friend-popup-open-v493>.friend-profile-v493{position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(92vw,430px)!important;max-width:92vw!important;max-height:88dvh!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important;z-index:1002!important;margin:0!important;box-sizing:border-box!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+body.friends-page-active.friend-popup-open-v493>.friend-profile-v493::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+body.friends-page-active.friend-popup-open-v493>.friend-profile-v493 *{min-width:0!important;word-break:normal!important;overflow-wrap:break-word!important}
+body.friends-page-active.friend-popup-open-v493>.friend-profile-v493 .friend-popup-close-v493{display:flex!important;align-items:center!important;justify-content:center!important;position:absolute!important;top:10px!important;right:10px!important;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;font-size:20px!important;line-height:1!important;z-index:3!important;cursor:pointer!important}
+body.friends-page-active.friend-popup-open-v493>.friend-profile-v493 .friend-presence-v494{margin-right:44px!important}
+body.friends-page-active #view .friend-requests-v493{display:flex!important;flex-direction:column!important;gap:16px!important;padding:16px!important}
+body.friends-page-active #view .friend-requests-v493>*{margin-top:0!important;margin-bottom:0!important}
+body.friends-page-active #view .friend-requests-v493 .friend-tabs-v494{order:-1!important;display:flex!important;flex-wrap:wrap!important;gap:12px!important;margin:0!important}
+body.friends-page-active #view .friend-requests-v493 .friend-tabs-v494 button{margin:0!important;white-space:nowrap!important}
+}
