@@ -553,8 +553,13 @@ if(!restrictedGaming&&!form.classList.contains('catalog-shared-mode')&&(String(f
 const rawMax=String(f.get('maxCompletionTime')||'').trim();enteredMaxCap=canonicalCompletionCap(rawMax);
 if(rawMax&&!enteredMaxCap){showEntrySaveError('Maximum Completion Time: Enter a time like 0H, 25H or 25H 30M.',form.elements.namedItem('maxCompletionTime'));return}
 const timeField=isDlcCollection(String(f.get('category')||''))?'completionTime':'progress',timeText=String(f.get(timeField)||'').trim();
-if(enteredMaxCap&&timeText){const seconds=parseCompletionDuration(timeText);if(seconds===null||seconds<0){showEntrySaveError('Completion Time: Enter a time like 7H 41M.',form.elements.namedItem(timeField));return}
-if(seconds>completionCapSeconds(enteredMaxCap)){showEntrySaveError('Completion Time cannot exceed the maximum of '+enteredMaxCap+' for this entry.',form.elements.namedItem(timeField));return}}
+/* v569: developer Completion Time may be a progress note instead of a
+   time (e.g. 'Chapter 4' on GTA VI while currently playing) -- it saves
+   as written even with a maximum set. The cap is only enforced when
+   the text actually parses as a duration. Normal accounts below stay
+   strict: a real time, capped. */
+if(enteredMaxCap&&timeText){const seconds=parseCompletionDuration(timeText);
+if(seconds!==null&&seconds>completionCapSeconds(enteredMaxCap)){showEntrySaveError('Completion Time cannot exceed the maximum of '+enteredMaxCap+' for this entry.',form.elements.namedItem(timeField));return}}
 form.dataset.maxCompletionTime=enteredMaxCap}
 if(restrictedGaming){const prev=state.entries.find(item=>item.id===String(f.get('id')||''))||null,capRecord=form.dataset.masterCatalogId?masterCatalogUi.records.find(item=>item.catalogId===form.dataset.masterCatalogId):null,src=prev||capRecord||{};
 f.set('title',String(src.title||f.get('title')||''));f.set('category',String(prev?.category||capRecord?.collectionId||f.get('category')||''));
