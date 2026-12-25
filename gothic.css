@@ -3596,8 +3596,8 @@ body.progression-page-active .progression-detail-art img{background:transparent!
 .reward-popup-copy>span{font-size:13px;color:#cbb8e6}
 .reward-popup-reason{font:400 14px "Segoe UI",system-ui,sans-serif;color:#cbb8e6}
 .reward-popup-timer{display:block;height:4px;margin-top:7px;border-radius:4px;background:#ffffff22;overflow:hidden}
-.reward-popup-timer span{display:block;height:100%;border-radius:4px;animation:reward-popup-timer 5s linear forwards}
-.reward-popup-trophy .reward-popup-timer span{background:#e8b64c;animation-duration:6s}
+.reward-popup-timer span{display:block;height:100%;border-radius:4px;animation:reward-popup-timer 10s linear forwards}
+.reward-popup-trophy .reward-popup-timer span{background:#e8b64c;animation-duration:10s}
 .reward-popup-xp .reward-popup-timer span{background:#c77dff}
 @keyframes reward-popup-timer{from{width:100%}to{width:0}}
 .reward-popup-close{flex:0 0 auto;align-self:flex-start;background:none;border:0;color:#cbb8e6;font-size:19px;line-height:1;padding:2px;cursor:pointer}

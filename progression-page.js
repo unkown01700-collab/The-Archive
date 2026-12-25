@@ -863,7 +863,7 @@ function dismissRewardPopup(node) {
   node.classList.add('is-leaving');
   setTimeout(() => node.remove(), 350);
 }
-function armRewardPopup(node, ms = 5000) {
+function armRewardPopup(node, ms = 10000) {
   clearTimeout(node._rewardTimer);
   const bar = node.querySelector('.reward-popup-timer span');
   if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
@@ -877,15 +877,13 @@ function showTrophyEarnedPopup(trophy) {
   node.title = '';
   node.innerHTML = `<span class="reward-popup-cup"><img src="${esc(trophyCupURL(trophy.rarity))}" alt="" draggable="false"></span>
     <span class="reward-popup-copy"><small>Trophy Earned</small><strong>${esc(trophy.name)}</strong><span>${esc(trophy.rarity)} &middot; Ready to claim</span>
-    <span class="reward-popup-timer"><span></span></span></span>
-    <button type="button" class="reward-popup-close" aria-label="Dismiss">&times;</button>`;
-  node.querySelector('.reward-popup-close').addEventListener('click', event => { event.stopPropagation(); dismissRewardPopup(node); });
+    <span class="reward-popup-timer"><span></span></span></span>`;
   node.addEventListener('click', () => { dismissRewardPopup(node); location.hash = '#progression?tab=trophies'; });
   // Trophy sits above the XP toast, as in the approved mockup.
   const xpNode = host.querySelector('.reward-popup-xp');
   if (xpNode) host.insertBefore(node, xpNode); else host.append(node);
   while (host.querySelectorAll('.reward-popup-trophy').length > 3) host.querySelector('.reward-popup-trophy').remove();
-  armRewardPopup(node, 6000);
+  armRewardPopup(node, 10000);
 }
 function showXPEarnedPopup(xp, reason) {
   const host = rewardPopupHost();
@@ -894,21 +892,22 @@ function showXPEarnedPopup(xp, reason) {
     node = document.createElement('div');
     node.className = 'reward-popup reward-popup-xp';
     node.innerHTML = `<span class="reward-popup-xp-badge">XP</span>
-      <span class="reward-popup-copy"><small>XP Earned</small><strong class="reward-popup-xp-amount"></strong>
-      <span class="reward-popup-timer"><span></span></span></span>
-      <button type="button" class="reward-popup-close" aria-label="Dismiss">&times;</button>`;
-    node.querySelector('.reward-popup-close').addEventListener('click', () => { rewardPopupXPState = null; dismissRewardPopup(node); });
+      <span class="reward-popup-copy"><small>XP Earned</small><strong class="reward-popup-xp-amount"></strong><span class="reward-popup-reason" hidden></span>
+      <span class="reward-popup-timer"><span></span></span></span>`;
     host.append(node);
     rewardPopupXPState = { xp: 0, reason: '' };
   }
   // Rapid gains combine into the one toast instead of spamming.
   rewardPopupXPState.xp += xp;
   if (reason) rewardPopupXPState.reason = reason;
-  node.querySelector('.reward-popup-xp-amount').innerHTML =
-    `+${formatProgressionXP(rewardPopupXPState.xp)} XP${rewardPopupXPState.reason ? ` <span class="reward-popup-reason">${esc(rewardPopupXPState.reason)}</span>` : ''}`;
-  armRewardPopup(node, 5000);
+  node.querySelector('.reward-popup-xp-amount').textContent =
+    `+${formatProgressionXP(rewardPopupXPState.xp)} XP`;
+  const reasonNode = node.querySelector('.reward-popup-reason');
+  reasonNode.textContent = rewardPopupXPState.reason || '';
+  reasonNode.hidden = !rewardPopupXPState.reason;
+  armRewardPopup(node, 10000);
   clearTimeout(node._rewardResetTimer);
-  node._rewardResetTimer = setTimeout(() => { rewardPopupXPState = null; }, 5400);
+  node._rewardResetTimer = setTimeout(() => { rewardPopupXPState = null; }, 10400);
 }
 function rewardXPSnapshot(archive) {
   try {
@@ -932,7 +931,7 @@ function maybeShowXPEarnedPopup(before, archive) {
   if (episodes > 0) reason = `${episodes} Episode${episodes === 1 ? '' : 's'} Watched`;
   else if (minutes >= 1) {
     const h = Math.floor(minutes / 60), m = minutes % 60;
-    reason = `${h ? h + 'H ' : ''}${m}M Recorded`;
+    reason = `+${h ? h + 'H' : ''}${h && m ? ' ' : ''}${m ? m + 'M' : ''} Playtime`;
   }
   showXPEarnedPopup(deltaXP, reason);
 }
