@@ -9,6 +9,11 @@ let progressionTrophyFilter = 'all';
 let progressionSelectedTrophyId = '';
 let progressionTitleFilter = 'all';
 
+// v526: Two Worlds at Once is Klaus's popup test trophy -- it is exempt
+// from the v491 latch, so dropping below 3+3 locks it again and meeting
+// 3+3 again re-earns it (and re-fires the Trophy Earned popup) every time.
+const TWO_WORLDS_TEST_TROPHY_ID = 'trophy-common-53';
+
 function normalizeProgressionLedger(value, activity = []) {
   if (value === undefined || value === null) value = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid progression records.');
@@ -85,7 +90,7 @@ function normalizeProgressionLedger(value, activity = []) {
   const equippedTitleId = value.equippedTitleId === undefined ? '' : value.equippedTitleId;
   if (typeof equippedTitleId !== 'string' || equippedTitleId.length > 100 ||
       (equippedTitleId && !/^[a-z0-9-]+$/.test(equippedTitleId))) throw new Error('Invalid equipped Title.');
-  return { completionClaims, completionReversals: [...reversals.values()], trophyClaims, unlockedTitleIds: [...unlockedTitleIds], unlockedTrophyIds: [...unlockedTrophyIds], equippedTitleId, divinePotential };
+  return { completionClaims, completionReversals: [...reversals.values()], trophyClaims, unlockedTitleIds: [...unlockedTitleIds], unlockedTrophyIds: unlockedTrophyIds.filter(id => id !== TWO_WORLDS_TEST_TROPHY_ID), equippedTitleId, divinePotential };
 }
 
 function mergeProgressionLedgers(currentValue, restoredValue, currentActivity = [], restoredActivity = []) {
@@ -828,12 +833,107 @@ function trophyWithStatus(ledger = progressionLedger(), metrics = trophyMetrics(
   });
 }
 
+
+// ---- v526 reward popups: Trophy Earned + XP Earned corner toasts ----
+let rewardPopupXPState = null;
+function rewardPopupHost() {
+  let host = document.getElementById('reward-popups');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'reward-popups';
+    host.setAttribute('aria-live', 'polite');
+    document.body.append(host);
+  }
+  return host;
+}
+function dismissRewardPopup(node) {
+  if (!node || node.classList.contains('is-leaving')) return;
+  node.classList.add('is-leaving');
+  setTimeout(() => node.remove(), 350);
+}
+function armRewardPopup(node, ms = 5000) {
+  clearTimeout(node._rewardTimer);
+  const bar = node.querySelector('.reward-popup-timer span');
+  if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
+  node._rewardTimer = setTimeout(() => dismissRewardPopup(node), ms);
+}
+function showTrophyEarnedPopup(trophy) {
+  const host = rewardPopupHost();
+  const node = document.createElement('div');
+  node.className = 'reward-popup reward-popup-trophy';
+  node.setAttribute('role', 'button');
+  node.title = '';
+  node.innerHTML = `<span class="reward-popup-cup"><img src="${esc(trophyCupURL(trophy.rarity))}" alt="" draggable="false"></span>
+    <span class="reward-popup-copy"><small>Trophy Earned</small><strong>${esc(trophy.name)}</strong><span>${esc(trophy.rarity)} &middot; Ready to claim</span>
+    <span class="reward-popup-timer"><span></span></span></span>
+    <button type="button" class="reward-popup-close" aria-label="Dismiss">&times;</button>`;
+  node.querySelector('.reward-popup-close').addEventListener('click', event => { event.stopPropagation(); dismissRewardPopup(node); });
+  node.addEventListener('click', () => { dismissRewardPopup(node); location.hash = '#progression?tab=trophies'; });
+  // Trophy sits above the XP toast, as in the approved mockup.
+  const xpNode = host.querySelector('.reward-popup-xp');
+  if (xpNode) host.insertBefore(node, xpNode); else host.append(node);
+  while (host.querySelectorAll('.reward-popup-trophy').length > 3) host.querySelector('.reward-popup-trophy').remove();
+  armRewardPopup(node, 6000);
+}
+function showXPEarnedPopup(xp, reason) {
+  const host = rewardPopupHost();
+  let node = host.querySelector('.reward-popup-xp');
+  if (!node || node.classList.contains('is-leaving')) {
+    node = document.createElement('div');
+    node.className = 'reward-popup reward-popup-xp';
+    node.innerHTML = `<span class="reward-popup-xp-badge">XP</span>
+      <span class="reward-popup-copy"><small>XP Earned</small><strong class="reward-popup-xp-amount"></strong>
+      <span class="reward-popup-timer"><span></span></span></span>
+      <button type="button" class="reward-popup-close" aria-label="Dismiss">&times;</button>`;
+    node.querySelector('.reward-popup-close').addEventListener('click', () => { rewardPopupXPState = null; dismissRewardPopup(node); });
+    host.append(node);
+    rewardPopupXPState = { xp: 0, reason: '' };
+  }
+  // Rapid gains combine into the one toast instead of spamming.
+  rewardPopupXPState.xp += xp;
+  if (reason) rewardPopupXPState.reason = reason;
+  node.querySelector('.reward-popup-xp-amount').innerHTML =
+    `+${formatProgressionXP(rewardPopupXPState.xp)} XP${rewardPopupXPState.reason ? ` <span class="reward-popup-reason">${esc(rewardPopupXPState.reason)}</span>` : ''}`;
+  armRewardPopup(node, 5000);
+  clearTimeout(node._rewardResetTimer);
+  node._rewardResetTimer = setTimeout(() => { rewardPopupXPState = null; }, 5400);
+}
+function rewardXPSnapshot(archive) {
+  try {
+    const ledger = normalizeProgressionLedger(archive.progression, archive.activity);
+    const xp = progressionXPValue(archive.entries || [], ledger);
+    return { automaticXP: xp.automaticXP, watchedEpisodes: xp.watchedEpisodes, recordedMinutes: xp.recordedMinutes, entries: (archive.entries || []).length };
+  } catch { return null; }
+}
+// Called from app.js commit() after a successful save: automatic XP
+// (episodes + recorded time) used to rise silently -- now it pops.
+function maybeShowXPEarnedPopup(before, archive) {
+  if (!before) return;
+  const after = rewardXPSnapshot(archive);
+  if (!after) return;
+  const deltaXP = after.automaticXP - before.automaticXP;
+  if (!(deltaXP >= 1)) return;
+  if (after.entries - before.entries > 1) return; // bulk add / import, not a moment
+  const episodes = after.watchedEpisodes - before.watchedEpisodes;
+  const minutes = Math.round(after.recordedMinutes - before.recordedMinutes);
+  let reason = '';
+  if (episodes > 0) reason = `${episodes} Episode${episodes === 1 ? '' : 's'} Watched`;
+  else if (minutes >= 1) {
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    reason = `${h ? h + 'H ' : ''}${m}M Recorded`;
+  }
+  showXPEarnedPopup(deltaXP, reason);
+}
+
 let trophyLatchSyncRunning = false;
 let trophyLatchSyncQueued = false;
 let trophyLatchRetryAfter = 0;
+let twoWorldsWasEligible = null;
 // Record every currently-eligible unclaimed trophy as permanently unlocked.
 // Runs on navigation and after every save (see app.js), so a requirement met
-// for only a moment is still latched before it can drop. Silent: no toast.
+// for only a moment is still latched before it can drop. v526: a trophy
+// newly unlocked by a save fires the Trophy Earned popup (navigation sync
+// stays silent, so opening the app never spams old unlocks).
 async function syncTrophyUnlockLatches(afterSave = false) {
   if (!afterSave && Date.now() < trophyLatchRetryAfter) return;
   if (trophyLatchSyncRunning) { trophyLatchSyncQueued = true; return; }
@@ -843,10 +943,17 @@ async function syncTrophyUnlockLatches(afterSave = false) {
       trophyLatchSyncQueued = false;
       const ledger = progressionLedger();
       const latched = new Set(ledger.unlockedTrophyIds || []);
-      const newly = trophyWithStatus(ledger)
-        .filter(t => t.status === 'unclaimed' && t.progress.eligible && !latched.has(t.id))
-        .map(t => t.id);
+      const all = trophyWithStatus(ledger);
+      // Two Worlds test trophy: popup on every unmet -> met transition.
+      const twoWorlds = all.find(t => t.id === TWO_WORLDS_TEST_TROPHY_ID);
+      const twoWorldsEligible = !!twoWorlds && twoWorlds.progress.eligible && twoWorlds.status !== 'earned';
+      if (afterSave && twoWorldsEligible && twoWorldsWasEligible === false) showTrophyEarnedPopup(twoWorlds);
+      twoWorldsWasEligible = twoWorldsEligible;
+      const newlyTrophies = all
+        .filter(t => t.id !== TWO_WORLDS_TEST_TROPHY_ID && t.status === 'unclaimed' && t.progress.eligible && !latched.has(t.id));
+      const newly = newlyTrophies.map(t => t.id);
       if (!newly.length) break;
+      if (afterSave) newlyTrophies.slice(0, 3).forEach(t => showTrophyEarnedPopup(t));
       const next = structuredClone(state);
       next.progression = { ...ledger, unlockedTrophyIds: [...latched, ...newly] };
       try {

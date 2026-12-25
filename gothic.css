@@ -3572,3 +3572,39 @@ body.settings-page.data-page #backups::-webkit-scrollbar{display:none!important}
    grey locked, etc.) fills the whole small card art like big. */
 body.progression-page-active .progression-trophy-art img,
 body.progression-page-active .progression-detail-art img{background:transparent!important}
+
+/* v526: reward popups (Klaus mockup) -- Trophy Earned gold toast above
+   XP Earned purple toast, bottom-right, smooth slide-in, timer bar.
+   Mobile: full-width stack above the bottom safe area. */
+#reward-popups{position:fixed;right:24px;bottom:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;width:min(430px,calc(100vw - 48px));pointer-events:none}
+.reward-popup{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;background:linear-gradient(135deg,#1d1030,#120a20);color:#f6ecff;box-shadow:0 12px 34px #000a;animation:reward-popup-in .45s cubic-bezier(.2,.9,.25,1.15)}
+.reward-popup.is-leaving{animation:reward-popup-out .35s ease forwards}
+@keyframes reward-popup-in{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+@keyframes reward-popup-out{to{opacity:0;transform:translateX(60px)}}
+.reward-popup-trophy{border:1.5px solid #d9a441;box-shadow:0 0 18px #d9a44155,0 12px 34px #000a;cursor:pointer}
+.reward-popup-xp{border:1.5px solid #b45bf0;box-shadow:0 0 18px #b45bf055,0 12px 34px #000a}
+.reward-popup-cup{flex:0 0 auto;width:64px;height:64px;display:grid;place-items:center;border:1px solid #b07a3f;border-radius:9px;background:radial-gradient(ellipse at 50% 32%,#8a5a2b88,#1c1006 74%)}
+.reward-popup-cup img{width:52px;height:52px;object-fit:contain;background:transparent!important}
+.reward-popup-xp-badge{flex:0 0 auto;width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c77dff,#7c2ebc 70%);border:1.5px solid #d9a6ff;font:700 19px Georgia,serif;color:#fff}
+.reward-popup-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.reward-popup-copy small{font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase}
+.reward-popup-trophy .reward-popup-copy small{color:#e8b64c}
+.reward-popup-xp .reward-popup-copy small{color:#d9a6ff}
+.reward-popup-copy strong{font:600 21px/1.15 Georgia,serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reward-popup-copy>span{font-size:13px;color:#cbb8e6}
+.reward-popup-reason{font:400 14px "Segoe UI",system-ui,sans-serif;color:#cbb8e6}
+.reward-popup-timer{display:block;height:4px;margin-top:7px;border-radius:4px;background:#ffffff22;overflow:hidden}
+.reward-popup-timer span{display:block;height:100%;border-radius:4px;animation:reward-popup-timer 5s linear forwards}
+.reward-popup-trophy .reward-popup-timer span{background:#e8b64c;animation-duration:6s}
+.reward-popup-xp .reward-popup-timer span{background:#c77dff}
+@keyframes reward-popup-timer{from{width:100%}to{width:0}}
+.reward-popup-close{flex:0 0 auto;align-self:flex-start;background:none;border:0;color:#cbb8e6;font-size:19px;line-height:1;padding:2px;cursor:pointer}
+.reward-popup-close:hover{color:#fff}
+@media(max-width:650px){
+#reward-popups{right:12px;left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto}
+.reward-popup{padding:11px 13px;gap:11px}
+.reward-popup-cup{width:50px;height:50px}
+.reward-popup-cup img{width:41px;height:41px}
+.reward-popup-xp-badge{width:46px;height:46px;font-size:16px}
+.reward-popup-copy strong{font-size:18px}
+}
