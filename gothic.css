@@ -3477,3 +3477,43 @@ dialog{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 @media(max-width:650px){
 #action-dialog.master-catalog-detail-dialog{margin-bottom:10px!important;height:calc(100dvh - env(safe-area-inset-top,0px) - 38px)!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 38px)!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)!important}
 }
+
+/* v519: PC Developer Administration (Master Catalog Management) fits
+   the screen -- no page scroll hiding the upper settings buttons.
+   The settings nav, counters, actions and search stay fixed; only
+   the entry list scrolls inside the panel. Same for the Artwork
+   Library and Franchises lists. Scoped with :has(#catalog-management)
+   so other Settings sections keep natural page flow; mobile
+   (<=650px) untouched. catalog-management.css loads after this file,
+   so the layout rules carry !important. */
+@media(min-width:651px){
+html:has(body.settings-page #catalog-management){height:100%;overflow:hidden!important}
+body.settings-page:has(#catalog-management){height:100dvh;overflow:hidden!important}
+body.settings-page:has(#catalog-management) main{display:flex!important;height:100dvh!important;min-height:0!important;flex-direction:column!important;overflow:hidden!important}
+body.settings-page:has(#catalog-management) main>#view{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;padding-bottom:0!important}
+body.settings-page:has(#catalog-management) main>footer{flex:0 0 auto!important;margin-top:8px!important;padding:8px 0!important}
+body.settings-page:has(#catalog-management) .settings-page-root{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important}
+body.settings-page:has(#catalog-management) .settings-section-nav,
+body.settings-page:has(#catalog-management) .settings-section-divider{flex:0 0 auto!important}
+body.settings-page:has(#catalog-management) .settings-content{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important}
+#catalog-management{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;margin-bottom:0!important;overflow:hidden!important}
+#catalog-management>[data-catalog-view-panel]{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}
+#catalog-management>[data-catalog-view-panel][hidden]{display:none!important}
+#catalog-management .catalog-management-heading,
+#catalog-management .catalog-management-status,
+#catalog-management .catalog-management-counters,
+#catalog-management .catalog-management-actions,
+#catalog-management .catalog-management-toolbar,
+#catalog-management .catalog-artwork-toolbar,
+#catalog-management .franchise-toolbar{flex:0 0 auto!important}
+#catalog-management .catalog-management-list,
+#catalog-management .catalog-artwork-library-list,
+#catalog-management .franchise-list{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
+#catalog-management .catalog-management-list::-webkit-scrollbar,
+#catalog-management .catalog-artwork-library-list::-webkit-scrollbar,
+#catalog-management .franchise-list::-webkit-scrollbar{display:none!important}
+#catalog-management [data-missed-host]{flex:0 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important}
+#catalog-management [data-missed-host]::-webkit-scrollbar{display:none!important}
+#catalog-management [data-user-requests-host]{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important}
+#catalog-management [data-user-requests-host]::-webkit-scrollbar{display:none!important}
+}
