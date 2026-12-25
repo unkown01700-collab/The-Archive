@@ -3660,3 +3660,11 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 @media(max-width:650px){
 .gaming-entry-details .game-detail-heading-actions{order:0;margin:0 0 13px}
 }
+
+/* v536: Master Catalog details (Klaus) -- upper Genres pill removed (genres
+   are already in Game/Anime Information); Add Entry button sits in its
+   place under the heading lines: line 1 collection (+ media type) ·
+   Released date, line 2 Franchise · name. Bottom Add Entry removed. */
+.master-catalog-detail .master-catalog-meta-line{margin:0 0 4px}
+.master-catalog-detail .master-catalog-detail-heading-actions{margin-top:10px}
+.master-catalog-detail .master-catalog-detail-heading-actions .master-catalog-add{min-width:110px;padding:9px 16px;border-radius:8px}
