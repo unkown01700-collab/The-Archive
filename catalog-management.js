@@ -8,7 +8,7 @@
     'completionTime','youtubeDetails','edition','legacyEdition','platform','recorded','previouslyPlayed','platinumPlatforms',
     'upcoming','parentGameId','parentAnimeId','relatedMovies','relatedOvas','relatedSpecials','relatedSeries','createdAt','updatedAt',
     'coverImage','homeFeatureImage','releaseDate','releaseNote','notes','mediaType','genres','episodeLengthMinutes','franchiseId',
-    'totalEpisodes','adaptationStatuses','ongoingSeries','masterCatalogId','catalogSourceId','artworkSourceModes','source','specialCompletionBadge'
+    'totalEpisodes','adaptationStatuses','ongoingSeries','masterCatalogId','catalogSourceId','artworkSourceModes','source','specialCompletionBadge','maxCompletionTime'
   ]);
   const personalOnlyFields=new Set([
     'status','progress','progressPercent','queue','rank','watchTimeMinutes','episodesWatched','completionTime','youtubeDetails',
@@ -27,6 +27,10 @@
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const warning=(field,message)=>({field,message});
   const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/\+/g,' + ').replace(/[^\p{L}\p{N}+]+/gu,' ').replace(/\s+/g,' ').trim();
+  /* v505: developer-set maximum completion time for Gaming/DLC catalog
+     cards; non-developer completion time is capped at this value. */
+  const parseMaxCompletion=value=>{const text=String(value??'').replace(/^Completion\s*Time\s*[-:–]\s*/i,'').trim(),pattern=/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)/gi,matches=[...text.matchAll(pattern)];if(!matches.length||text.replace(pattern,'').replace(/[\s,·+.]/g,''))return null;let total=0;const seen=new Set();for(const match of matches){const unit=match[2].toLowerCase(),kind=/^(?:h|hr|hour)/.test(unit)?'h':/^(?:m|min|minute)/.test(unit)?'m':'s';if(seen.has(kind))return null;seen.add(kind);total+=Number(match[1])*(kind==='h'?3600:kind==='m'?60:1)}return Number.isFinite(total)&&total>0?total:null};
+  const canonicalMaxCompletion=value=>{const seconds=parseMaxCompletion(value);if(seconds===null)return'';const total=Math.round(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),sec=total%60;return[h?h+'H':'',m?m+'M':'',sec?sec+'S':''].filter(Boolean).join(' ')||'0M'};
   const getCollectionId=value=>{const normalized=String(value??'').trim().toLowerCase().replace(/\s+/g,' ');if(['games','game','gaming','gaming bookshelf'].includes(normalized))return'gaming';if(normalized.includes('dlc')||normalized.includes('expansion'))return'dlc';if(normalized==='anime'||normalized==='anime library'||normalized==='anime series')return'anime';if(normalized.includes('movie'))return'anime movies';return''};
   const labelFor=id=>collections.find(([key])=>key===id)?.[1]||id;
   const personalCollectionId=entry=>{const category=context.categories.find(item=>item.id===entry?.category);return getCollectionId(category?.type)||getCollectionId(category?.name)||getCollectionId(category?.id)||getCollectionId(entry?.category)};
@@ -47,7 +51,7 @@
     record.catalogId=String(row.id||data.catalogId||'');
     record.collectionId=getCollectionId(row.collection)||getCollectionId(data.collectionId)||'gaming';
     record.title=String(row.title||data.title||'');
-    record.franchise=catalogFranchiseName(data);delete record.franchiseName;
+    record.franchise=catalogFranchiseName(data);delete record.franchiseName;record.maxCompletionTime=canonicalMaxCompletion(data.maxCompletionTime);
     record.published=row.status!=='unpublished'&&data.published!==false;
     record.artwork={cover:null,homeFeature:null,...(data.artwork||{})};
     if(row.artwork_url)record.artwork.cover=row.artwork_url;
@@ -910,6 +914,7 @@
     if(rule==='totalEpisodes'||rule==='episodeLengthMinutes')
       return collectionId==='anime'||collectionId==='anime movies'&&['ova','tv series','series'].includes(mediaType);
     if(rule==='adaptationStatuses'||rule==='ongoingSeries')return collectionId==='anime';
+    if(rule==='maxCompletionTime')return collectionId==='gaming'||collectionId==='dlc';
     if(rule==='parentGame')return collectionId==='dlc';
     if(rule==='parentAnime')return collectionId==='anime movies';
     if(rule.startsWith('related-')){
@@ -977,6 +982,7 @@
     const mediaType=normalize(form?.elements.namedItem('mediaType')?.value||editorState.draft.mediaType);
     for(const node of dialog.querySelectorAll('[data-review-rule]'))node.hidden=!reviewRuleRelevant(node.dataset.reviewRule,collectionId,mediaType);
     ensureCatalogTotalEpisodesField(form).hidden=!reviewRuleRelevant('totalEpisodes',collectionId,mediaType);
+    ensureCatalogMaxCompletionField(form).hidden=!reviewRuleRelevant('maxCompletionTime',collectionId,mediaType);
     setCatalogParentGameOptions(form,collectionId);
     setCatalogParentAnimeOptions(form,collectionId);
     populateCatalogFranchiseOptions(form);const related=form.querySelector('#related-works-editor');
@@ -984,6 +990,7 @@
     renderCatalogRelations();if(related)related.hidden=true;
     renderCatalogParentWarning(form);
   }
+  function ensureCatalogMaxCompletionField(form){let label=form.querySelector('.master-catalog-max-completion-field');if(!label){label=document.createElement('label');label.className='master-catalog-max-completion-field';label.dataset.catalogGenerated='true';label.hidden=true;label.innerHTML='Maximum Completion Time<input name="catalogMaxCompletionTime" type="text" maxlength="40" placeholder="e.g. 25H or 25H 30M" autocomplete="off">';const anchor=form.querySelector('#game-youtube-field-slot');if(anchor)anchor.after(label);else form.append(label)}return label}
   function ensureCatalogTotalEpisodesField(form){let label=form.querySelector('.master-catalog-total-episodes-field');if(!label){label=document.createElement('label');label.className='master-catalog-total-episodes-field';label.dataset.catalogGenerated='true';label.hidden=true;label.innerHTML='Total Episodes<input name="catalogTotalEpisodes" type="number" min="1" max="100000" step="1" inputmode="numeric" autocomplete="off">';const anchor=form.querySelector('#anime-episode-media-fields');if(anchor)anchor.after(label);else{const media=form.querySelector('#media-type-field');if(media)media.before(label);else form.append(label)}}return label}function catalogCategoryValue(collectionId){const match=context.categories.find(item=>personalCollectionId({category:item.id})===collectionId);return String(match?.id||collectionId)}
   function setCatalogCategoryOptions(form){const select=form.elements.namedItem('category');if(select)select.replaceChildren(...collections.map(([id,label])=>{const option=new Option(label,catalogCategoryValue(id));option.dataset.catalogCollectionId=id;return option}))}function selectedCatalogCollectionId(form){const select=form?.elements.namedItem('category'),option=select?.selectedOptions?.[0];return getCollectionId(option?.dataset?.catalogCollectionId)||personalCollectionId({category:select?.value})||getCollectionId(select?.value)||getCollectionId(editorState?.draft.collectionId)}
   function generatedNode(tag,attributes={},text=''){const node=document.createElement(tag);for(const[key,value]of Object.entries(attributes)){if(key==='class')node.className=value;else if(key==='dataset')Object.assign(node.dataset,value);else node.setAttribute(key,value)}if(text)node.textContent=text;node.dataset.catalogGenerated='true';return node}
@@ -1039,6 +1046,7 @@
     form.elements.namedItem('releaseNote').value=String(d.releaseNote||'');form.elements.namedItem('mediaType').value=String(d.mediaType||'');form.elements.namedItem('notes').value=String(d.notes||'');
     const year=form.elements.namedItem('releaseYear');if(year)year.value=d.releaseYear??'';
     const total=ensureCatalogTotalEpisodesField(form).querySelector('[name="catalogTotalEpisodes"]');if(total)total.value=d.totalEpisodes??'';
+    const maxCompletion=ensureCatalogMaxCompletionField(form).querySelector('[name="catalogMaxCompletionTime"]');if(maxCompletion)maxCompletion.value=canonicalMaxCompletion(d.maxCompletionTime);
     const length=form.elements.namedItem('episodeLengthMinutes');if(length)length.value=d.episodeLengthMinutes??'';
     for(const input of form.querySelectorAll('[name="genres"]'))input.checked=collectionId==='gaming'&&(d.genres||[]).includes(input.value);for(const input of form.querySelectorAll('[name="animeGenres"]'))input.checked=collectionId==='anime'&&(d.genres||[]).includes(input.value);
     for(const input of form.querySelectorAll('[name="adaptationStatuses"]'))input.checked=collectionId==='anime'&&(d.adaptationStatuses||[]).includes(input.value);
@@ -1067,7 +1075,7 @@
     ensureDialog();
   }  function newDraft(){
     return{catalogId:'',title:'',collectionId:'gaming',releaseDate:'',releaseYear:'',releaseNote:'',mediaType:'',genres:[],
-      totalEpisodes:'',episodeLengthMinutes:'',adaptationStatuses:[],ongoingSeries:false,parentCatalogId:'',
+      totalEpisodes:'',episodeLengthMinutes:'',maxCompletionTime:'',adaptationStatuses:[],ongoingSeries:false,parentCatalogId:'',
       relatedWorks:{movies:[],ovas:[],specials:[],series:[]},franchise:'',notes:'',artwork:{cover:null,homeFeature:null}};
   }
   function getEntryTitleMap(){return new Map(catalog.map(item=>[item.catalogId,item]))}
@@ -1214,6 +1222,7 @@
     d.genres=Array.isArray(entry.genres)?entry.genres.filter(value=>typeof value==='string'):[];
     d.totalEpisodes=Number.isSafeInteger(Number(entry.totalEpisodes))&&Number(entry.totalEpisodes)>0?Number(entry.totalEpisodes):'';
     d.episodeLengthMinutes=Number.isSafeInteger(Number(entry.episodeLengthMinutes))&&Number(entry.episodeLengthMinutes)>0?Number(entry.episodeLengthMinutes):'';
+    d.maxCompletionTime=(collectionId==='gaming'||collectionId==='dlc')?canonicalMaxCompletion(entry.maxCompletionTime):'';
     d.adaptationStatuses=Array.isArray(entry.adaptationStatuses)?[...entry.adaptationStatuses]:[];
     d.ongoingSeries=Boolean(entry.ongoingSeries);
     d.franchise=franchiseNameForEntry(entry);
@@ -1273,6 +1282,7 @@
     if(reviewRuleRelevant('genres',d.collectionId,mediaType))d.genres=array(d.collectionId==='anime'?'animeGenres':'genres');
     if(reviewRuleRelevant('totalEpisodes',d.collectionId,mediaType))d.totalEpisodes=get('catalogTotalEpisodes')?Number(get('catalogTotalEpisodes')):null;
     if(reviewRuleRelevant('episodeLengthMinutes',d.collectionId,mediaType))d.episodeLengthMinutes=get('episodeLengthMinutes')?Number(get('episodeLengthMinutes')):null;
+    d.maxCompletionTime=reviewRuleRelevant('maxCompletionTime',d.collectionId,mediaType)?canonicalMaxCompletion(get('catalogMaxCompletionTime')):'';
     if(reviewRuleRelevant('adaptationStatuses',d.collectionId,mediaType)){
       d.adaptationStatuses=array('adaptationStatuses');
       d.ongoingSeries=values.has('ongoingSeries');
@@ -1355,6 +1365,7 @@
     appendCatalogInspectorField(fields,'Release date',record.releaseDate||record.releaseYear);
     appendCatalogInspectorField(fields,'Media type',record.mediaType);
     appendCatalogInspectorField(fields,'Franchise',catalogFranchiseName(record));
+    appendCatalogInspectorField(fields,'Maximum completion time',canonicalMaxCompletion(record.maxCompletionTime));
     appendCatalogInspectorField(fields,'Edition / version',record.editionVersion||record.edition||record.version);
     const parentRecord=record.parentCatalogId?catalog.find(item=>item.catalogId===record.parentCatalogId):null;
     appendCatalogInspectorField(fields,'Parent',parentRecord?.title||record.parentCatalogId);
@@ -1532,6 +1543,8 @@
     const form=event.target,status=form.querySelector('[data-editor-status]'),button=form.querySelector('[data-editor-submit]');
     const dateInput=form.elements.namedItem('releaseDate');if(dateInput)updateCatalogDate(dateInput);
     if(!form.reportValidity())return;
+    {const maxRaw=String(form.elements.namedItem('catalogMaxCompletionTime')?.value||'').trim(),maxCollection=selectedCatalogCollectionId(form);
+     if(maxRaw&&(maxCollection==='gaming'||maxCollection==='dlc')&&parseMaxCompletion(maxRaw)===null){if(status)status.textContent='Maximum Completion Time: Enter a time like 25H or 25H 30M.';form.elements.namedItem('catalogMaxCompletionTime')?.focus();return}}
     if(editorState.artworkLookupPending){if(status)status.textContent='Checking whether the existing image is already in the Artwork Library. Please wait before saving.';return}
     const draft=currentDraftFromForm(form),omittedPersonalArtwork=Boolean(editorState.artworkOmitted);
     if(button)button.disabled=false;
@@ -1664,7 +1677,7 @@
     const d=record?{...newDraft(),...structuredClone(record),catalogId:record.catalogId,genres:[...(record.genres||[])],
       relatedWorks:{movies:[],ovas:[],specials:[],series:[],...(record.relatedWorks||{})},
       artwork:{cover:record.artwork?.cover||null,homeFeature:record.artwork?.homeFeature||null},
-      totalEpisodes:record.totalEpisodes||'',episodeLengthMinutes:record.episodeLengthMinutes||''}:newDraft();
+      totalEpisodes:record.totalEpisodes||'',episodeLengthMinutes:record.episodeLengthMinutes||'',maxCompletionTime:canonicalMaxCompletion(record.maxCompletionTime)}:newDraft();
     const personalArtwork={cover:null,homeFeature:null},warnings=[];
     const source=personalArtworkMatch(record),artworkSource={
       cover:d.artwork.cover?'':String(source?.coverImage||''),
@@ -1784,6 +1797,7 @@
           genres:Array.isArray(entry.genres)?entry.genres.filter(value=>typeof value==='string'):[],
           totalEpisodes:Number.isSafeInteger(Number(entry.totalEpisodes))&&Number(entry.totalEpisodes)>0?Number(entry.totalEpisodes):'',
           episodeLengthMinutes:Number.isSafeInteger(Number(entry.episodeLengthMinutes))&&Number(entry.episodeLengthMinutes)>0?Number(entry.episodeLengthMinutes):'',
+          maxCompletionTime:(collectionId==='gaming'||collectionId==='dlc')?canonicalMaxCompletion(entry.maxCompletionTime):'',
           adaptationStatuses:Array.isArray(entry.adaptationStatuses)?[...entry.adaptationStatuses]:[],
           ongoingSeries:entry.ongoingSeries===true,
           franchise:franchiseNameForEntry(entry),

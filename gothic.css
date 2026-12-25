@@ -3396,3 +3396,27 @@ body.friends-page-active #view .friend-requests-v493 .friend-tabs-v494 button{ma
 /* v503: v495-v502 mobile friend full-profile rules removed -- that
    layout is native in friends-page.css now (friend-view-* classes).
    The v493/v494 list popup + requests rules above stay. */
+
+/* v505 gaming restrictions: non-developer Gaming/DLC edit shows only
+   status, completion time, YouTube details, edition, platform, history. */
+#entry-form.gaming-restricted>label:has(>input[name="title"]),
+#entry-form.gaming-restricted label:has(>#entry-category),
+#entry-form.gaming-restricted #release-date-field,
+#entry-form.gaming-restricted #franchise-field,
+#entry-form.gaming-restricted #gaming-genre-field,
+#entry-form.gaming-restricted #platinum-trophy-field,
+#entry-form.gaming-restricted #dlc-entry-fields,
+#entry-form.gaming-restricted .art-fields,
+#entry-form.gaming-restricted label:has(>textarea[name="notes"]),
+#entry-form.gaming-restricted #anime-genre-field,
+#entry-form.gaming-restricted #adaptation-status-field,
+#entry-form.gaming-restricted #media-type-field,
+#entry-form.gaming-restricted #watch-time-fields,
+#entry-form.gaming-restricted #anime-movies-media-release-fields,
+#entry-form.gaming-restricted #anime-movies-time-media-fields,
+#entry-form.gaming-restricted #anime-episode-media-fields,
+#entry-form.gaming-restricted #anime-rank-franchise-fields,
+#entry-form.gaming-restricted #anime-movie-entry-fields,
+#entry-form.gaming-restricted .personal-artwork-tracking-fields,
+#entry-form.gaming-restricted .master-catalog-total-episodes-field{display:none!important}
+#entry-form .max-completion-hint{display:block;margin-top:6px;font-size:12px;opacity:.75}
