@@ -3420,3 +3420,17 @@ body.friends-page-active #view .friend-requests-v493 .friend-tabs-v494 button{ma
 #entry-form.gaming-restricted .personal-artwork-tracking-fields,
 #entry-form.gaming-restricted .master-catalog-total-episodes-field{display:none!important}
 #entry-form .max-completion-hint{display:block;margin-top:6px;font-size:12px;opacity:.75}
+
+/* v510: mobile Master Catalog is name-only horizontal bars.
+   Tapping a bar opens details, which carries Add Entry. PC unchanged. */
+.master-catalog-bar-name{display:none}
+@media(max-width:650px){
+.master-catalog-grid{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+.master-catalog-grid .master-catalog-card{display:block!important;min-height:0!important;height:auto!important;padding:0!important;overflow:hidden}
+.master-catalog-card .master-catalog-art-button{display:flex!important;width:100%!important;min-height:52px!important;align-items:center!important;justify-content:flex-start!important;padding:13px 16px!important;border-radius:inherit;text-align:left;line-height:1.25!important;cursor:pointer}
+.master-catalog-card .master-catalog-artwork-wrap{display:none!important}
+.master-catalog-card .master-catalog-card-actions{display:none!important}
+.master-catalog-card .master-catalog-bar-name{display:block!important;flex:1 1 auto;min-width:0;color:#fff;font-size:17px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden}
+.master-catalog-card .master-catalog-bar-track{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.master-catalog-card .master-catalog-bar-name.is-scrolling .master-catalog-bar-track{display:inline-block;width:max-content;max-width:none;overflow:visible;text-overflow:clip;will-change:transform}
+}
