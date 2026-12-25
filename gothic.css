@@ -3392,3 +3392,36 @@ body.friends-page-active #view .friend-requests-v493>*{margin-top:0!important;ma
 body.friends-page-active #view .friend-requests-v493 .friend-tabs-v494{order:-1!important;display:flex!important;flex-wrap:wrap!important;gap:12px!important;margin:0!important}
 body.friends-page-active #view .friend-requests-v493 .friend-tabs-v494 button{margin:0!important;white-space:nowrap!important}
 }
+
+/* v495 mobile friend popup full: tapping a friend card opens the
+   whole View Profile right panel as a centred popup (avatar/name/
+   AGE/Online, Title panel, 6 stats, View Collection + Message);
+   View Collection swaps it for the left collection area full width
+   with a back-to-profile button. Panels tagged in app.js; PC
+   untouched (all layout inside max-width:650px, injected buttons
+   hidden by default). */
+.friend-full-close-v495{display:none}
+.friend-full-back-v495{display:none}
+@media(max-width:650px){
+body.friends-page-active.friend-full-v495:not(.friend-collection-open-v495) .friend-popup-backdrop-v493{display:block!important;position:fixed!important;inset:0!important;background:rgba(3,1,8,.8)!important;z-index:1001!important}
+body.friends-page-active.friend-full-v495 #view .friend-full-stack-v495{grid-template-columns:1fr!important;flex-wrap:wrap!important}
+body.friends-page-active.friend-full-v495:not(.friend-collection-open-v495) #view .friend-full-left-v495{display:none!important}
+body.friends-page-active.friend-full-v495:not(.friend-collection-open-v495)>.friend-full-right-v495{position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(94vw,430px)!important;max-width:94vw!important;max-height:90dvh!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important;z-index:1002!important;margin:0!important;box-sizing:border-box!important;background:linear-gradient(180deg,#211540,#150e2b)!important;border-radius:18px!important}
+body.friends-page-active.friend-full-v495 .friend-full-right-v495::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+body.friends-page-active.friend-full-v495 .friend-full-right-v495 *{min-width:0!important;word-break:normal!important;overflow-wrap:break-word!important}
+body.friends-page-active.friend-full-v495 .friend-full-right-v495 .friend-presence-v494{margin-right:44px!important}
+body.friends-page-active.friend-full-v495 .friend-full-close-v495{display:flex!important;align-items:center!important;justify-content:center!important;position:absolute!important;top:10px!important;right:10px!important;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;font-size:20px!important;line-height:1!important;z-index:3!important;cursor:pointer!important}
+body.friends-page-active.friend-full-v495 .friend-full-stats-v495{font-size:13px!important}
+body.friends-page-active.friend-full-v495 .friend-full-stats-grid-v495{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+body.friends-page-active.friend-full-v495 .friend-full-stats-grid-v495>*{padding:10px 4px!important;text-align:center!important;box-sizing:border-box!important}
+body.friends-page-active.friend-full-v495 .friend-full-actions-v495{display:flex!important;gap:12px!important}
+body.friends-page-active.friend-full-v495 .friend-full-actions-v495>*{flex:1 1 0!important;min-height:48px!important;white-space:nowrap!important}
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-right-v495{display:none!important}
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-left-v495{display:block!important;grid-column:1/-1!important;flex:1 1 100%!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;overflow-x:hidden!important}
+body.friends-page-active.friend-full-v495 #view .friend-full-left-v495 *{min-width:0!important}
+body.friends-page-active.friend-full-v495 #view .friend-full-left-v495 img{max-width:100%!important}
+body.friends-page-active.friend-full-v495 #view .friend-full-tabs-v495{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+body.friends-page-active.friend-full-v495 #view .friend-full-tabs-v495>*{width:100%!important;min-height:48px!important;margin:0!important;white-space:nowrap!important;box-sizing:border-box!important}
+body.friends-page-active.friend-full-v495 #view .friend-full-left-v495 input{width:100%!important;box-sizing:border-box!important}
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-back-v495{display:inline-flex!important;align-items:center!important;min-height:40px!important;margin:0 0 12px!important;padding:0 16px!important;border-radius:999px!important;cursor:pointer!important}
+}

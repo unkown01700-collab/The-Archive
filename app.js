@@ -805,7 +805,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    v453/v465) and all layout lives in gothic.css behind a max-width
    media query -- resizing to PC restores the exact PC layout. */
 (()=>{const mq=window.matchMedia('(max-width:650px)');
-let fixing=false,popupProfile=null,popupPlaceholder=null;
+let fixing=false,popupProfile=null,popupPlaceholder=null,fullRight=null,fullPlaceholder=null;
 const txt=el=>(el?.textContent||'').replace(/\s+/g,' ').trim();
 const hasBtn=(el,label)=>[...el.querySelectorAll('button,a')].some(b=>txt(b)===label);
 const closePopup=()=>{document.body.classList.remove('friend-popup-open-v493');
@@ -821,11 +821,102 @@ const openPopup=()=>{const profile=document.querySelector('#view .friend-profile
     z-index back on top. Placeholder marks its home for closePopup. */
  if(profile.parentElement!==document.body){popupPlaceholder=document.createComment('friend-profile-home');profile.replaceWith(popupPlaceholder);document.body.appendChild(profile);popupProfile=profile}
  document.body.classList.add('friend-popup-open-v493')};
+/* v495 mobile friend popup full: Klaus's idea -- tapping a friend
+   card opens the WHOLE View Profile right panel as the popup
+   (avatar/name/AGE/Online, Title panel, 6 stats, View Collection +
+   Message), and View Collection then shows the left collection area
+   as a full-width mobile page with a back-to-profile button.
+   Implementation without friends-page.js: after selection we click
+   the hidden panel's View Profile button for real (so friends-page
+   loads the true profile data), then tag the resulting page's left
+   (collection) and right (profile) panels by visible text and let
+   mobile CSS present the right panel as a centred popup over the
+   backdrop. PC untouched: every v495 rule is inside max-width:650px
+   and the auto-click only happens on mobile card taps. */
+const ensureBackdrop=()=>{if(document.querySelector('.friend-popup-backdrop-v493'))return;
+ const backdrop=document.createElement('div');
+ backdrop.className='friend-popup-backdrop-v493';
+ backdrop.setAttribute('aria-hidden','true');
+ backdrop.addEventListener('click',()=>{if(document.body.classList.contains('friend-full-v495')&&!document.body.classList.contains('friend-collection-open-v495'))goBackToFriends();else closePopup()});
+ document.body.appendChild(backdrop)};
+const restoreFullRight=()=>{if(!fullRight)return;
+ if(fullPlaceholder?.isConnected)fullPlaceholder.replaceWith(fullRight);else fullRight.remove();
+ fullRight=null;fullPlaceholder=null};
+const goBackToFriends=()=>{document.body.classList.remove('friend-collection-open-v495');restoreFullRight();
+ const back=[...document.querySelectorAll('#view button,#view a')].find(el=>/^\u2190\s*Friends$/.test(txt(el)));
+ if(back)back.click();else document.body.classList.remove('friend-full-v495')};
+const tagFullProfile=view=>{
+ let vc=[...view.querySelectorAll('button,a')].find(el=>txt(el)==='View Collection');
+ if(vc&&fullRight&&!fullRight.contains(vc))restoreFullRight(); /* re-rendered panel */
+ if(!vc&&fullRight)vc=[...fullRight.querySelectorAll('button,a')].find(el=>txt(el)==='View Collection');
+ if(!vc)return false;
+ const searchColl=[...view.querySelectorAll('input')].find(el=>/search collection/i.test(el.placeholder||''));
+ const hasTabs=el=>hasBtn(el,'Gaming')&&hasBtn(el,'Anime Movies');
+ /* Right panel: highest ancestor of View Collection that does not
+    also hold the collection search/tabs. */
+ let right=null,node=vc.parentElement;
+ if(fullRight&&fullRight.contains(vc))right=fullRight;
+ else while(node&&node!==view){if(searchColl&&node.contains(searchColl))break;if(hasTabs(node))break;right=node;node=node.parentElement}
+ if(!right||!hasBtn(right,'Message'))return false;
+ right.classList.add('friend-full-right-v495');
+ /* Left panel: highest ancestor of the collection search (or tabs)
+    that does not also hold View Collection. */
+ let left=null;
+ const leftSeed=searchColl||[...view.querySelectorAll('button,a')].find(el=>txt(el)==='Gaming');
+ if(leftSeed){node=leftSeed.parentElement;
+  while(node&&node!==view){if(node.contains(vc))break;left=node;node=node.parentElement}}
+ if(left)left.classList.add('friend-full-left-v495');
+ for(const panel of [left,right]){const parent=panel?.parentElement;if(parent&&parent!==view&&parent!==document.body)parent.classList.add('friend-full-stack-v495')}
+ /* Collection tab row (Gaming/Game DLCs/Anime/Anime Movies). */
+ if(left){const tabs=['Gaming','Game DLCs','Anime','Anime Movies'].map(label=>[...left.querySelectorAll('button,a')].find(el=>txt(el)===label)).filter(Boolean);
+  if(tabs.length>1&&tabs.every(t=>t.parentElement===tabs[0].parentElement))tabs[0].parentElement.classList.add('friend-full-tabs-v495')}
+ /* 6-stats block: smallest box in the right panel holding all six
+    labels; only force a 3-column grid when its direct children are
+    the six cells (not two pre-made rows). */
+ const labels=['Episodes Watched','Trophies','Games Completed','Anime Completed'];
+ const stats=[...right.querySelectorAll('div,section')].filter(el=>labels.every(l=>txt(el).includes(l))).sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
+ if(stats){stats.classList.add('friend-full-stats-v495');if(stats.children.length>=6)stats.classList.add('friend-full-stats-grid-v495')}
+ /* View Collection + Message action row. */
+ const msg=[...right.querySelectorAll('button,a')].find(el=>txt(el)==='Message');
+ if(msg&&msg.parentElement===vc.parentElement)vc.parentElement.classList.add('friend-full-actions-v495');
+ const pill=[...right.querySelectorAll('span,div')].filter(el=>/^(\u25cf\s*)?(Online|Offline)$/.test(txt(el))).sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
+ if(pill)pill.classList.add('friend-presence-v494');
+ ensureBackdrop();
+ if(!right.querySelector(':scope > .friend-full-close-v495')){
+  const close=document.createElement('button');
+  close.type='button';close.className='friend-full-close-v495';
+  close.textContent='\u00d7';close.setAttribute('aria-label','Close friend profile');
+  close.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();goBackToFriends()});
+  right.appendChild(close);
+ }
+ if(left&&!left.querySelector(':scope > .friend-full-back-v495')){
+  const back=document.createElement('button');
+  back.type='button';back.className='friend-full-back-v495';
+  back.textContent='\u2190 Profile';back.setAttribute('aria-label','Back to friend profile');
+  back.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();
+   document.body.classList.remove('friend-collection-open-v495');window.scrollTo(0,0);setTimeout(fix,30)});
+  left.insertBefore(back,left.firstChild);
+ }
+ document.body.classList.add('friend-full-v495');
+ /* v494 stacking lesson: a fixed panel inside #view can paint UNDER
+    the body backdrop (dark popup). While the popup is open on mobile
+    the right panel lives on <body>; collection view / PC restores it
+    to its placeholder. */
+ if(mq.matches&&!document.body.classList.contains('friend-collection-open-v495')){
+  if(right.parentElement!==document.body){fullPlaceholder=document.createComment('friend-full-right-home');right.replaceWith(fullPlaceholder);document.body.appendChild(right);fullRight=right}
+ }else if(fullRight===right)restoreFullRight();
+ return true;
+};
 const fix=()=>{if(fixing)return;fixing=true;
  try{
-  if(typeof page!=='undefined'&&page!=='friends'){closePopup();return}
-  if(!document.body?.classList.contains('friends-page-active')){closePopup();return}
+  if(typeof page!=='undefined'&&page!=='friends'){closePopup();restoreFullRight();document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
+  if(!document.body?.classList.contains('friends-page-active')){closePopup();restoreFullRight();document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
   const view=document.getElementById('view');if(!view)return;
+  /* v495: full View Profile page (right panel popup on mobile,
+     left collection area behind View Collection). */
+  if(tagFullProfile(view))return;
+  restoreFullRight();
+  document.body.classList.remove('friend-full-v495','friend-collection-open-v495');
   /* Friend Profile panel: first ancestor of its heading that also
      holds the View Profile + Message buttons. */
   const heading=[...view.querySelectorAll('h1,h2,h3,h4,div,span,p')].filter(el=>txt(el)==='Friend Profile').sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
@@ -873,15 +964,7 @@ const fix=()=>{if(fixing)return;fixing=true;
      column (grid or flex) without touching PC. */
   for(const panel of [list,profile,requests]){const parent=panel?.parentElement;if(parent&&parent!==view&&parent!==document.body)parent.classList.add('friends-stack-v493')}
   /* Popup backdrop + close button (CSS shows them on mobile only). */
-  if(!document.querySelector('.friend-popup-backdrop-v493')){
-   const backdrop=document.createElement('div');
-   backdrop.className='friend-popup-backdrop-v493';
-   backdrop.setAttribute('aria-hidden','true');
-   backdrop.addEventListener('click',closePopup);
-   /* v494: on <body>, same stacking root as the moved profile;
-      backdrop z-index sits below the profile's. */
-   document.body.appendChild(backdrop);
-  }
+  ensureBackdrop(); /* v494: on <body>, same stacking root as the moved profile */
   if(!profile.querySelector(':scope > .friend-popup-close-v493')){
    const close=document.createElement('button');
    close.type='button';close.className='friend-popup-close-v493';
@@ -895,11 +978,25 @@ document.addEventListener('click',event=>{
  if(!mq.matches||typeof page==='undefined'||page!=='friends')return;
  const view=document.getElementById('view');if(!view)return;
  const profile=document.querySelector('.friend-profile-v493');
- /* View Profile / Message leave the popup: close it so whatever they
-    open is not hidden behind the backdrop. */
+ const clickedBtn=event.target.closest?.('button,a');
+ /* v495 full profile popup: View Collection swaps the popup for the
+    full-width mobile collection area (original handler still runs);
+    Message is left to friends-page.js. */
+ if(document.body.classList.contains('friend-full-v495')&&clickedBtn){
+  if(txt(clickedBtn)==='View Collection'){setTimeout(()=>{document.body.classList.add('friend-collection-open-v495');fix();window.scrollTo(0,0)},60);return}
+  if(txt(clickedBtn)==='Message'){setTimeout(fix,120);return}
+  if(/^\u2190\s*Friends$/.test(txt(clickedBtn))){document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
+ }
+ /* Any other View Profile (requests/find-users rows): start at the
+    profile popup, not a leftover collection view. */
+ if(clickedBtn&&txt(clickedBtn)==='View Profile'&&!(profile&&profile.contains(event.target))){
+  document.body.classList.remove('friend-collection-open-v495');setTimeout(fix,80);return;
+ }
+ /* View Profile / Message leave the small popup: close it so whatever
+    they open is not hidden behind the backdrop. */
  if(profile&&profile.contains(event.target)){
-  const btn=event.target.closest('button,a');
-  if(btn&&['View Profile','Message'].includes(txt(btn)))setTimeout(closePopup,60);
+  const btn=clickedBtn;
+  if(btn&&['View Profile','Message'].includes(txt(btn))){document.body.classList.remove('friend-collection-open-v495');setTimeout(()=>{closePopup();fix()},60)}
   return;
  }
  /* Tap on a friend card in the list: let friends-page.js select the
@@ -915,9 +1012,26 @@ document.addEventListener('click',event=>{
   if(node.querySelector?.('img')&&/@\w/.test(t)&&/AGE\s*\d/.test(t)&&!node.querySelector('input')){card=node;break}
   node=node.parentElement;
  }
- if(card)setTimeout(()=>{fix();openPopup()},60);
+ if(card)setTimeout(()=>{fix();
+  /* v495: open the whole View Profile (title + 6 stats + View
+     Collection + Message) as the popup by clicking the selected
+     friend's View Profile button; fall back to the small v493
+     popup only if the full page never appears. */
+  document.body.classList.remove('friend-collection-open-v495');
+  const panel=document.querySelector('#view .friend-profile-v493');
+  const viewBtn=panel?[...panel.querySelectorAll('button,a')].find(el=>txt(el)==='View Profile'):null;
+  if(viewBtn){viewBtn.click();
+   let tries=0;const check=()=>{fix();
+    if(document.body.classList.contains('friend-full-v495'))return;
+    if(++tries<6)setTimeout(check,120);else openPopup()};
+   setTimeout(check,80);
+  }else openPopup();
+ },60);
 },true);
-document.addEventListener('keydown',event=>{if(event.key==='Escape')closePopup()});
+document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;
+ if(mq.matches&&document.body.classList.contains('friend-collection-open-v495')){document.body.classList.remove('friend-collection-open-v495');window.scrollTo(0,0);setTimeout(fix,30)}
+ else if(mq.matches&&document.body.classList.contains('friend-full-v495'))goBackToFriends();
+ else closePopup()});
 const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});
- window.addEventListener('resize',()=>{if(!mq.matches)closePopup();fix()},{passive:true})};
+ window.addEventListener('resize',()=>{if(!mq.matches){closePopup();restoreFullRight();document.body.classList.remove('friend-collection-open-v495')}fix()},{passive:true})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
