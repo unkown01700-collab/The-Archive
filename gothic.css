@@ -3950,3 +3950,11 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .movie-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:6;align-self:end;margin:0}
 .movie-entry-details .game-detail-heading-actions{grid-column:2;grid-row:3/7;align-self:end;justify-self:end;margin:0}
 }
+
+/* v559: Anime Movies personal details (Klaus) -- the edition label
+   (v558) never showed: it carries .game-detail-history-label, which
+   v534 hides globally and only Gaming/DLC re-enable. Movie details
+   were never re-enabled, so the edition (and Up Next/Planned) labels
+   stayed display:none while the type line had already dropped the
+   edition text. Show them beside the status, PC and mobile. */
+.movie-entry-details .game-detail-history-label{display:inline-flex}
