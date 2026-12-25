@@ -3867,3 +3867,20 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .anime-entry-details .game-detail-heading-actions .primary{flex:0 0 auto;white-space:nowrap}
 .anime-entry-details .game-detail-divider{margin:16px 0}
 }
+
+/* v555: PC personal Gaming details (Klaus) -- the release line and the
+   labels still sat too far above the divider: stacked above the
+   Back/Edit row, their bottom could never match the buttons' gap to
+   the line. The heading is now a two-column grid: title across the
+   top (2nd-line room kept), release line + labels bottom-left, and
+   Back + Edit Entry bottom-right on the SAME bottom line, so the
+   labels and the buttons both sit the same 16px above the divider.
+   Long titles / wrapping labels grow the heading naturally. PC only;
+   mobile, DLC and Anime details unchanged. */
+@media(min-width:651px){
+.gaming-entry-details .game-detail-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:24px}
+.gaming-entry-details .game-detail-heading>h1{grid-column:1/-1;grid-row:1}
+.gaming-entry-details .game-detail-heading>.game-detail-meta-line{grid-column:1;grid-row:3;align-self:end;margin:0 0 9px}
+.gaming-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:4;align-self:end;margin:0}
+.gaming-entry-details .game-detail-heading-actions{grid-column:2;grid-row:3/5;align-self:end;justify-self:end;margin:0}
+}
