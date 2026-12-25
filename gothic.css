@@ -3777,3 +3777,44 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 @media(min-width:651px){
 .gaming-entry-details .game-detail-heading>h1{min-height:2.3em}
 }
+
+/* v551: personal Game DLC details (Klaus) -- same redesign as Gaming:
+   the random year under the title is gone, 1st line after the title is
+   the release, 2nd line is the video count and its date, then the
+   status label with Recorded to YouTube / Previously played labels
+   beside it. Bottom Your Journey section and bottom actions removed
+   (already shown above); Back (shortened) + Edit Entry move into the
+   heading -- above the title on mobile, right-hand row pinned to the
+   heading bottom on PC, matching Gaming. The duplicated recorded
+   line under the stat panels is gone from the markup too. */
+.dlc-entry-details .game-detail-heading{display:flex;flex-direction:column}
+.dlc-entry-details .game-detail-history-label{display:inline-flex}
+@media(max-width:650px){
+.dlc-entry-details .game-detail-heading-actions{order:0;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 13px}
+.dlc-entry-details .game-detail-heading-actions .game-back-link{flex:0 0 auto;white-space:nowrap;font-size:13px}
+.dlc-entry-details .game-detail-heading-actions .primary{flex:0 0 auto;white-space:nowrap;padding:8px 15px}
+.dlc-entry-details .game-detail-heading>h1{order:1}
+.dlc-entry-details .dlc-detail-release-line{order:2;margin:0 0 6px}
+.dlc-entry-details .dlc-detail-video-line{order:3;margin:0 0 9px}
+.dlc-entry-details .game-detail-heading>.game-detail-badges{order:4}
+}
+@media(min-width:651px){
+.dlc-entry-details .game-detail-hero{align-items:stretch}
+.dlc-entry-details .game-detail-heading>h1{order:1}
+.dlc-entry-details .dlc-detail-release-line{order:2;margin:0 0 6px}
+.dlc-entry-details .dlc-detail-video-line{order:3;margin:0 0 9px}
+.dlc-entry-details .game-detail-heading>.game-detail-badges{order:4;margin-bottom:14px}
+.dlc-entry-details .game-detail-heading-actions{order:5;display:flex;justify-content:flex-end;align-items:center;gap:24px;margin-top:auto}
+.dlc-entry-details .game-detail-heading-actions .game-back-link{flex:0 0 auto;white-space:nowrap}
+.dlc-entry-details .game-detail-heading-actions .primary{flex:0 0 auto;white-space:nowrap}
+.dlc-entry-details .game-detail-divider{margin:16px 0}
+}
+
+/* v552: PC personal Gaming details (Klaus) -- the divider line between
+   the heading (cover / title / labels / Back+Edit) and the stat panels
+   went missing on PC. Restore it explicitly: full-width 1px violet line
+   with the same 16px gaps above and below (v546), forced visible so no
+   earlier rule can collapse or hide it. PC only; mobile unchanged. */
+@media(min-width:651px){
+.gaming-entry-details>.game-detail-divider{display:block!important;height:1px!important;min-height:1px;opacity:1!important;visibility:visible!important;background:linear-gradient(90deg,#6b1ba7,#8f34c9 50%,#6b1ba7)!important;box-shadow:0 0 8px #842bb455;margin:16px 0!important}
+}
