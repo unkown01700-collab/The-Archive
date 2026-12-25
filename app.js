@@ -1004,48 +1004,30 @@ const tagFullProfile=view=>{
  if(backdropEl&&right.parentElement===document.body&&backdropEl.parentElement===document.body&&
     (right.compareDocumentPosition(backdropEl)&Node.DOCUMENT_POSITION_FOLLOWING))
   document.body.insertBefore(backdropEl,right);
- /* v501 gap + cross: Klaus -- button no longer drops, but a big
-    black empty space sits below it before the collection panel,
-    and after tapping a collection tab once, the cross in the
-    profile popup stops working. Causes a tab re-render can leave
-    behind: (a) the page container the button was pinned out of
-    still reserves its header/padding height above the panel, and
-    sibling wrappers (header row, stale panels) take flow height;
-    (b) duplicate/stale panels, backdrops or close buttons from
-    the re-render overlay the real cross. Fix both generically:
-    tag every ancestor between the collection panel and #view as
-    a collapsed chain (CSS zeroes its top/bottom space in
-    collection view), tag every sibling that does not hold the
-    collection panel as hidden in collection view, drop duplicate
-    panels/backdrops/close buttons, and keep the real cross as
-    the last child of the right panel so nothing paints over it.
-    Equal gap: back button margin-bottom is 12px, same as the
-    space above it. PC untouched: CSS is max-width:650px and
-    collection-scoped; tagging alone changes nothing on PC. */
- for(const el of document.querySelectorAll('.friend-full-right-v495'))
-  if(el!==right){if(fullRight===el){fullRight=null;fullPlaceholder=null}el.remove()}
- if(left)for(const el of document.querySelectorAll('.friend-full-left-v495'))
-  if(el!==left)el.remove();
+ /* v502 blank-fix: v501's gap hiding is REVERTED. Klaus's
+    screenshot: Friends page went completely blank below Add entry.
+    v501 tagged every sibling that did not hold the collection
+    panel as hidden and removed 'duplicate' left/right panels; on a
+    tab re-render the panel detection can shift, so the real page
+    container got hidden or the real panel removed. Never hide or
+    remove page containers by elimination again. The black gap
+    below the upper Profile button returns (v500 behaviour) until
+    it can be fixed by collapsing only the known header row.
+    Kept from v501: cross pointerdown tap, goBack guard/fallback,
+    12px margin under the button, backdrop/cross dedupe below --
+    none of those hide or remove page content. */
  for(const el of [...document.querySelectorAll('.friend-popup-backdrop-v493')].slice(1))el.remove();
- for(const el of document.querySelectorAll('body > .friend-profile-v493'))el.remove();
  const crosses=right.querySelectorAll(':scope > .friend-full-close-v495');
  crosses.forEach((el,i)=>{if(i>0)el.remove()});
  if(crosses[0]&&right.lastElementChild!==crosses[0])right.appendChild(crosses[0]);
- if(left){left.classList.remove('friend-collection-hide-v501');let node=left.parentElement;
-  while(node&&node!==view){
-   node.classList.add('friend-collection-chain-v501');
-   node.classList.remove('friend-collection-hide-v501');
-   for(const child of node.children){
-    if(child!==back&&!child.contains(left))child.classList.add('friend-collection-hide-v501');
-    else child.classList.remove('friend-collection-hide-v501')}
-   node=node.parentElement}
-  for(const child of view.children){
-   if(child!==back&&!child.contains(left))child.classList.add('friend-collection-hide-v501');
-   else child.classList.remove('friend-collection-hide-v501')}}
  return true;
 };
 const fix=()=>{if(fixing)return;fixing=true;
  try{
+  /* v502: strip any v501 gap-hiding tags still on the DOM so a
+     page hidden by v501 comes back without a reload. */
+  for(const el of document.querySelectorAll('.friend-collection-hide-v501,.friend-collection-chain-v501'))
+   el.classList.remove('friend-collection-hide-v501','friend-collection-chain-v501');
   if(typeof page!=='undefined'&&page!=='friends'){closePopup();restoreFullRight();document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
   if(!document.body?.classList.contains('friends-page-active')){closePopup();restoreFullRight();document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
   const view=document.getElementById('view');if(!view)return;
