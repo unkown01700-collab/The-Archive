@@ -3348,3 +3348,25 @@ html body #catalog-management .franchise-filter>.franchise-missed-toggle.is-acti
 html body #catalog-management .franchise-heading-row{flex-wrap:wrap!important}
 html body #catalog-management .franchise-filter>.franchise-missed-toggle{width:auto!important;height:30px!important;min-height:30px!important;max-height:30px!important;padding:0 9px!important;font-size:11.5px!important}
 }
+
+/* v493 mobile Friends popup: PC layout untouched (every rule is
+   inside max-width:650px, plus the backdrop/close button which only
+   exist for the popup). Mobile: friends list full width, Friend
+   Requests full width below it, Friend Profile hidden until a friend
+   card is tapped, then a centred popup over a dark backdrop.
+   Panels are tagged in app.js; !important + body scope because
+   friends-page.css loads after gothic.css. */
+.friend-popup-backdrop-v493{display:none}
+.friend-popup-close-v493{display:none}
+@media(max-width:650px){
+body.friends-page-active #view .friends-stack-v493{grid-template-columns:1fr!important;flex-wrap:wrap!important}
+body.friends-page-active #view .friend-list-v493{grid-column:1/-1!important;flex:1 1 100%!important;width:100%!important;max-width:100%!important;order:1!important;box-sizing:border-box!important}
+body.friends-page-active #view .friend-requests-v493{grid-column:1/-1!important;flex:1 1 100%!important;width:100%!important;max-width:100%!important;order:2!important;box-sizing:border-box!important}
+body.friends-page-active #view .friend-requests-v493 button{white-space:nowrap!important}
+body.friends-page-active #view .friend-profile-v493{position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(92vw,430px)!important;max-width:92vw!important;max-height:88dvh!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:none!important;z-index:1002!important;margin:0!important;box-sizing:border-box!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;transition:opacity .18s ease!important}
+body.friends-page-active.friend-popup-open-v493 #view .friend-profile-v493{visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+body.friends-page-active.friend-popup-open-v493 #view .friend-profile-v493::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+body.friends-page-active #view .friend-profile-v493 *{min-width:0!important;word-break:normal!important;overflow-wrap:break-word!important}
+body.friends-page-active.friend-popup-open-v493 .friend-popup-backdrop-v493{display:block!important;position:fixed!important;inset:0!important;background:rgba(3,1,8,.8)!important;z-index:1001!important}
+body.friends-page-active.friend-popup-open-v493 #view .friend-popup-close-v493{display:flex!important;align-items:center!important;justify-content:center!important;position:absolute!important;top:10px!important;right:10px!important;width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;font-size:20px!important;line-height:1!important;z-index:3!important;cursor:pointer!important}
+}

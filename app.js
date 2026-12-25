@@ -793,3 +793,97 @@ document.addEventListener('click',event=>{
 const start=()=>{schedule();new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true});
  window.addEventListener('resize',schedule,{passive:true});setInterval(fix,700)};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
+
+
+/* v493 mobile Friends popup: PC Friends layout is perfect and stays
+   untouched. On mobile (<=650px) GPT's layout squeezed Friend Profile
+   and Friend Requests side by side (name rendered vertically). Now the
+   Friend Profile panel is hidden on mobile and opens as a centred
+   popup when a friend card is tapped; requests go full width below
+   the friends list. friends-page.js markup is not in this bundle, so
+   panels are found by their visible text (same tagging pattern as
+   v453/v465) and all layout lives in gothic.css behind a max-width
+   media query -- resizing to PC restores the exact PC layout. */
+(()=>{const mq=window.matchMedia('(max-width:650px)');
+let fixing=false;
+const txt=el=>(el?.textContent||'').replace(/\s+/g,' ').trim();
+const hasBtn=(el,label)=>[...el.querySelectorAll('button,a')].some(b=>txt(b)===label);
+const closePopup=()=>document.body.classList.remove('friend-popup-open-v493');
+const fix=()=>{if(fixing)return;fixing=true;
+ try{
+  if(typeof page!=='undefined'&&page!=='friends'){closePopup();return}
+  if(!document.body?.classList.contains('friends-page-active')){closePopup();return}
+  const view=document.getElementById('view');if(!view)return;
+  /* Friend Profile panel: first ancestor of its heading that also
+     holds the View Profile + Message buttons. */
+  const heading=[...view.querySelectorAll('h1,h2,h3,h4,div,span,p')].filter(el=>txt(el)==='Friend Profile').sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
+  let profile=null;
+  if(heading){let node=heading.parentElement;while(node&&node!==view){if(hasBtn(node,'View Profile')&&hasBtn(node,'Message')){profile=node;break}node=node.parentElement}}
+  if(!profile){closePopup();return}
+  profile.classList.add('friend-profile-v493');
+  /* Requests panel: first ancestor of the Friend Requests tab that
+     also holds Find Users, stopping before anything that also holds
+     the profile panel or the friends search. */
+  const reqTab=[...view.querySelectorAll('button,a')].find(el=>txt(el)==='Friend Requests');
+  let requests=null;
+  if(reqTab){let node=reqTab.parentElement;while(node&&node!==view){if(node.contains(profile))break;if(hasBtn(node,'Find Users')&&!/Search friends/.test(node.innerHTML||'')){requests=node;break}node=node.parentElement}}
+  if(requests)requests.classList.add('friend-requests-v493');
+  /* Friends list panel: highest ancestor of the search box that does
+     not also contain the profile/requests panels. */
+  const search=[...view.querySelectorAll('input')].find(el=>/search friends/i.test(el.placeholder||''));
+  let list=null;
+  if(search){let node=search.parentElement;while(node&&node!==view&&!node.contains(profile)&&!(requests&&node.contains(requests))){list=node;node=node.parentElement}}
+  if(list)list.classList.add('friend-list-v493');
+  /* Tag the panels' parents so mobile CSS can stack them in one
+     column (grid or flex) without touching PC. */
+  for(const panel of [list,profile,requests]){const parent=panel?.parentElement;if(parent&&parent!==view)parent.classList.add('friends-stack-v493')}
+  /* Popup backdrop + close button (CSS shows them on mobile only). */
+  if(!document.querySelector('.friend-popup-backdrop-v493')){
+   const backdrop=document.createElement('div');
+   backdrop.className='friend-popup-backdrop-v493';
+   backdrop.setAttribute('aria-hidden','true');
+   backdrop.addEventListener('click',closePopup);
+   /* Inside #view, same stacking context as the panel, so the
+      backdrop can never paint over the popup itself. A re-render
+      wipes it and this observer re-adds it. */
+   view.appendChild(backdrop);
+  }
+  if(!profile.querySelector(':scope > .friend-popup-close-v493')){
+   const close=document.createElement('button');
+   close.type='button';close.className='friend-popup-close-v493';
+   close.textContent='×';close.setAttribute('aria-label','Close friend profile');
+   close.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();closePopup()});
+   profile.appendChild(close);
+  }
+ }finally{fixing=false}
+};
+document.addEventListener('click',event=>{
+ if(!mq.matches||typeof page==='undefined'||page!=='friends')return;
+ const view=document.getElementById('view');if(!view)return;
+ const profile=view.querySelector('.friend-profile-v493');
+ /* View Profile / Message leave the popup: close it so whatever they
+    open is not hidden behind the backdrop. */
+ if(profile&&profile.contains(event.target)){
+  const btn=event.target.closest('button,a');
+  if(btn&&['View Profile','Message'].includes(txt(btn)))setTimeout(closePopup,60);
+  return;
+ }
+ /* Tap on a friend card in the list: let friends-page.js select the
+    friend as usual, then open the profile as a popup. A card is the
+    smallest ancestor inside the list holding an avatar, @username
+    and AGE, without the search box. */
+ const list=view.querySelector('.friend-list-v493');
+ if(!list||!list.contains(event.target))return;
+ if(event.target.closest('input,select,textarea'))return;
+ let node=event.target,card=null;
+ while(node&&node!==list){
+  const t=txt(node);
+  if(node.querySelector?.('img')&&/@\w/.test(t)&&/AGE\s*\d/.test(t)&&!node.querySelector('input')){card=node;break}
+  node=node.parentElement;
+ }
+ if(card)setTimeout(()=>{fix();document.body.classList.add('friend-popup-open-v493')},60);
+},true);
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closePopup()});
+const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});
+ window.addEventListener('resize',()=>{if(!mq.matches)closePopup();fix()},{passive:true})};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
