@@ -3616,3 +3616,8 @@ body.progression-page-active .progression-detail-art img{background:transparent!
    its own catalog max field beside Completion Time. */
 #entry-form>#franchise-field:not([hidden]){display:block;width:100%}
 #entry-form.catalog-shared-mode #max-completion-field{display:none!important}
+
+/* v532: lining numbers everywhere, like PC. Cormorant Garamond defaults to
+   old-style figures (1 looks like I, 0 like a small o) which showed on the
+   mobile home stat tiles; PC concept tiles already set lining-nums. */
+body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!important;font-feature-settings:"lnum" 1,"tnum" 1}
