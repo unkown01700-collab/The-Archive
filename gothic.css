@@ -3668,3 +3668,32 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .master-catalog-detail .master-catalog-meta-line{margin:0 0 4px}
 .master-catalog-detail .master-catalog-detail-heading-actions{margin-top:10px}
 .master-catalog-detail .master-catalog-detail-heading-actions .master-catalog-add{min-width:110px;padding:9px 16px;border-radius:8px}
+
+/* v540: Master Catalog details cross (Klaus) -- the close button sits
+   absolute at the dialog's top-right and long titles (DLC names) ran
+   under it. Reserve its space on the title so text wraps clear of it. */
+.master-catalog-detail .game-detail-heading h1{padding-right:52px}
+
+/* v541: Master Catalog details cross (Klaus) -- no highlight box around
+   the close button. It is the dialog's first focusable element, so
+   showModal auto-focus drew the focus outline, on top of the generic
+   button border/background. Plain cross only, in every state; size,
+   position and tap area unchanged. */
+#action-dialog.master-catalog-detail-dialog #action-content>.close,
+#action-dialog.master-catalog-detail-dialog #action-content>.close:hover,
+#action-dialog.master-catalog-detail-dialog #action-content>.close:focus,
+#action-dialog.master-catalog-detail-dialog #action-content>.close:focus-visible,
+#action-dialog.master-catalog-detail-dialog #action-content>.close:active{border:0!important;background:transparent!important;outline:none!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+
+/* v542: PC personal Edit entry (Klaus) -- slim Save + Delete move to the
+   top, below the cross in the empty heading area (the grey-bar space in
+   his screenshot), instead of the bottom of the long form. PC only;
+   mobile keeps the bottom buttons, and the catalog editor (which reuses
+   this form with Cancel/Publish) is excluded. Add-an-entry is unchanged:
+   the rule keys off Delete being visible, which only happens when
+   editing an existing personal entry. */
+@media(min-width:651px){
+#editor:not(.catalog-shared-mode) #entry-form{position:relative}
+#editor:not(.catalog-shared-mode) #entry-form:has(>.dialog-actions>#delete-entry:not([hidden]))>.dialog-actions{position:absolute;top:36px;right:0;z-index:3;display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0}
+#editor:not(.catalog-shared-mode) #entry-form:has(>.dialog-actions>#delete-entry:not([hidden]))>.dialog-actions>button{box-sizing:border-box;height:30px!important;min-height:30px!important;max-height:30px!important;margin:0!important;padding:0 13px!important;border-radius:7px;font-size:12px!important;line-height:1!important;white-space:nowrap}
+}
