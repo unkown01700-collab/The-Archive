@@ -694,7 +694,7 @@ const fix=()=>{if(fixing)return;fixing=true;
  }
  }finally{fixing=false}
 };
-const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});window.addEventListener('resize',()=>{document.querySelectorAll('img.profile-emblem-v453').forEach(el=>delete el.dataset.emblemSizedV456);fix()})};
+const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});setInterval(fix,700); /* v496: re-add upper Profile if a re-render wipes it */window.addEventListener('resize',()=>{document.querySelectorAll('img.profile-emblem-v453').forEach(el=>delete el.dataset.emblemSizedV456);fix()})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
 
 
@@ -889,14 +889,37 @@ const tagFullProfile=view=>{
   close.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();goBackToFriends()});
   right.appendChild(close);
  }
- if(left&&!left.querySelector(':scope > .friend-full-back-v495')){
-  const back=document.createElement('button');
-  back.type='button';back.className='friend-full-back-v495';
+ /* v496: ONE upper Profile button only (Klaus). Collection view
+    showed three stacked rows: an upper Profile (which vanished
+    after tapping elsewhere), the <- Friends / Friend Profile row,
+    and our injected Profile inside the collection panel. Now our
+    single back button sits upper, before that header row; mobile
+    CSS hides the header row and any other <- Profile buttons in
+    collection view, and the old inner button is removed. The
+    <- Friends button stays in the DOM (hidden) so goBackToFriends
+    can still click it. Observer + interval re-insert the upper
+    button if a re-render wipes it. */
+ const friendsBtn=[...view.querySelectorAll('button,a')].find(el=>/^\u2190\s*Friends$/.test(txt(el)));
+ let header=null;
+ if(friendsBtn){let node=friendsBtn.parentElement;
+  while(node&&node!==view){if(node.contains(vc)||(searchColl&&node.contains(searchColl)))break;
+   header=node;if(txt(node).includes('Friend Profile'))break;node=node.parentElement}}
+ if(header)header.classList.add('friend-full-header-v496');
+ for(const b of view.querySelectorAll('button,a'))
+  if(/^\u2190\s*Profile$/.test(txt(b))&&!b.classList.contains('friend-full-back-v496'))
+   b.classList.add('friend-profile-dup-v496');
+ if(left)left.querySelectorAll(':scope > .friend-full-back-v495').forEach(b=>b.remove());
+ let back=view.querySelector('.friend-full-back-v496');
+ if(!back){
+  back=document.createElement('button');
+  back.type='button';back.className='friend-full-back-v496';
   back.textContent='\u2190 Profile';back.setAttribute('aria-label','Back to friend profile');
   back.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();
    document.body.classList.remove('friend-collection-open-v495');window.scrollTo(0,0);setTimeout(fix,30)});
-  left.insertBefore(back,left.firstChild);
  }
+ const anchor=header||left;
+ if(anchor&&anchor.parentElement&&(back.parentElement!==anchor.parentElement||back.nextElementSibling!==anchor))
+  anchor.parentElement.insertBefore(back,anchor);
  document.body.classList.add('friend-full-v495');
  /* v494 stacking lesson: a fixed panel inside #view can paint UNDER
     the body backdrop (dark popup). While the popup is open on mobile
@@ -915,6 +938,14 @@ const fix=()=>{if(fixing)return;fixing=true;
   /* v495: full View Profile page (right panel popup on mobile,
      left collection area behind View Collection). */
   if(tagFullProfile(view))return;
+  /* v496 vanish guard: tapping a collection tab can re-render the
+     page with View Collection momentarily missing; stripping the
+     collection classes then made the upper Profile vanish. While
+     the collection area is still on screen, keep the state and
+     retry instead. */
+  if(document.body.classList.contains('friend-collection-open-v495')&&
+     ([...view.querySelectorAll('input')].some(el=>/search collection/i.test(el.placeholder||''))||hasBtn(view,'Gaming'))){
+   setTimeout(fix,500);return}
   restoreFullRight();
   document.body.classList.remove('friend-full-v495','friend-collection-open-v495');
   /* Friend Profile panel: first ancestor of its heading that also
@@ -1032,6 +1063,6 @@ document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;
  if(mq.matches&&document.body.classList.contains('friend-collection-open-v495')){document.body.classList.remove('friend-collection-open-v495');window.scrollTo(0,0);setTimeout(fix,30)}
  else if(mq.matches&&document.body.classList.contains('friend-full-v495'))goBackToFriends();
  else closePopup()});
-const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});
+const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});setInterval(fix,700); /* v496: re-add upper Profile if a re-render wipes it */
  window.addEventListener('resize',()=>{if(!mq.matches){closePopup();restoreFullRight();document.body.classList.remove('friend-collection-open-v495')}fix()},{passive:true})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();

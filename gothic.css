@@ -3425,3 +3425,15 @@ body.friends-page-active.friend-full-v495 #view .friend-full-tabs-v495>*{width:1
 body.friends-page-active.friend-full-v495 #view .friend-full-left-v495 input{width:100%!important;box-sizing:border-box!important}
 body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-back-v495{display:inline-flex!important;align-items:center!important;min-height:40px!important;margin:0 0 12px!important;padding:0 16px!important;border-radius:999px!important;cursor:pointer!important}
 }
+
+/* v496 one upper Profile: collection view keeps a single upper
+   <- Profile button; the <- Friends / Friend Profile header row,
+   duplicate <- Profile buttons and the old inner-panel button are
+   hidden on mobile. PC untouched. */
+.friend-full-back-v496{display:none}
+@media(max-width:650px){
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-back-v496{display:inline-flex!important;align-items:center!important;min-height:40px!important;margin:0 0 12px!important;padding:0 16px!important;border-radius:999px!important;cursor:pointer!important}
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-header-v496{display:none!important}
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-profile-dup-v496{display:none!important}
+body.friends-page-active.friend-full-v495 #view .friend-full-back-v495{display:none!important}
+}
