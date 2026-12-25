@@ -3997,3 +3997,7 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .anime-progress-caption[hidden]{display:none!important}
 #entry-form:not(.anime-restricted) .anime-progress-slider{display:none!important}
 html body dialog#editor form#entry-form input.anime-progress-current{font-size:16px!important;padding:0!important;margin:0!important;box-shadow:none!important}
+
+/* v563: details Episodes Watched tab uses same bar as Edit entry progress */
+.episode-picker-bar-row{margin-top:2px}
+#action-dialog.episode-picker-dialog input#episode-picker-input{font-size:16px!important}
