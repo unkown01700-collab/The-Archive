@@ -1,4 +1,13 @@
 'use strict';
+/* v537 auto-caps time units: typing 1h / 30m / 24s in any time field
+   (Completion Time, Maximum Completion Time, Watch Time, catalog max)
+   turns the unit uppercase live — 1H 30M — on PC and mobile, no manual
+   caps needed. Only a unit letter right after a number is touched, so
+   words in the Progress field (episode, chapter) are left alone. */
+(()=>{const TIME_FIELDS=new Set(['completionTime','progress','maxCompletionTime','catalogMaxCompletionTime','animeWatchTime','animeMoviesWatchTime']);
+const caps=el=>{if(!el||!TIME_FIELDS.has(el.name)||typeof el.value!=='string')return;const next=el.value.replace(/(\d(?:\.\d+)?\s*)([hms])(?![a-z])/gi,(match,num,unit)=>num+unit.toUpperCase());if(next===el.value)return;const start=el.selectionStart,end=el.selectionEnd;el.value=next;try{el.setSelectionRange(start,end)}catch{}};
+document.addEventListener('input',event=>caps(event.target),true);
+document.addEventListener('focusin',event=>caps(event.target),true)})();
 /* No iOS focus-zoom (v446): Safari zooms the page when a focused field's
    font-size is under 16px. The v413 CSS rule covers most fields, but
    stylesheets loaded after gothic.css (friends-page.css,
