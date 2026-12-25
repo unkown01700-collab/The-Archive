@@ -3697,3 +3697,24 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 #editor:not(.catalog-shared-mode) #entry-form:has(>.dialog-actions>#delete-entry:not([hidden]))>.dialog-actions{position:absolute;top:36px;right:0;z-index:3;display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0}
 #editor:not(.catalog-shared-mode) #entry-form:has(>.dialog-actions>#delete-entry:not([hidden]))>.dialog-actions>button{box-sizing:border-box;height:30px!important;min-height:30px!important;max-height:30px!important;margin:0!important;padding:0 13px!important;border-radius:7px;font-size:12px!important;line-height:1!important;white-space:nowrap}
 }
+
+/* v543: PC personal Gaming details (Klaus) -- same redesign as mobile:
+   title, then release (1st line), edition · platform (2nd line), then
+   status + Previously played / Recorded to YouTube labels (3rd line).
+   Back (renamed, blue mark) + Edit Entry (red mark) sit in a row under
+   the labels in the heading column. Bottom Your Gaming History section
+   and bottom actions removed -- already shown above. */
+@media(min-width:651px){
+.gaming-entry-details .game-detail-heading{display:flex;flex-direction:column}
+.gaming-entry-details .game-detail-heading>h1{order:1}
+.gaming-entry-details .game-detail-heading>.game-detail-release{order:2;margin:0 0 6px}
+.gaming-entry-details .game-detail-heading>.game-detail-edition{order:3;margin:0 0 9px}
+.gaming-entry-details .game-detail-heading>.game-detail-badges{order:4}
+.gaming-entry-details .game-detail-history-label{display:inline-flex}
+.gaming-entry-details .game-detail-heading-actions{order:5;display:flex;justify-content:flex-start;align-items:center;gap:24px;margin-top:14px}
+.gaming-entry-details .game-detail-heading-actions .game-back-link{flex:0 0 auto;white-space:nowrap}
+.gaming-entry-details .game-detail-heading-actions .primary{flex:0 0 auto;white-space:nowrap}
+.gaming-entry-details .game-history-divider,
+.gaming-entry-details .game-history,
+.gaming-entry-details .game-detail-bottom-actions{display:none!important}
+}
