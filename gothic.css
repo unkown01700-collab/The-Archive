@@ -3403,6 +3403,8 @@ body.friends-page-active #view .friend-requests-v493 .friend-tabs-v494 button{ma
 #entry-form.gaming-restricted label:has(>#entry-category),
 #entry-form.gaming-restricted #release-date-field,
 #entry-form.gaming-restricted #franchise-field,
+#entry-form.gaming-restricted #max-completion-field,
+#entry-form.gaming-restricted #dlc-parent-field,
 #entry-form.gaming-restricted #gaming-genre-field,
 #entry-form.gaming-restricted #platinum-trophy-field,
 #entry-form.gaming-restricted #dlc-entry-fields,
@@ -3608,3 +3610,9 @@ body.progression-page-active .progression-detail-art img{background:transparent!
 .reward-popup-xp-badge{width:46px;height:46px;font-size:16px}
 .reward-popup-copy strong{font-size:18px}
 }
+
+/* v528: Edit entry rearrange — Franchise single full-width row (Gaming/DLC);
+   personal Maximum Completion Time hidden in the catalog editor, which has
+   its own catalog max field beside Completion Time. */
+#entry-form>#franchise-field:not([hidden]){display:block;width:100%}
+#entry-form.catalog-shared-mode #max-completion-field{display:none!important}

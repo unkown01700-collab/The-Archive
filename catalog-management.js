@@ -1034,7 +1034,7 @@
     renderCatalogRelations();if(related)related.hidden=true;
     renderCatalogParentWarning(form);
   }
-  function ensureCatalogMaxCompletionField(form){let label=form.querySelector('.master-catalog-max-completion-field');if(!label){label=document.createElement('label');label.className='master-catalog-max-completion-field';label.dataset.catalogGenerated='true';label.hidden=true;label.innerHTML='Maximum Completion Time<input name="catalogMaxCompletionTime" type="text" maxlength="40" placeholder="e.g. 25H or 25H 30M" autocomplete="off">';const anchor=form.querySelector('#game-youtube-field-slot');if(anchor)anchor.after(label);else form.append(label)}return label}
+  function ensureCatalogMaxCompletionField(form){let label=form.querySelector('.master-catalog-max-completion-field');if(!label){label=document.createElement('label');label.className='master-catalog-max-completion-field';label.dataset.catalogGenerated='true';label.hidden=true;label.innerHTML='Maximum Completion Time<input name="catalogMaxCompletionTime" type="text" maxlength="40" placeholder="e.g. 25H or 25H 30M" autocomplete="off">';const anchor=form.querySelector('#release-progress-fields');if(anchor)anchor.append(label);else form.append(label)}return label}
   function ensureCatalogTotalEpisodesField(form){let label=form.querySelector('.master-catalog-total-episodes-field');if(!label){label=document.createElement('label');label.className='master-catalog-total-episodes-field';label.dataset.catalogGenerated='true';label.hidden=true;label.innerHTML='Total Episodes<input name="catalogTotalEpisodes" type="number" min="1" max="100000" step="1" inputmode="numeric" autocomplete="off">';const anchor=form.querySelector('#anime-episode-media-fields');if(anchor)anchor.after(label);else{const media=form.querySelector('#media-type-field');if(media)media.before(label);else form.append(label)}}return label}function catalogCategoryValue(collectionId){const match=context.categories.find(item=>personalCollectionId({category:item.id})===collectionId);return String(match?.id||collectionId)}
   function setCatalogCategoryOptions(form){const select=form.elements.namedItem('category');if(select)select.replaceChildren(...collections.map(([id,label])=>{const option=new Option(label,catalogCategoryValue(id));option.dataset.catalogCollectionId=id;return option}))}function selectedCatalogCollectionId(form){const select=form?.elements.namedItem('category'),option=select?.selectedOptions?.[0];return getCollectionId(option?.dataset?.catalogCollectionId)||personalCollectionId({category:select?.value})||getCollectionId(select?.value)||getCollectionId(editorState?.draft.collectionId)}
   function generatedNode(tag,attributes={},text=''){const node=document.createElement(tag);for(const[key,value]of Object.entries(attributes)){if(key==='class')node.className=value;else if(key==='dataset')Object.assign(node.dataset,value);else node.setAttribute(key,value)}if(text)node.textContent=text;node.dataset.catalogGenerated='true';return node}
@@ -1800,7 +1800,7 @@
       await loadCatalog();
       const existingKeys=new Set(catalog.map(item=>getCollectionId(item.collectionId)+'|'+normalize(item.title)));
       const existingByKey=new Map();for(const item of catalog){const itemKey=getCollectionId(item.collectionId)+'|'+normalize(item.title);if(!existingByKey.has(itemKey))existingByKey.set(itemKey,item)}
-      const freshByKey=new Map(),franchiseSync=new Map();
+      const freshByKey=new Map(),franchiseSync=new Map(),maxSync=new Map();
       const existingById=new Map(catalog.map(item=>[String(item.catalogId),item]));
       const entries=Array.isArray(context.entries)?context.entries:[];
       const fresh=[];let skipped=0;const seenPersonalKeys=new Set(),duplicateSkipped=new Map();
@@ -1816,13 +1816,18 @@
           skipped++;
           const desiredFranchise=franchiseNameForEntry(entry),freshMatch=freshByKey.get(key);
           const franchiseUnknown=Boolean(entry.franchiseId)&&!desiredFranchise;
-          if(freshMatch){if(!freshMatch.franchise&&desiredFranchise)freshMatch.franchise=desiredFranchise}
+          /* v528: a Maximum Completion Time set in Edit entry syncs onto
+             the existing catalog card on Bulk add (non-empty only, so
+             untouched entries never clear a catalog max). */
+          const desiredMax=(collectionId==='gaming'||collectionId==='dlc')?canonicalMaxCompletion(entry.maxCompletionTime):'';
+          if(freshMatch){if(!freshMatch.franchise&&desiredFranchise)freshMatch.franchise=desiredFranchise;if(desiredMax&&!freshMatch.maxCompletionTime)freshMatch.maxCompletionTime=desiredMax}
           else{
             const existingRecord=linkedExact?linkedRecord:existingByKey.get(key);
             if(existingRecord&&!franchiseUnknown){
               const known=franchiseSync.get(existingRecord.catalogId);
               if(!known||(!known.franchise&&desiredFranchise))franchiseSync.set(existingRecord.catalogId,{record:existingRecord,franchise:desiredFranchise});
             }
+            if(existingRecord&&desiredMax&&!maxSync.has(existingRecord.catalogId))maxSync.set(existingRecord.catalogId,{record:existingRecord,maxCompletionTime:desiredMax});
           }
           if(personalDuplicate){
             const known=duplicateSkipped.get(key);
@@ -1914,32 +1919,31 @@
       // Sync franchise assignments onto existing catalog entries too:
       // the personal collection is the source of truth (assign, change,
       // or clear), so re-running bulk after tagging updates the catalog.
-      let franchiseUpdated=0,franchiseFailed=0;
-      const franchiseChanges=[...franchiseSync.values()]
-        .filter(({record,franchise})=>catalogFranchiseName(record)!==franchise)
-        .map(({record,franchise})=>({...structuredClone(record),franchise}));
+      let franchiseUpdated=0,franchiseFailed=0,maxUpdated=0;
+      const syncById=new Map();
+      for(const {record,franchise} of franchiseSync.values())if(catalogFranchiseName(record)!==franchise)syncById.set(record.catalogId,{record,franchise});
+      for(const {record,maxCompletionTime} of maxSync.values())if(canonicalMaxCompletion(record.maxCompletionTime)!==maxCompletionTime){const slot=syncById.get(record.catalogId)||{record};slot.maxCompletionTime=maxCompletionTime;syncById.set(record.catalogId,slot)}
+      const franchiseChanges=[...syncById.values()].map(({record,franchise,maxCompletionTime})=>{const next={...structuredClone(record)};if(franchise!==undefined){next.franchise=franchise;franchiseUpdated++}if(maxCompletionTime!==undefined){next.maxCompletionTime=maxCompletionTime;maxUpdated++}return next});
       for(let i=0;i<franchiseChanges.length;i+=100){
         const chunk=franchiseChanges.slice(i,i+100);
         try{
           await window.archiveOnline.restRequest('catalog_entries?on_conflict=id',{
             method:'POST',body:chunk.map(record=>recordToRow(record)),
             headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
-          franchiseUpdated+=chunk.length;
         }catch(failure){
           for(const record of chunk){
             try{
               await window.archiveOnline.restRequest('catalog_entries?on_conflict=id',{
                 method:'POST',body:[recordToRow(record)],
                 headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
-              franchiseUpdated++;
-            }catch(single){franchiseFailed++;console.warn('Bulk franchise sync failed:',record.title,single.message)}
+            }catch(single){franchiseFailed++;const slot=syncById.get(record.catalogId);if(slot?.franchise!==undefined)franchiseUpdated--;if(slot?.maxCompletionTime!==undefined)maxUpdated--;console.warn('Bulk franchise/max sync failed:',record.title,single.message)}
           }
         }
-        bulkMessage=`Bulk add: syncing franchise assignments ${franchiseUpdated+franchiseFailed} / ${franchiseChanges.length}…`;renderStatus();
+        bulkMessage=`Bulk add: syncing franchise/max assignments…`;renderStatus();
       }
       await loadCatalog();
       const duplicateNote=duplicateSkipped.size?` In-collection duplicate${duplicateSkipped.size===1?'':'s'} skipped: ${[...duplicateSkipped.values()].map(item=>`\u201c${item.title}\u201d (${labelFor(item.collectionId)}${item.extraCopies>1?`, ${item.extraCopies} extra copies`:''})`).join('; ')}.`:'';
-      bulkMessage=`Bulk add complete: ${added} added, ${skipped} skipped (already in catalog)${failed?`, ${failed} failed`:''}${artworkReused?`, ${artworkReused} covers reused identical existing artwork`:''}${artworkFailed?`, ${artworkFailed} artwork uploads failed (entries added without that art)`:''}${franchiseUpdated?`, ${franchiseUpdated} franchise assignment${franchiseUpdated===1?'':'s'} synced`:''}${franchiseFailed?`, ${franchiseFailed} franchise syncs failed`:''}.${duplicateNote}`;
+      bulkMessage=`Bulk add complete: ${added} added, ${skipped} skipped (already in catalog)${failed?`, ${failed} failed`:''}${artworkReused?`, ${artworkReused} covers reused identical existing artwork`:''}${artworkFailed?`, ${artworkFailed} artwork uploads failed (entries added without that art)`:''}${franchiseUpdated?`, ${franchiseUpdated} franchise assignment${franchiseUpdated===1?'':'s'} synced`:''}${maxUpdated?`, ${maxUpdated} maximum completion time${maxUpdated===1?'':'s'} synced`:''}${franchiseFailed?`, ${franchiseFailed} franchise/max syncs failed`:''}.${duplicateNote}`;
       error='';renderStatus();
       window.dispatchEvent(new CustomEvent('archive:master-catalog-updated'));
       if(typeof toast==='function')toast(bulkMessage);
