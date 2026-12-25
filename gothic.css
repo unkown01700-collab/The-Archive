@@ -3917,3 +3917,36 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .movie-entry-details .game-detail-heading-actions .primary{flex:0 0 auto;white-space:nowrap}
 .movie-entry-details .game-detail-divider{margin:16px 0}
 }
+
+/* v557: PC personal DLC / Anime / Anime Movies details (Klaus) --
+   same as Gaming v555: the stat lines and labels shift down near
+   the divider line, close to it like the buttons, with the same
+   gap. Each heading is now a two-column grid: title across the
+   top, stat lines + labels bottom-left, and Back + Edit Entry
+   bottom-right on the SAME bottom line, so the labels (and the
+   Anime progress bar, when present) and the buttons both sit the
+   same 16px above the divider, level with the cover bottom.
+   Missing lines collapse their row; long titles / wrapping labels
+   grow the heading naturally. PC only; mobile unchanged. */
+@media(min-width:651px){
+.dlc-entry-details .game-detail-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto auto auto;column-gap:24px}
+.dlc-entry-details .game-detail-heading>h1{grid-column:1/-1;grid-row:1}
+.dlc-entry-details .dlc-detail-release-line{grid-column:1;grid-row:3;align-self:end;margin:0 0 6px}
+.dlc-entry-details .dlc-detail-video-line{grid-column:1;grid-row:4;align-self:end;margin:0 0 9px}
+.dlc-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:5;align-self:end;margin:0}
+.dlc-entry-details .game-detail-heading-actions{grid-column:2;grid-row:3/6;align-self:end;justify-self:end;margin:0}
+.anime-entry-details .game-detail-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;column-gap:24px}
+.anime-entry-details .game-detail-heading>h1{grid-column:1/-1;grid-row:1}
+.anime-entry-details .anime-detail-airing{grid-column:1;grid-row:3;align-self:end;margin:0 0 6px}
+.anime-entry-details .anime-detail-watch-line{grid-column:1;grid-row:4;align-self:end;margin:0 0 9px}
+.anime-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:5;align-self:end;margin:0}
+.anime-entry-details .game-detail-heading>.game-detail-progress{grid-column:1;grid-row:6;align-self:end;margin:7px 0 0}
+.anime-entry-details .game-detail-heading-actions{grid-column:2;grid-row:3/7;align-self:end;justify-self:end;margin:0}
+.movie-entry-details .game-detail-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;column-gap:24px}
+.movie-entry-details .game-detail-heading>h1{grid-column:1/-1;grid-row:1}
+.movie-entry-details .movie-detail-release-line{grid-column:1;grid-row:3;align-self:end;margin:0 0 6px}
+.movie-entry-details .movie-detail-type-line{grid-column:1;grid-row:4;align-self:end;margin:0 0 6px}
+.movie-entry-details .movie-detail-watch-line{grid-column:1;grid-row:5;align-self:end;margin:0 0 9px}
+.movie-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:6;align-self:end;margin:0}
+.movie-entry-details .game-detail-heading-actions{grid-column:2;grid-row:3/7;align-self:end;justify-self:end;margin:0}
+}
