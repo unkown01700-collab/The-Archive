@@ -3718,3 +3718,11 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .gaming-entry-details .game-history,
 .gaming-entry-details .game-detail-bottom-actions{display:none!important}
 }
+
+/* v544: PC personal Gaming details (Klaus) -- Back + Edit Entry looked
+   weird sitting left under the labels; shift the row to the right, into
+   the empty white-box area at the heading's right edge. Same row, same
+   sizes/order (Back then Edit), PC only; mobile unchanged. */
+@media(min-width:651px){
+.gaming-entry-details .game-detail-heading-actions{justify-content:flex-end}
+}
