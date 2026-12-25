@@ -3753,3 +3753,27 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 .master-catalog-detail-heading h2{font-size:calc(14.96px * var(--archive-ui-scale,1))!important}
 .friend-archive-detail .game-detail-heading h1{font-size:19.04px!important}
 }
+
+/* v549: PC personal Gaming details (Klaus) -- edition and platform move
+   up into one line with the release: "Released 23 Oct 2007 · PC Port ·
+   PC", then the status/history labels under it. The combined line is
+   PC-only; mobile keeps release, then edition · platform, as two lines
+   (v534/v535). Parts that are missing simply drop out of the line. */
+.game-detail-meta-line{display:none}
+@media(min-width:651px){
+.gaming-entry-details .game-detail-heading>.game-detail-release,
+.gaming-entry-details .game-detail-heading>.game-detail-edition{display:none}
+.gaming-entry-details .game-detail-heading>.game-detail-meta-line{order:2;display:block;margin:0 0 9px;font-size:calc((12px) * var(--archive-ui-scale,1));color:#bca6cf}
+}
+
+/* v550: PC personal Gaming details (Klaus) -- leave room for a 2nd
+   title line. One-line titles (e.g. Ratchet & Clank Future: Tools of
+   Destruction) now reserve the same heading height as two-line ones,
+   so the release/edition/platform line, labels and Back/Edit row sit
+   in the same place for every game. min-height is in em, so it tracks
+   the title size (26px, 23.4px large desktop, UI scale) exactly:
+   2 lines x 1.15 line-height. Titles longer than two lines still grow
+   naturally. PC only; mobile unchanged. */
+@media(min-width:651px){
+.gaming-entry-details .game-detail-heading>h1{min-height:2.3em}
+}
