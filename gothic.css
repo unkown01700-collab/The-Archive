@@ -3548,3 +3548,17 @@ body.settings-page.data-page .settings-content>.data-card:last-child>p{flex:0 0 
 body.settings-page.data-page #backups{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
 body.settings-page.data-page #backups::-webkit-scrollbar{display:none!important}
 }
+
+/* v524: What's New removed (Klaus) -- About extends into its place.
+   PC: the copy column stretches with the art panel and the About
+   panel flexes to fill it, ending where What's New ended.
+   Mobile: About min-height = old About (279px) + gap (10px) +
+   What's New (~213px), so its bottom lands where What's New's did,
+   with the art panel below as before. */
+.settings-about-grid{align-items:stretch}
+.settings-about-copy{min-height:100%}
+.settings-about-info-panel{flex:1 1 auto}
+@media(max-width:650px){
+.settings-about-copy{min-height:0}
+.settings-about-info-panel{min-height:502px}
+}
