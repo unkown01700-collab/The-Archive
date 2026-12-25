@@ -3958,3 +3958,53 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
    stayed display:none while the type line had already dropped the
    edition text. Show them beside the status, PC and mobile. */
 .movie-entry-details .game-detail-history-label{display:inline-flex}
+
+/* v561: anime restrictions -- non-developer Anime edit shows only
+   Status, Edition, Progress (smooth wheel slider), and Ranking.
+   Title/collection, release date, watch time, episode length, media
+   type, genres, adaptation, franchise, artwork, and Info are fixed
+   from the Master Catalog card / existing entry (enforced on save
+   in app.js), so they are hidden here. */
+#entry-form.anime-restricted>label:has(>input[name="title"]),
+#entry-form.anime-restricted label:has(>#entry-category),
+#entry-form.anime-restricted #release-note-field,
+#entry-form.anime-restricted #release-date-field,
+#entry-form.anime-restricted #franchise-field,
+#entry-form.anime-restricted #anime-watch-time-label,
+#entry-form.anime-restricted #anime-episode-media-fields,
+#entry-form.anime-restricted #media-type-field,
+#entry-form.anime-restricted #anime-genre-field,
+#entry-form.anime-restricted #adaptation-status-field,
+#entry-form.anime-restricted .art-fields,
+#entry-form.anime-restricted label:has(>textarea[name="notes"]),
+#entry-form.anime-restricted .personal-artwork-tracking-fields,
+#entry-form.anime-restricted .master-catalog-total-episodes-field,
+#entry-form.anime-restricted #progress-field>input[name="progress"]{display:none!important}
+#entry-form.anime-restricted .form-grid:has(#entry-category),
+#entry-form.anime-restricted #edition-release-fields,
+#entry-form.anime-restricted #release-progress-fields,
+#entry-form.anime-restricted #anime-rank-franchise-fields{grid-template-columns:minmax(0,1fr)}
+.anime-progress-slider{display:grid;gap:10px;margin-top:6px}
+.anime-progress-wheel-row{display:grid;grid-template-columns:58px minmax(104px,140px) 58px;justify-content:center;align-items:center;gap:10px}
+.anime-progress-step{min-height:40px;border:1px solid #70418c;border-radius:8px;background:#1d1129;color:#ead9f6;font:600 14px "Segoe UI",Arial,sans-serif;cursor:pointer}
+.anime-progress-step:disabled{opacity:.4;cursor:default}
+.anime-progress-wheel{display:grid;grid-template-rows:28px 52px 28px;justify-items:center;align-items:center;border:1px solid #603779;border-radius:12px;background:linear-gradient(180deg,#0d0912,#1a0f28 50%,#0d0912);touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;outline:none;overflow:hidden}
+.anime-progress-wheel:focus-visible{box-shadow:0 0 0 2px #d88aff}
+.anime-progress-neighbor{color:#9b7aa9;font:14px/1 "Segoe UI",Arial,sans-serif;font-variant-numeric:lining-nums tabular-nums}
+.anime-progress-current{box-sizing:border-box;width:100%;height:52px;border:0!important;background:transparent!important;color:#e3b4ff;text-align:center;font:600 30px/1 "Segoe UI",Arial,sans-serif;font-variant-numeric:lining-nums tabular-nums;outline:none;-moz-appearance:textfield;appearance:textfield}
+.anime-progress-current::-webkit-outer-spin-button,.anime-progress-current::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+@keyframes anime-progress-tick-up{from{transform:translateY(8px);opacity:.55}to{transform:translateY(0);opacity:1}}
+@keyframes anime-progress-tick-down{from{transform:translateY(-8px);opacity:.55}to{transform:translateY(0);opacity:1}}
+.anime-progress-wheel.tick-up .anime-progress-current,.anime-progress-wheel.tick-up .anime-progress-neighbor{animation:anime-progress-tick-up .16s ease-out}
+.anime-progress-wheel.tick-down .anime-progress-current,.anime-progress-wheel.tick-down .anime-progress-neighbor{animation:anime-progress-tick-down .16s ease-out}
+.anime-progress-range{box-sizing:border-box;width:100%;height:28px;margin:0;background:transparent;cursor:pointer;-webkit-appearance:none;appearance:none}
+.anime-progress-range::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#a855f7 var(--anime-progress-fill,0%),#3b2452 var(--anime-progress-fill,0%))}
+.anime-progress-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-8px;border:2px solid #e3b4ff;border-radius:50%;background:#7c3aed;box-shadow:0 0 10px rgba(168,85,247,.65)}
+.anime-progress-range::-moz-range-track{height:6px;border-radius:3px;background:#3b2452}
+.anime-progress-range::-moz-range-progress{height:6px;border-radius:3px;background:#a855f7}
+.anime-progress-range::-moz-range-thumb{width:18px;height:18px;border:2px solid #e3b4ff;border-radius:50%;background:#7c3aed;box-shadow:0 0 10px rgba(168,85,247,.65)}
+.anime-progress-caption{display:block;text-align:center;font-size:12px;opacity:.8;font-variant-numeric:lining-nums tabular-nums}
+#entry-form:not(.anime-restricted) .anime-progress-slider{display:none!important}
+.anime-progress-range[hidden]{display:none!important}
+html body dialog#editor form#entry-form input.anime-progress-current{font-size:30px!important;padding:0!important;margin:0!important;box-shadow:none!important}
+html body dialog#editor form#entry-form input.anime-progress-range{padding:0!important;margin:0!important;box-shadow:none!important}
