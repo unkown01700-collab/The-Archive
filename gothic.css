@@ -3434,3 +3434,19 @@ body.friends-page-active #view .friend-requests-v493 .friend-tabs-v494 button{ma
 .master-catalog-card .master-catalog-bar-track{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .master-catalog-card .master-catalog-bar-name.is-scrolling .master-catalog-bar-track{display:inline-block;width:max-content;max-width:none;overflow:visible;text-overflow:clip;will-change:transform}
 }
+
+/* v512: catalog details dialog sat under the Dynamic Island on mobile
+   (native dialog is in the top layer, so body safe-area padding never
+   applied; max-height 100dvh-20 centred it ~10px from the screen top,
+   title/close blurred behind the island). Push it below the safe area. */
+@media(max-width:650px){
+#action-dialog.master-catalog-detail-dialog{margin-top:calc(env(safe-area-inset-top,0px) + 10px)!important;margin-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 20px)!important;padding-top:14px!important}
+}
+
+/* v513: details scroll lock -- scrolling inside catalog details must
+   never move the page behind it. Body is pinned by app.js while the
+   dialog is open; the dialog itself contains its overscroll. */
+html.catalog-detail-open-v513,body.catalog-detail-open-v513{overflow:hidden!important;overscroll-behavior:none!important}
+body.catalog-detail-open-v513{position:fixed!important;left:0!important;right:0!important;width:100%!important}
+#action-dialog.master-catalog-detail-dialog{overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#action-dialog.master-catalog-detail-dialog::backdrop{overscroll-behavior:none;touch-action:none}
