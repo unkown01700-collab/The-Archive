@@ -3726,3 +3726,17 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 @media(min-width:651px){
 .gaming-entry-details .game-detail-heading-actions{justify-content:flex-end}
 }
+
+/* v546: PC personal Gaming details (Klaus) -- Back + Edit Entry sat too
+   far above the divider line. Pin the row to the bottom of the heading
+   column (level with the cover bottom) and even the divider margins to
+   16px both sides, so the gap between the buttons and the line matches
+   the gap between the line and the stat panels (Recording year) below
+   it. Badges keep a 14px minimum gap above the buttons when a long
+   title makes the heading taller than the cover. PC only. */
+@media(min-width:651px){
+.gaming-entry-details .game-detail-hero{align-items:stretch}
+.gaming-entry-details .game-detail-heading>.game-detail-badges{margin-bottom:14px}
+.gaming-entry-details .game-detail-heading-actions{margin-top:auto}
+.gaming-entry-details .game-detail-divider{margin:16px 0}
+}
