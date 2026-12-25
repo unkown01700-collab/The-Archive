@@ -694,7 +694,7 @@ const fix=()=>{if(fixing)return;fixing=true;
  }
  }finally{fixing=false}
 };
-const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});setInterval(fix,700); /* v496: re-add upper Profile if a re-render wipes it */window.addEventListener('resize',()=>{document.querySelectorAll('img.profile-emblem-v453').forEach(el=>delete el.dataset.emblemSizedV456);fix()})};
+const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});setInterval(fix,700);window.addEventListener('resize',()=>{document.querySelectorAll('img.profile-emblem-v453').forEach(el=>delete el.dataset.emblemSizedV456);fix()})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();
 
 
@@ -805,7 +805,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    v453/v465) and all layout lives in gothic.css behind a max-width
    media query -- resizing to PC restores the exact PC layout. */
 (()=>{const mq=window.matchMedia('(max-width:650px)');
-let fixing=false,popupProfile=null,popupPlaceholder=null,fullRight=null,fullPlaceholder=null;
+let fixing=false,popupProfile=null,popupPlaceholder=null;
 const txt=el=>(el?.textContent||'').replace(/\s+/g,' ').trim();
 const hasBtn=(el,label)=>[...el.querySelectorAll('button,a')].some(b=>txt(b)===label);
 const closePopup=()=>{document.body.classList.remove('friend-popup-open-v493');
@@ -821,229 +821,31 @@ const openPopup=()=>{const profile=document.querySelector('#view .friend-profile
     z-index back on top. Placeholder marks its home for closePopup. */
  if(profile.parentElement!==document.body){popupPlaceholder=document.createComment('friend-profile-home');profile.replaceWith(popupPlaceholder);document.body.appendChild(profile);popupProfile=profile}
  document.body.classList.add('friend-popup-open-v493')};
-/* v495 mobile friend popup full: Klaus's idea -- tapping a friend
-   card opens the WHOLE View Profile right panel as the popup
-   (avatar/name/AGE/Online, Title panel, 6 stats, View Collection +
-   Message), and View Collection then shows the left collection area
-   as a full-width mobile page with a back-to-profile button.
-   Implementation without friends-page.js: after selection we click
-   the hidden panel's View Profile button for real (so friends-page
-   loads the true profile data), then tag the resulting page's left
-   (collection) and right (profile) panels by visible text and let
-   mobile CSS present the right panel as a centred popup over the
-   backdrop. PC untouched: every v495 rule is inside max-width:650px
-   and the auto-click only happens on mobile card taps. */
+/* v503: the full friend profile popup/collection is now native in
+   friends-page.js/css (view-kind classes + delegated root handlers),
+   after Klaus sent the real files. The v495-v502 tagging/moving hack
+   here is removed: it re-inserted an injected Profile button into
+   #view on every fix() pass, but renderFriendPage() wipes #view on
+   every tab tap, so the button/panel dropped and the cross lost its
+   tap. Only the v493 list popup + requests layout remain here. */
 const ensureBackdrop=()=>{if(document.querySelector('.friend-popup-backdrop-v493'))return;
  const backdrop=document.createElement('div');
  backdrop.className='friend-popup-backdrop-v493';
  backdrop.setAttribute('aria-hidden','true');
- backdrop.addEventListener('click',()=>{if(document.body.classList.contains('friend-full-v495')&&!document.body.classList.contains('friend-collection-open-v495'))goBackToFriends();else closePopup()});
+ backdrop.addEventListener('click',closePopup);
  document.body.appendChild(backdrop)};
-const restoreFullRight=()=>{if(!fullRight)return;
- if(fullPlaceholder?.isConnected)fullPlaceholder.replaceWith(fullRight);else fullRight.remove();
- fullRight=null;fullPlaceholder=null};
-let lastGoBackV501=0;
-const goBackToFriends=()=>{const now=Date.now();if(now-lastGoBackV501<600)return;lastGoBackV501=now;
- document.body.classList.remove('friend-collection-open-v495');restoreFullRight();closePopup();
- const back=[...document.querySelectorAll('#view button,#view a')].find(el=>/^\u2190\s*Friends$/.test(txt(el)));
- if(back)back.click();else document.body.classList.remove('friend-full-v495');
- /* v501: if the hidden <- Friends button lost its handler in a tab
-    re-render (clone), its click does nothing and the popup looks
-    stuck -- the cross "stops working". Fallback: if the full
-    profile is still up shortly after, strip the popup state so
-    the tap always visibly does something; fix() re-tags if the
-    profile page genuinely is still there. */
- setTimeout(()=>{if(document.body.classList.contains('friend-full-v495')){
-  document.body.classList.remove('friend-full-v495','friend-collection-open-v495');restoreFullRight();closePopup();fix()}},700)};
-const tagFullProfile=view=>{
- let vc=[...view.querySelectorAll('button,a')].find(el=>txt(el)==='View Collection');
- if(vc&&fullRight&&!fullRight.contains(vc))restoreFullRight(); /* re-rendered panel */
- if(!vc&&fullRight)vc=[...fullRight.querySelectorAll('button,a')].find(el=>txt(el)==='View Collection');
- if(!vc)return false;
- const searchColl=[...view.querySelectorAll('input')].find(el=>/search collection/i.test(el.placeholder||''));
- const hasTabs=el=>hasBtn(el,'Gaming')&&hasBtn(el,'Anime Movies');
- /* Right panel: highest ancestor of View Collection that does not
-    also hold the collection search/tabs. */
- let right=null,node=vc.parentElement;
- if(fullRight&&fullRight.contains(vc))right=fullRight;
- else while(node&&node!==view){if(searchColl&&node.contains(searchColl))break;if(hasTabs(node))break;right=node;node=node.parentElement}
- if(!right||!hasBtn(right,'Message'))return false;
- right.classList.add('friend-full-right-v495');
- /* Left panel: highest ancestor of the collection search (or tabs)
-    that does not also hold View Collection. */
- let left=null;
- const leftSeed=searchColl||[...view.querySelectorAll('button,a')].find(el=>txt(el)==='Gaming');
- if(leftSeed){node=leftSeed.parentElement;
-  while(node&&node!==view){if(node.contains(vc))break;left=node;node=node.parentElement}}
- if(left)left.classList.add('friend-full-left-v495');
- for(const panel of [left,right]){const parent=panel?.parentElement;if(parent&&parent!==view&&parent!==document.body)parent.classList.add('friend-full-stack-v495')}
- /* Collection tab row (Gaming/Game DLCs/Anime/Anime Movies). */
- if(left){const tabs=['Gaming','Game DLCs','Anime','Anime Movies'].map(label=>[...left.querySelectorAll('button,a')].find(el=>txt(el)===label)).filter(Boolean);
-  if(tabs.length>1&&tabs.every(t=>t.parentElement===tabs[0].parentElement))tabs[0].parentElement.classList.add('friend-full-tabs-v495')}
- /* 6-stats block: smallest box in the right panel holding all six
-    labels; only force a 3-column grid when its direct children are
-    the six cells (not two pre-made rows). */
- const labels=['Episodes Watched','Trophies','Games Completed','Anime Completed'];
- const stats=[...right.querySelectorAll('div,section')].filter(el=>labels.every(l=>txt(el).includes(l))).sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
- if(stats){stats.classList.add('friend-full-stats-v495');if(stats.children.length>=6)stats.classList.add('friend-full-stats-grid-v495')}
- /* View Collection + Message action row. */
- const msg=[...right.querySelectorAll('button,a')].find(el=>txt(el)==='Message');
- if(msg&&msg.parentElement===vc.parentElement)vc.parentElement.classList.add('friend-full-actions-v495');
- const pill=[...right.querySelectorAll('span,div')].filter(el=>/^(\u25cf\s*)?(Online|Offline)$/.test(txt(el))).sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
- if(pill)pill.classList.add('friend-presence-v494');
- ensureBackdrop();
- if(!right.querySelector(':scope > .friend-full-close-v495')){
-  const close=document.createElement('button');
-  close.type='button';close.className='friend-full-close-v495';
-  close.textContent='\u00d7';close.setAttribute('aria-label','Close friend profile');
-  close.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();goBackToFriends()});
-  right.appendChild(close);
- }
- /* v496: ONE upper Profile button only (Klaus). Collection view
-    showed three stacked rows: an upper Profile (which vanished
-    after tapping elsewhere), the <- Friends / Friend Profile row,
-    and our injected Profile inside the collection panel. Now our
-    single back button sits upper, before that header row; mobile
-    CSS hides the header row and any other <- Profile buttons in
-    collection view, and the old inner button is removed. The
-    <- Friends button stays in the DOM (hidden) so goBackToFriends
-    can still click it. Observer + interval re-insert the upper
-    button if a re-render wipes it. */
- const friendsBtn=[...view.querySelectorAll('button,a')].find(el=>/^\u2190\s*Friends$/.test(txt(el)));
- let header=null;
- if(friendsBtn){let node=friendsBtn.parentElement;
-  while(node&&node!==view){if(node.contains(vc)||(searchColl&&node.contains(searchColl)))break;
-   header=node;if(txt(node).includes('Friend Profile'))break;node=node.parentElement}}
- if(header)header.classList.add('friend-full-header-v496');
- for(const b of view.querySelectorAll('button,a'))
-  if(/^\u2190\s*Profile$/.test(txt(b))&&!b.classList.contains('friend-full-back-v496'))
-   b.classList.add('friend-profile-dup-v496');
- if(left)left.querySelectorAll(':scope > .friend-full-back-v495').forEach(b=>b.remove());
- let back=view.querySelector('.friend-full-back-v496');
- if(!back){
-  back=document.createElement('button');
-  back.type='button';back.className='friend-full-back-v496';
-  back.textContent='\u2190 Profile';back.setAttribute('aria-label','Back to friend profile');
-  back.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();
-   document.body.classList.remove('friend-collection-open-v495');window.scrollTo(0,0);setTimeout(fix,30)});
- }
- /* v500: Klaus -- button comes at the right place when collection
-    opens, but tapping a collection tab makes it drop below (empty
-    space grows above it). The tab tap re-renders the page and the
-    hidden <- Friends / Friend Profile row (or its wrapper) ends up
-    back above the button, taking height even though its contents
-    are hidden. Pin the single upper Profile as the FIRST element
-    in #view on every fix() pass, so nothing can sit above it
-    whatever the re-render does; the row wrapper is also collapsed
-    fully below. Display stays CSS-controlled (collection view
-    only), so popup/PC are untouched. */
- if(back.parentElement!==view||view.firstElementChild!==back)
-  view.insertBefore(back,view.firstElementChild);
- /* v499: Klaus -- the upper Profile button starts small, but the
-    moment a collection tab (Gaming/Game DLCs/Anime/Anime Movies)
-    is tapped it stretches full width. The tab tap re-renders the
-    page and the button ends up as a stretched flex/grid item (or
-    under a full-width button rule in friends-page.css, which loads
-    after gothic.css). Force it small INLINE with !important on
-    every fix() pass -- observer + 700ms interval re-apply it after
-    any re-render, and inline !important beats any stylesheet.
-    Display is left to CSS (hidden outside mobile collection view),
-    so PC / popup view are untouched. */
- for(const [prop,value] of [['width','fit-content'],['max-width','fit-content'],['min-width','0'],['flex','0 0 auto'],['align-self','flex-start'],['justify-self','start'],['margin-top','0'],['margin-bottom','12px'],['margin-left','0'],['margin-right','auto'],['white-space','nowrap'],['box-sizing','border-box'],['pointer-events','auto']])
-  if(back.style.getPropertyValue(prop)!==value||back.style.getPropertyPriority(prop)!=='important')
-   back.style.setProperty(prop,value,'important');
- /* v497: Klaus screenshot -- inner Profile gone but the <- Friends /
-    Friend Profile row still visible, so the v496 header-row tag
-    missed (button/label likely not wrapped in their own row, so the
-    climb hit a container holding the panels and bailed). Hide the
-    button and label DIRECTLY, plus any wrapper holding only them,
-    and force it inline while mobile collection view is open; the
-    inline style is removed again for popup/PC so PC stays exactly
-    as it was. Button stays in the DOM: goBackToFriends clicks it. */
- const fpLabel=[...view.querySelectorAll('h1,h2,h3,h4,div,span,p')].filter(el=>txt(el)==='Friend Profile'&&!(left&&left.contains(el))&&!(right&&right.contains(el))).sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
- const rowEls=[];
- if(friendsBtn){friendsBtn.classList.add('friend-back-friends-v497');rowEls.push(friendsBtn)}
- if(fpLabel){fpLabel.classList.add('friend-profile-label-v497');rowEls.push(fpLabel)}
- if(header)rowEls.push(header);
- for(const el of [...rowEls]){let node=el.parentElement;
-  while(node&&node!==view&&node!==document.body){
-   if(node.contains(vc)||(searchColl&&node.contains(searchColl))||(left&&node.contains(left))||(right&&node.contains(right))||node.contains(back))break;
-   const kids=[...node.children].filter(k=>k!==back);
-   const kidsOk=kids.length&&kids.every(k=>rowEls.some(r=>k===r||k.contains(r)||r.contains(k)));
-   /* v500: wrapper may also hold spacer elements, so the kids test
-      alone left it in flow taking height above the Profile button
-      after a tab re-render. If the wrapper's only text is the row
-      text itself, it is still just the hidden row -- collapse it. */
-   const textOnly=!txt(node).replace(/\u2190\s*Friends/g,'').replace(/Friend Profile/g,'').trim()&&!node.querySelector('input');
-   if(!kidsOk&&!textOnly)break;
-   if(!rowEls.includes(node)){node.classList.add('friend-row-hide-v497');rowEls.push(node)}
-   node=node.parentElement}}
- const hideRow=mq.matches&&document.body.classList.contains('friend-collection-open-v495');
- for(const el of rowEls){
-  if(hideRow){if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');el.dataset.rowHiddenV497='1'}
-  else if(el.dataset.rowHiddenV497){el.style.removeProperty('display');delete el.dataset.rowHiddenV497}
- }
- document.body.classList.add('friend-full-v495');
- /* v494 stacking lesson: a fixed panel inside #view can paint UNDER
-    the body backdrop (dark popup). While the popup is open on mobile
-    the right panel lives on <body>; collection view / PC restores it
-    to its placeholder. */
- if(mq.matches&&!document.body.classList.contains('friend-collection-open-v495')){
-  if(right.parentElement!==document.body){fullPlaceholder=document.createComment('friend-full-right-home');right.replaceWith(fullPlaceholder);document.body.appendChild(right);fullRight=right}
- }else if(fullRight===right)restoreFullRight();
- /* v500: cross loses its tap after returning from collection.
-    Belt-and-braces: drop any stale small-popup profile still moved
-    to <body> (it could sit over the full popup), and keep the
-    backdrop BEFORE the right panel in <body> so it can never paint
-    or hit-test above it. The tap itself is also handled by
-    delegation in the document click handler below, so it works
-    even if a re-render cloned/recreated the close button and its
-    own listener was lost. */
- if(popupProfile)closePopup();
- const backdropEl=document.querySelector('.friend-popup-backdrop-v493');
- if(backdropEl&&right.parentElement===document.body&&backdropEl.parentElement===document.body&&
-    (right.compareDocumentPosition(backdropEl)&Node.DOCUMENT_POSITION_FOLLOWING))
-  document.body.insertBefore(backdropEl,right);
- /* v502 blank-fix: v501's gap hiding is REVERTED. Klaus's
-    screenshot: Friends page went completely blank below Add entry.
-    v501 tagged every sibling that did not hold the collection
-    panel as hidden and removed 'duplicate' left/right panels; on a
-    tab re-render the panel detection can shift, so the real page
-    container got hidden or the real panel removed. Never hide or
-    remove page containers by elimination again. The black gap
-    below the upper Profile button returns (v500 behaviour) until
-    it can be fixed by collapsing only the known header row.
-    Kept from v501: cross pointerdown tap, goBack guard/fallback,
-    12px margin under the button, backdrop/cross dedupe below --
-    none of those hide or remove page content. */
- for(const el of [...document.querySelectorAll('.friend-popup-backdrop-v493')].slice(1))el.remove();
- const crosses=right.querySelectorAll(':scope > .friend-full-close-v495');
- crosses.forEach((el,i)=>{if(i>0)el.remove()});
- if(crosses[0]&&right.lastElementChild!==crosses[0])right.appendChild(crosses[0]);
- return true;
-};
 const fix=()=>{if(fixing)return;fixing=true;
  try{
   /* v502: strip any v501 gap-hiding tags still on the DOM so a
      page hidden by v501 comes back without a reload. */
   for(const el of document.querySelectorAll('.friend-collection-hide-v501,.friend-collection-chain-v501'))
    el.classList.remove('friend-collection-hide-v501','friend-collection-chain-v501');
-  if(typeof page!=='undefined'&&page!=='friends'){closePopup();restoreFullRight();document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
-  if(!document.body?.classList.contains('friends-page-active')){closePopup();restoreFullRight();document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
+  if(typeof page!=='undefined'&&page!=='friends'){closePopup();document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
+  if(!document.body?.classList.contains('friends-page-active')){closePopup();document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
   const view=document.getElementById('view');if(!view)return;
-  /* v495: full View Profile page (right panel popup on mobile,
-     left collection area behind View Collection). */
-  if(tagFullProfile(view))return;
-  /* v496 vanish guard: tapping a collection tab can re-render the
-     page with View Collection momentarily missing; stripping the
-     collection classes then made the upper Profile vanish. While
-     the collection area is still on screen, keep the state and
-     retry instead. */
-  if(document.body.classList.contains('friend-collection-open-v495')&&
-     ([...view.querySelectorAll('input')].some(el=>/search collection/i.test(el.placeholder||''))||hasBtn(view,'Gaming'))){
-   setTimeout(fix,500);return}
-  restoreFullRight();
-  document.body.classList.remove('friend-full-v495','friend-collection-open-v495');
+  /* v503: full profile/collection page is native now; never tag it
+     here (its Friend Profile label would match the list panel). */
+  if(view.querySelector('.friend-archive-page')){closePopup();document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
   /* Friend Profile panel: first ancestor of its heading that also
      holds the View Profile + Message buttons. */
   const heading=[...view.querySelectorAll('h1,h2,h3,h4,div,span,p')].filter(el=>txt(el)==='Friend Profile').sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
@@ -1101,50 +903,21 @@ const fix=()=>{if(fixing)return;fixing=true;
   }
  }finally{fixing=false}
 };
-/* v501: cross tap on pointerdown too, not only click -- after a
-   collection tab tap the returning popup's cross stopped
-   responding to taps. Pointerdown cannot be swallowed by a
-   scroll/click-suppression path; goBackToFriends is guarded so
-   the following click cannot double-fire it. */
-document.addEventListener('pointerdown',event=>{
- if(!mq.matches||typeof page==='undefined'||page!=='friends')return;
- if(event.target.closest?.('.friend-full-close-v495')){
-  event.preventDefault();event.stopPropagation();goBackToFriends()}
-},true);
 document.addEventListener('click',event=>{
  if(!mq.matches||typeof page==='undefined'||page!=='friends')return;
  const view=document.getElementById('view');if(!view)return;
  const profile=document.querySelector('.friend-profile-v493');
  const clickedBtn=event.target.closest?.('button,a');
- /* v500: delegated taps for our injected buttons. Klaus: after
-    going back from collection to the profile popup, the cross
-    loses its tap. A tab re-render can clone/recreate the panel
-    (element listeners do not survive cloning), so handle the
-    cross and the upper Profile here in the capture phase instead
-    of relying only on the buttons' own listeners. */
- if(event.target.closest?.('.friend-full-close-v495')){
-  event.preventDefault();event.stopPropagation();goBackToFriends();return}
- if(event.target.closest?.('.friend-full-back-v496')){
-  event.preventDefault();event.stopPropagation();
-  document.body.classList.remove('friend-collection-open-v495');window.scrollTo(0,0);setTimeout(fix,30);return}
- /* v495 full profile popup: View Collection swaps the popup for the
-    full-width mobile collection area (original handler still runs);
-    Message is left to friends-page.js. */
- if(document.body.classList.contains('friend-full-v495')&&clickedBtn){
-  if(txt(clickedBtn)==='View Collection'){setTimeout(()=>{document.body.classList.add('friend-collection-open-v495');fix();window.scrollTo(0,0)},60);return}
-  if(txt(clickedBtn)==='Message'){setTimeout(fix,120);return}
-  if(/^\u2190\s*Friends$/.test(txt(clickedBtn))){document.body.classList.remove('friend-full-v495','friend-collection-open-v495');return}
- }
  /* Any other View Profile (requests/find-users rows): start at the
     profile popup, not a leftover collection view. */
  if(clickedBtn&&txt(clickedBtn)==='View Profile'&&!(profile&&profile.contains(event.target))){
-  document.body.classList.remove('friend-collection-open-v495');setTimeout(fix,80);return;
+  setTimeout(fix,80);return;
  }
  /* View Profile / Message leave the small popup: close it so whatever
     they open is not hidden behind the backdrop. */
  if(profile&&profile.contains(event.target)){
   const btn=clickedBtn;
-  if(btn&&['View Profile','Message'].includes(txt(btn))){document.body.classList.remove('friend-collection-open-v495');setTimeout(()=>{closePopup();fix()},60)}
+  if(btn&&['View Profile','Message'].includes(txt(btn))){setTimeout(()=>{closePopup();fix()},60)}
   return;
  }
  /* Tap on a friend card in the list: let friends-page.js select the
@@ -1161,25 +934,21 @@ document.addEventListener('click',event=>{
   node=node.parentElement;
  }
  if(card)setTimeout(()=>{fix();
-  /* v495: open the whole View Profile (title + 6 stats + View
-     Collection + Message) as the popup by clicking the selected
-     friend's View Profile button; fall back to the small v493
-     popup only if the full page never appears. */
-  document.body.classList.remove('friend-collection-open-v495');
+  /* Open the whole View Profile (title + 6 stats + View Collection
+     + Message) by clicking the selected friend's View Profile
+     button; friends-page.css presents it as the mobile popup.
+     Fall back to the small v493 popup only if it never appears. */
   const panel=document.querySelector('#view .friend-profile-v493');
   const viewBtn=panel?[...panel.querySelectorAll('button,a')].find(el=>txt(el)==='View Profile'):null;
   if(viewBtn){viewBtn.click();
    let tries=0;const check=()=>{fix();
-    if(document.body.classList.contains('friend-full-v495'))return;
+    if(document.querySelector('#view .friend-archive-page'))return;
     if(++tries<6)setTimeout(check,120);else openPopup()};
    setTimeout(check,80);
   }else openPopup();
  },60);
 },true);
-document.addEventListener('keydown',event=>{if(event.key!=='Escape')return;
- if(mq.matches&&document.body.classList.contains('friend-collection-open-v495')){document.body.classList.remove('friend-collection-open-v495');window.scrollTo(0,0);setTimeout(fix,30)}
- else if(mq.matches&&document.body.classList.contains('friend-full-v495'))goBackToFriends();
- else closePopup()});
-const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});setInterval(fix,700); /* v496: re-add upper Profile if a re-render wipes it */
- window.addEventListener('resize',()=>{if(!mq.matches){closePopup();restoreFullRight();document.body.classList.remove('friend-collection-open-v495')}fix()},{passive:true})};
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closePopup()});
+const start=()=>{fix();new MutationObserver(fix).observe(document.documentElement,{subtree:true,childList:true});setInterval(fix,700);
+ window.addEventListener('resize',()=>{if(!mq.matches)closePopup();fix()},{passive:true})};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();

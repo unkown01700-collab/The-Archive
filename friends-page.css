@@ -230,3 +230,27 @@ body.friends-page-active main>#view{display:flow-root;width:100%;max-width:none;
 @media(max-width:760px){.friend-collection-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.friend-profile-summary{padding:12px}.friend-archive-browser{padding:12px}}
 @media(max-width:650px){.friends-page.friend-archive-page{gap:10px}.friend-archive-layout{gap:10px}.friend-archive-nav{min-height:38px}.friend-archive-nav>button{min-height:35px;padding:6px 9px;font-size:13px}.friend-archive-page-label{font-size:11px}.friend-profile-identity{grid-template-columns:110px minmax(0,1fr) 78px auto;gap:8px}.friend-profile-identity .friend-archive-avatar .friends-avatar{--friends-avatar-size:110px!important}.friend-archive-identity-copy>strong{font-size:19px}.friend-profile-rarity-slot{flex-basis:78px;width:78px;height:78px}.friend-profile-rarity-emblem{width:78px;height:78px}.friend-profile-identity .friend-profile-age>strong{font-size:17px}.friend-equipped-title-art{min-height:0}.friend-equipped-title-art-image{height:100%}.friend-archive-stats-row .friends-profile-stat{min-height:72px;gap:3px;padding:3px 2px}.friend-archive-stats-row .friends-profile-stat-icon{flex-basis:20px;width:20px;height:20px}.friend-archive-stats-row .friends-profile-stat-icon img{width:20px;height:20px}.friend-archive-stats-row .friends-profile-stat>strong{font-size:14px}.friend-archive-entry-fields{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){.friends-profile-identity{grid-template-columns:90px minmax(0,1fr) 62px;gap:10px}.friends-profile-identity .friend-profile-rarity-slot{width:62px;height:54px}.friends-profile-identity .friend-profile-rarity-emblem{width:62px;height:54px}}
+
+/* v503 mobile friend profile/collection, native: layout is driven by
+   the real view kind (friend-view-profile / -collection / -entry on
+   the section), so a tab re-render produces identical markup and
+   nothing can drop, stretch or lose its tap. PC and owner profile
+   untouched (owner section has no friend-view-* class). */
+.friend-profile-close,.friend-profile-backdrop{display:none}
+@media(max-width:650px){
+.friend-archive-page.friend-view-profile .friend-archive-nav{display:none}
+.friend-archive-page.friend-view-profile .friend-archive-browser{display:none}
+.friend-archive-page.friend-view-profile .friend-profile-backdrop{display:block;position:fixed;inset:0;background:rgba(3,1,8,.8);z-index:1001}
+.friend-archive-page.friend-view-profile .friend-profile-summary{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,430px);max-width:94vw;max-height:90dvh;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;z-index:1002;margin:0;background:linear-gradient(180deg,#211540,#150e2b);border-radius:18px}
+.friend-archive-page.friend-view-profile .friend-profile-summary::-webkit-scrollbar{display:none;width:0;height:0}
+.friend-archive-page.friend-view-profile .friend-profile-close{display:flex;align-items:center;justify-content:center;position:absolute;top:10px;right:10px;width:34px;height:34px;min-width:34px;padding:0;border:1px solid #75508d;border-radius:50%;background:linear-gradient(145deg,#21142d,#100b17);color:#f0def8;font-size:20px;line-height:1;z-index:3;cursor:pointer;touch-action:manipulation}
+.friend-archive-page.friend-view-profile .friends-profile-actions button{min-height:48px;white-space:nowrap}
+.friend-archive-page.friend-view-collection,.friend-archive-page.friend-view-entry{margin-top:12px;gap:12px}
+.friend-archive-page.friend-view-collection .friend-archive-nav,.friend-archive-page.friend-view-entry .friend-archive-nav{min-height:0;padding:0}
+.friend-archive-page.friend-view-collection .friend-archive-page-label,.friend-archive-page.friend-view-entry .friend-archive-page-label{display:none}
+.friend-archive-page.friend-view-collection .friend-archive-nav>button,.friend-archive-page.friend-view-entry .friend-archive-nav>button{min-height:40px;padding:0 16px;border-radius:999px;white-space:nowrap}
+.friend-archive-page.friend-view-collection .friend-archive-layout,.friend-archive-page.friend-view-entry .friend-archive-layout{grid-template-columns:minmax(0,1fr);gap:0}
+.friend-archive-page.friend-view-collection .friend-profile-summary,.friend-archive-page.friend-view-entry .friend-profile-summary{display:none}
+.friend-archive-page.friend-view-collection .friend-archive-browser,.friend-archive-page.friend-view-entry .friend-archive-browser{grid-column:1;grid-row:1;width:100%;max-width:100%;overflow-x:hidden}
+.friend-archive-page.friend-view-entry .friend-archive-browser-back{display:none}
+}

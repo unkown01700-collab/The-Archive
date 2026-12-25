@@ -383,6 +383,7 @@
     const titlePanelContent = titleArt || (title ? '' : '<span class="friend-equipped-title-empty">No Title Equipped</span>');
     const rarityEmblem = friendRarityEmblemMarkup(person);
     return '<aside class="friends-panel friend-profile-summary' + (owner ? ' friend-owner-profile' : '') + '" aria-label="' + (owner ? 'My Profile' : 'Friend Profile') + '">' +
+      (owner ? '' : '<button type="button" class="friend-profile-close" data-friends-close-profile aria-label="Close friend profile">\u00d7</button>') +
       '<header class="friend-profile-identity"><span class="friend-archive-avatar">' + personAvatar(person, 110) + '</span>' +
       '<div class="friend-archive-identity-copy"><strong>' + esc(person.displayName) + '</strong><span class="friends-username">@' + esc(person.username) + '</span>' +
       friendAgeRarityMarkup(person) + '<div class="friend-profile-status-row">' + personStatus(person) + '</div></div><div class="friend-profile-rarity-slot">' + rarityEmblem + '</div>' +
@@ -514,7 +515,8 @@
       const data = friendCollectionData(person, definition);
       if (!data.available || !data.entries[friendsPageView.entryIndex]) friendsPageView = { kind: owner ? 'owner-profile' : 'profile', personId: person.id, collectionId: definition.id, ...(friendsPageView.directoryPreview ? { directoryPreview: true } : {}) };
     }
-    return '<section class="friends-page friend-archive-page' + (owner ? ' friend-owner-profile' : '') + '" aria-label="' + (owner ? 'My Profile' : 'Friend Profile') + '">' +
+    return '<section class="friends-page friend-archive-page' + (owner ? ' friend-owner-profile' : ' friend-view-' + friendsPageView.kind) + '" aria-label="' + (owner ? 'My Profile' : 'Friend Profile') + '">' +
+      (owner ? '' : '<div class="friend-profile-backdrop" data-friends-close-profile aria-hidden="true"></div>') +
       friendTopNavigation(owner ? 'account' : (isEntry ? 'collection' : (friendsPageView.kind === 'collection' ? 'profile' : 'friends')), owner ? '← Account & Profile' : (isEntry ? '← ' + definition.label : (friendsPageView.kind === 'collection' ? '← Profile' : (friendsPageView.directoryPreview ? '← Find Users' : '← Friends'))), owner ? 'My Profile' : 'Friend Profile') +
       '<div class="friend-archive-layout">' + friendArchiveBrowserMarkup(person, definition) + friendProfilePageMarkup(person) + '</div></section>';
   }
@@ -785,6 +787,16 @@
     if (root.dataset.friendsPreviewBound === 'true') return;
     root.dataset.friendsPreviewBound = 'true';
     root.addEventListener('click', event => {
+      /* v503: mobile profile popup cross/backdrop. Delegated on the
+         root, so it keeps working after any tab re-render. */
+      if (event.target.closest('[data-friends-close-profile]')) {
+        const directoryPreview = friendsPageView.directoryPreview === true;
+        friendsPageView = { kind: 'friends' };
+        friendsRequestTab = directoryPreview ? 'find-users' : 'friend-requests';
+        if (!directoryPreview) friendsUserSearch = '';
+        renderFriendPage(root);
+        return;
+      }
       const directoryProfile = event.target.closest('[data-friends-open-directory-profile]');
       if (directoryProfile) {
         const id = directoryProfile.dataset.friendsOpenDirectoryProfile;
@@ -866,6 +878,16 @@
       }
       const viewCollection = event.target.closest('[data-friends-view-collection]');
       if (viewCollection) {
+        /* v503: on mobile the profile is a popup, so View Collection
+           switches to the real collection view (nav becomes
+           <- Profile); PC keeps scroll-to-browser. Owner untouched. */
+        const person = currentPersonForPage();
+        if (person && person.owner !== true && window.matchMedia('(max-width: 650px)').matches) {
+          friendsPageView = { kind: 'collection', personId: person.id, collectionId: friendsPageView.collectionId || 'games', ...(friendsPageView.directoryPreview ? { directoryPreview: true } : {}) };
+          renderFriendPage(root);
+          window.scrollTo(0, 0);
+          return;
+        }
         const browser = root.querySelector('.friend-archive-browser');
         browser?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
         browser?.focus({ preventScroll: true });
@@ -954,6 +976,11 @@
         const definition = friendCollectionDefinition(friendsPageView.collectionId);
         if (results && person && definition) results.innerHTML = friendCollectionResultsMarkup(person, definition);
       }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !window.matchMedia('(max-width: 650px)').matches) return;
+      if (friendsPageView.kind === 'profile') root.querySelector('[data-friends-close-profile]')?.click();
+      else if (friendsPageView.kind === 'collection') root.querySelector('[data-friends-back="profile"]')?.click();
     });
     root.addEventListener('keydown', event => {
       const grid = event.target.closest('.friends-grid');
