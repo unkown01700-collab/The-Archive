@@ -920,6 +920,30 @@ const tagFullProfile=view=>{
  const anchor=header||left;
  if(anchor&&anchor.parentElement&&(back.parentElement!==anchor.parentElement||back.nextElementSibling!==anchor))
   anchor.parentElement.insertBefore(back,anchor);
+ /* v497: Klaus screenshot -- inner Profile gone but the <- Friends /
+    Friend Profile row still visible, so the v496 header-row tag
+    missed (button/label likely not wrapped in their own row, so the
+    climb hit a container holding the panels and bailed). Hide the
+    button and label DIRECTLY, plus any wrapper holding only them,
+    and force it inline while mobile collection view is open; the
+    inline style is removed again for popup/PC so PC stays exactly
+    as it was. Button stays in the DOM: goBackToFriends clicks it. */
+ const fpLabel=[...view.querySelectorAll('h1,h2,h3,h4,div,span,p')].filter(el=>txt(el)==='Friend Profile'&&!(left&&left.contains(el))&&!(right&&right.contains(el))).sort((a,b)=>a.querySelectorAll('*').length-b.querySelectorAll('*').length)[0];
+ const rowEls=[];
+ if(friendsBtn){friendsBtn.classList.add('friend-back-friends-v497');rowEls.push(friendsBtn)}
+ if(fpLabel){fpLabel.classList.add('friend-profile-label-v497');rowEls.push(fpLabel)}
+ if(header)rowEls.push(header);
+ for(const el of [...rowEls]){let node=el.parentElement;
+  while(node&&node!==view&&node!==document.body){
+   if(node.contains(vc)||(searchColl&&node.contains(searchColl))||(left&&node.contains(left))||(right&&node.contains(right))||node.contains(back))break;
+   const kids=[...node.children].filter(k=>k!==back);
+   if(!kids.length||!kids.every(k=>rowEls.some(r=>k===r||k.contains(r)||r.contains(k))))break;
+   node.classList.add('friend-row-hide-v497');rowEls.push(node);node=node.parentElement}}
+ const hideRow=mq.matches&&document.body.classList.contains('friend-collection-open-v495');
+ for(const el of rowEls){
+  if(hideRow){if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');el.dataset.rowHiddenV497='1'}
+  else if(el.dataset.rowHiddenV497){el.style.removeProperty('display');delete el.dataset.rowHiddenV497}
+ }
  document.body.classList.add('friend-full-v495');
  /* v494 stacking lesson: a fixed panel inside #view can paint UNDER
     the body backdrop (dark popup). While the popup is open on mobile

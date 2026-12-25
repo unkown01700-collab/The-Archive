@@ -3437,3 +3437,16 @@ body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .fri
 body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-profile-dup-v496{display:none!important}
 body.friends-page-active.friend-full-v495 #view .friend-full-back-v495{display:none!important}
 }
+
+/* v497 no Friends row: v496 hid the <- Friends / Friend Profile
+   header row by tagging its wrapper, but Klaus's screenshot shows
+   the row still there (button/label not wrapped in their own row).
+   Now app.js tags the button and label directly (plus any wrapper
+   holding only them) and force-hides them inline in mobile
+   collection view; these rules are the CSS half. PC untouched. */
+@media(max-width:650px){
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-back-friends-v497,
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-profile-label-v497,
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-row-hide-v497,
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-header-v496{display:none!important;visibility:hidden!important}
+}
