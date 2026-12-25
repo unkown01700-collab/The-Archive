@@ -254,3 +254,18 @@ body.friends-page-active main>#view{display:flow-root;width:100%;max-width:none;
 .friend-archive-page.friend-view-collection .friend-archive-browser,.friend-archive-page.friend-view-entry .friend-archive-browser{grid-column:1;grid-row:1;width:100%;max-width:100%;overflow-x:hidden}
 .friend-archive-page.friend-view-entry .friend-archive-browser-back{display:none}
 }
+
+/* v504 mobile profile dark bg locked: .friends-page isolation:isolate
+   trapped the backdrop/popup z-index inside the section, so the
+   sidebar header (z-index 5) painted bright above the dark backdrop
+   and background scroll-chaining dragged it over the profile.
+   Raise the whole profile section above the header, make the
+   backdrop near-opaque dark (only the profile shows), and lock
+   background scroll while it is open. PC/owner untouched. */
+@media(max-width:650px){
+.friend-archive-page.friend-view-profile{position:relative;z-index:1000}
+.friend-archive-page.friend-view-profile .friend-profile-backdrop{background:rgba(3,1,8,.97);overscroll-behavior:none;touch-action:none}
+.friend-archive-page.friend-view-profile .friend-profile-summary{overscroll-behavior:contain}
+body:has(.friend-archive-page.friend-view-profile){overflow:hidden;overscroll-behavior:none}
+body:has(.friend-archive-page.friend-view-profile)>.sidebar{z-index:0}
+}
