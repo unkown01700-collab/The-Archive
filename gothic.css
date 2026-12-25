@@ -3308,10 +3308,8 @@ body.details-page-active main{background:#000!important}
 body.details-page-active #view{background:#000!important;opacity:1}
 html:has(>body.details-page-active){background:#000!important}
 
-/* TEMP v488 missed-franchise finder: toggle sits in the franchise
-   toolbar as a full-width slim row (heading row has no room on
-   mobile beside All/Unassigned); panel reuses franchise-assign-*
-   classes. Remove this block with the TEMP v488 JS. */
+/* v488 Find Missed panel: reuses franchise-assign-* classes.
+   Toggle sizing/placement is overridden by the v492 block below. */
 #catalog-management .franchise-missed-toggle{grid-column:1/-1!important;height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important;padding:0 14px!important;font-size:13px!important;line-height:1!important;white-space:nowrap!important;box-sizing:border-box!important}
 #catalog-management .franchise-missed-toggle.is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7)!important;color:#fff!important;border-color:#c084fc!important}
 #catalog-management .franchise-missed-panel{margin:0 0 14px!important}
@@ -3340,3 +3338,13 @@ html:has(>body.details-page-active){background:#000!important}
 .progression-age-art{max-height:36px!important;width:auto!important}
 .sidebar .nav-icon,.sidebar .glyph{width:23px;height:23px;max-width:23px;max-height:23px;object-fit:contain;flex-shrink:0}
 @media(max-width:650px){.sidebar .nav-icon,.sidebar .glyph{width:18px;height:18px;max-width:18px;max-height:18px}}
+
+/* v492 Find Missed permanent: small button left of All (235) in the
+   Franchises heading filter row, same size as All/Unassigned; the
+   full-width temp bar under the toolbar is gone. Panel unchanged. */
+html body #catalog-management .franchise-filter>.franchise-missed-toggle{width:auto!important;grid-column:auto!important;flex:0 0 auto!important;height:32px!important;min-height:32px!important;max-height:32px!important;margin:0!important;padding:0 12px!important;font-size:12.5px!important;line-height:1!important;white-space:nowrap!important;box-sizing:border-box!important}
+html body #catalog-management .franchise-filter>.franchise-missed-toggle.is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7)!important;color:#fff!important;border-color:#c084fc!important}
+@media(max-width:650px){
+html body #catalog-management .franchise-heading-row{flex-wrap:wrap!important}
+html body #catalog-management .franchise-filter>.franchise-missed-toggle{width:auto!important;height:30px!important;min-height:30px!important;max-height:30px!important;padding:0 9px!important;font-size:11.5px!important}
+}
