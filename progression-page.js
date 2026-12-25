@@ -822,6 +822,17 @@ function trophyProgress(trophy, metrics = trophyMetrics(), ledger = progressionL
     .sort((a, b) => (rankOrder[a.metric] ?? 99) - (rankOrder[b.metric] ?? 99));
   return { evaluable: true, eligible: parts.every(p => p.current >= p.target), parts };
 }
+// v527: high rarities stay hidden until the AGE gate -- Exotic and Mythic
+// appear at AGE 400, Divine at 500, Reality Breaker at 600. A trophy
+// already earned stays visible (it is already the player's), but hidden
+// trophies do not render, do not count, cannot be claimed (Claim All
+// included), and do not fire the Trophy Earned popup. Their unlock still
+// latches silently, so on reveal they are waiting as Unclaimed.
+const TROPHY_REVEAL_AGE = Object.freeze({ Exotic: 400, Mythic: 400, Divine: 500, 'Reality Breaker': 600 });
+function trophyRevealed(trophy, age, status) {
+  const revealAge = TROPHY_REVEAL_AGE[trophy.rarity];
+  return revealAge === undefined || age >= revealAge || status === 'earned';
+}
 function trophyWithStatus(ledger = progressionLedger(), metrics = trophyMetrics()) {
   const latched = new Set(ledger.unlockedTrophyIds || []);
   return TROPHY_DEFINITIONS.map(trophy => {
@@ -829,7 +840,8 @@ function trophyWithStatus(ledger = progressionLedger(), metrics = trophyMetrics(
     const claimed = ledger.trophyClaims.some(c => c.trophyId === trophy.id);
     // Latched unlocks stay claimable even if the live requirement drops away.
     const unlocked = progress.eligible || latched.has(trophy.id);
-    return { ...trophy, progress, latched: latched.has(trophy.id), status: claimed ? 'earned' : unlocked ? 'unclaimed' : 'locked' };
+    const status = claimed ? 'earned' : unlocked ? 'unclaimed' : 'locked';
+    return { ...trophy, progress, latched: latched.has(trophy.id), status, revealed: trophyRevealed(trophy, metrics.age, status) };
   });
 }
 
@@ -953,7 +965,7 @@ async function syncTrophyUnlockLatches(afterSave = false) {
         .filter(t => t.id !== TWO_WORLDS_TEST_TROPHY_ID && t.status === 'unclaimed' && t.progress.eligible && !latched.has(t.id));
       const newly = newlyTrophies.map(t => t.id);
       if (!newly.length) break;
-      if (afterSave) newlyTrophies.slice(0, 3).forEach(t => showTrophyEarnedPopup(t));
+      if (afterSave) newlyTrophies.filter(t => t.revealed).slice(0, 3).forEach(t => showTrophyEarnedPopup(t));
       const next = structuredClone(state);
       next.progression = { ...ledger, unlockedTrophyIds: [...latched, ...newly] };
       try {
@@ -976,7 +988,7 @@ function trophyClaimXP(trophy, ledger = progressionLedger()) {
 async function claimTrophies(trophyIds) {
   const ledger = progressionLedger(), metrics = trophyMetrics();
   const all = trophyWithStatus(ledger, metrics);
-  const targets = all.filter(t => trophyIds.includes(t.id) && t.status === 'unclaimed');
+  const targets = all.filter(t => trophyIds.includes(t.id) && t.status === 'unclaimed' && t.revealed);
   if (!targets.length) { toast('No unclaimed trophies to claim.'); return 0; }
   const claimedAt = new Date().toISOString();
   const next = structuredClone(state);
@@ -1002,7 +1014,7 @@ async function claimTrophies(trophyIds) {
 
 function progressionTrophiesPanel() {
   const ledger = progressionLedger(), metrics = trophyMetrics();
-  const trophies = trophyWithStatus(ledger, metrics);
+  const trophies = trophyWithStatus(ledger, metrics).filter(t => t.revealed);
   const counts = {
     all: trophies.length,
     earned: trophies.filter(t => t.status === 'earned').length,
@@ -1116,7 +1128,7 @@ function progressionTabClickHandler(event) {
   const trophyClaimAll = event.target.closest('[data-progression-trophy-claim-all]');
   if (trophyClaimAll) {
     const ledger = progressionLedger();
-    const unclaimed = trophyWithStatus(ledger).filter(t => t.status === 'unclaimed');
+    const unclaimed = trophyWithStatus(ledger).filter(t => t.status === 'unclaimed' && t.revealed);
     const total = unclaimed.reduce((sum, t) => sum + trophyClaimXP(t, ledger), 0);
     const dpWarning = unclaimed.some(t => t.id === DIVINE_POTENTIAL_ID)
       ? '\n\nWarning: Divine Potential is in this batch. Claiming it now activates the 2.5x multiplier, but trophies claimed in the same batch will NOT be multiplied. Claim Divine Potential alone first if you want the backlog multiplied.'
