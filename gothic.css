@@ -3462,3 +3462,21 @@ body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .fri
 @media(max-width:650px){
 body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-back-v496{width:fit-content!important;max-width:fit-content!important;min-width:0!important;flex:0 0 auto!important;align-self:flex-start!important;justify-self:start!important;margin-right:auto!important;white-space:nowrap!important;box-sizing:border-box!important}
 }
+
+/* v500 profile button drop + cross tap: Klaus -- collection opens
+   with the upper Profile button in the right place, but tapping a
+   collection tab makes it drop below (empty space above it), and
+   after going back to the profile popup the cross loses its tap.
+   app.js now pins the button as the first element in #view,
+   collapses the hidden Friends-row wrapper fully, keeps the
+   backdrop before the popup panel, and handles cross/Profile taps
+   by delegation. CSS half: button pinned to the top with no top
+   margin, hidden row takes zero height, cross/popup always
+   hit-testable above everything inside the panel. PC untouched. */
+@media(max-width:650px){
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-back-v496{margin-top:0!important;pointer-events:auto!important;position:relative!important;z-index:5!important}
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-row-hide-v497,
+body.friends-page-active.friend-full-v495.friend-collection-open-v495 #view .friend-full-header-v496{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important}
+body.friends-page-active.friend-full-v495:not(.friend-collection-open-v495)>.friend-full-right-v495{pointer-events:auto!important}
+body.friends-page-active.friend-full-v495 .friend-full-close-v495{pointer-events:auto!important;z-index:50!important}
+}

@@ -917,9 +917,18 @@ const tagFullProfile=view=>{
   back.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();
    document.body.classList.remove('friend-collection-open-v495');window.scrollTo(0,0);setTimeout(fix,30)});
  }
- const anchor=header||left;
- if(anchor&&anchor.parentElement&&(back.parentElement!==anchor.parentElement||back.nextElementSibling!==anchor))
-  anchor.parentElement.insertBefore(back,anchor);
+ /* v500: Klaus -- button comes at the right place when collection
+    opens, but tapping a collection tab makes it drop below (empty
+    space grows above it). The tab tap re-renders the page and the
+    hidden <- Friends / Friend Profile row (or its wrapper) ends up
+    back above the button, taking height even though its contents
+    are hidden. Pin the single upper Profile as the FIRST element
+    in #view on every fix() pass, so nothing can sit above it
+    whatever the re-render does; the row wrapper is also collapsed
+    fully below. Display stays CSS-controlled (collection view
+    only), so popup/PC are untouched. */
+ if(back.parentElement!==view||view.firstElementChild!==back)
+  view.insertBefore(back,view.firstElementChild);
  /* v499: Klaus -- the upper Profile button starts small, but the
     moment a collection tab (Gaming/Game DLCs/Anime/Anime Movies)
     is tapped it stretches full width. The tab tap re-renders the
@@ -930,7 +939,7 @@ const tagFullProfile=view=>{
     any re-render, and inline !important beats any stylesheet.
     Display is left to CSS (hidden outside mobile collection view),
     so PC / popup view are untouched. */
- for(const [prop,value] of [['width','fit-content'],['max-width','fit-content'],['min-width','0'],['flex','0 0 auto'],['align-self','flex-start'],['justify-self','start'],['margin-right','auto'],['white-space','nowrap'],['box-sizing','border-box']])
+ for(const [prop,value] of [['width','fit-content'],['max-width','fit-content'],['min-width','0'],['flex','0 0 auto'],['align-self','flex-start'],['justify-self','start'],['margin-top','0'],['margin-right','auto'],['white-space','nowrap'],['box-sizing','border-box'],['pointer-events','auto']])
   if(back.style.getPropertyValue(prop)!==value||back.style.getPropertyPriority(prop)!=='important')
    back.style.setProperty(prop,value,'important');
  /* v497: Klaus screenshot -- inner Profile gone but the <- Friends /
@@ -950,8 +959,15 @@ const tagFullProfile=view=>{
   while(node&&node!==view&&node!==document.body){
    if(node.contains(vc)||(searchColl&&node.contains(searchColl))||(left&&node.contains(left))||(right&&node.contains(right))||node.contains(back))break;
    const kids=[...node.children].filter(k=>k!==back);
-   if(!kids.length||!kids.every(k=>rowEls.some(r=>k===r||k.contains(r)||r.contains(k))))break;
-   node.classList.add('friend-row-hide-v497');rowEls.push(node);node=node.parentElement}}
+   const kidsOk=kids.length&&kids.every(k=>rowEls.some(r=>k===r||k.contains(r)||r.contains(k)));
+   /* v500: wrapper may also hold spacer elements, so the kids test
+      alone left it in flow taking height above the Profile button
+      after a tab re-render. If the wrapper's only text is the row
+      text itself, it is still just the hidden row -- collapse it. */
+   const textOnly=!txt(node).replace(/\u2190\s*Friends/g,'').replace(/Friend Profile/g,'').trim()&&!node.querySelector('input');
+   if(!kidsOk&&!textOnly)break;
+   if(!rowEls.includes(node)){node.classList.add('friend-row-hide-v497');rowEls.push(node)}
+   node=node.parentElement}}
  const hideRow=mq.matches&&document.body.classList.contains('friend-collection-open-v495');
  for(const el of rowEls){
   if(hideRow){if(el.style.getPropertyValue('display')!=='none'||el.style.getPropertyPriority('display')!=='important')el.style.setProperty('display','none','important');el.dataset.rowHiddenV497='1'}
@@ -965,6 +981,19 @@ const tagFullProfile=view=>{
  if(mq.matches&&!document.body.classList.contains('friend-collection-open-v495')){
   if(right.parentElement!==document.body){fullPlaceholder=document.createComment('friend-full-right-home');right.replaceWith(fullPlaceholder);document.body.appendChild(right);fullRight=right}
  }else if(fullRight===right)restoreFullRight();
+ /* v500: cross loses its tap after returning from collection.
+    Belt-and-braces: drop any stale small-popup profile still moved
+    to <body> (it could sit over the full popup), and keep the
+    backdrop BEFORE the right panel in <body> so it can never paint
+    or hit-test above it. The tap itself is also handled by
+    delegation in the document click handler below, so it works
+    even if a re-render cloned/recreated the close button and its
+    own listener was lost. */
+ if(popupProfile)closePopup();
+ const backdropEl=document.querySelector('.friend-popup-backdrop-v493');
+ if(backdropEl&&right.parentElement===document.body&&backdropEl.parentElement===document.body&&
+    (right.compareDocumentPosition(backdropEl)&Node.DOCUMENT_POSITION_FOLLOWING))
+  document.body.insertBefore(backdropEl,right);
  return true;
 };
 const fix=()=>{if(fixing)return;fixing=true;
@@ -1047,6 +1076,17 @@ document.addEventListener('click',event=>{
  const view=document.getElementById('view');if(!view)return;
  const profile=document.querySelector('.friend-profile-v493');
  const clickedBtn=event.target.closest?.('button,a');
+ /* v500: delegated taps for our injected buttons. Klaus: after
+    going back from collection to the profile popup, the cross
+    loses its tap. A tab re-render can clone/recreate the panel
+    (element listeners do not survive cloning), so handle the
+    cross and the upper Profile here in the capture phase instead
+    of relying only on the buttons' own listeners. */
+ if(event.target.closest?.('.friend-full-close-v495')){
+  event.preventDefault();event.stopPropagation();goBackToFriends();return}
+ if(event.target.closest?.('.friend-full-back-v496')){
+  event.preventDefault();event.stopPropagation();
+  document.body.classList.remove('friend-collection-open-v495');window.scrollTo(0,0);setTimeout(fix,30);return}
  /* v495 full profile popup: View Collection swaps the popup for the
     full-width mobile collection area (original handler still runs);
     Message is left to friends-page.js. */
