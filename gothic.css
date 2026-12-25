@@ -3628,3 +3628,27 @@ body,body *:not(svg):not(svg *){font-variant-numeric:lining-nums tabular-nums!im
 @media(max-width:650px){
 .reward-popup-xp{align-self:flex-end;box-sizing:border-box;width:50%}
 }
+
+/* v534: mobile Gaming details redesign (Klaus) -- Recorded to YouTube /
+   Previously played (and queue/planned/source) become labels beside the
+   status label; normal-word stats start from release date, then
+   edition / platform, then the labels; Back (shortened) + Edit Entry sit
+   below the labels in the heading. The bottom Your Gaming History section
+   and bottom actions are gone on mobile (already shown above). PC keeps
+   the current layout until Klaus's PC revision. */
+.game-detail-history-label{display:none}
+.game-detail-heading-actions{display:none}
+@media(max-width:650px){
+.gaming-entry-details .game-detail-heading{display:flex;flex-direction:column}
+.gaming-entry-details .game-detail-heading>h1{order:1}
+.gaming-entry-details .game-detail-heading>.game-detail-release{order:2;margin:0 0 6px}
+.gaming-entry-details .game-detail-heading>.game-detail-edition{order:3;margin:0 0 9px}
+.gaming-entry-details .game-detail-heading>.game-detail-badges{order:4}
+.gaming-entry-details .game-detail-history-label{display:inline-flex}
+.gaming-entry-details .game-detail-heading-actions{order:5;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px}
+.gaming-entry-details .game-detail-heading-actions .game-back-link{flex:0 0 auto;white-space:nowrap;font-size:13px}
+.gaming-entry-details .game-detail-heading-actions .primary{flex:0 0 auto;white-space:nowrap;padding:8px 15px}
+.gaming-entry-details .game-history-divider,
+.gaming-entry-details .game-history,
+.gaming-entry-details .game-detail-bottom-actions{display:none!important}
+}
