@@ -3307,3 +3307,17 @@ body.details-page-active{background:#000!important}
 body.details-page-active main{background:#000!important}
 body.details-page-active #view{background:#000!important;opacity:1}
 html:has(>body.details-page-active){background:#000!important}
+
+/* TEMP v488 missed-franchise finder: toggle sits in the franchise
+   toolbar as a full-width slim row (heading row has no room on
+   mobile beside All/Unassigned); panel reuses franchise-assign-*
+   classes. Remove this block with the TEMP v488 JS. */
+#catalog-management .franchise-missed-toggle{grid-column:1/-1!important;height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important;padding:0 14px!important;font-size:13px!important;line-height:1!important;white-space:nowrap!important;box-sizing:border-box!important}
+#catalog-management .franchise-missed-toggle.is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7)!important;color:#fff!important;border-color:#c084fc!important}
+#catalog-management .franchise-missed-panel{margin:0 0 14px!important}
+#catalog-management .franchise-missed-row{cursor:default!important}
+#catalog-management .franchise-missed-panel .franchise-assign-list{scrollbar-width:none!important}
+#catalog-management .franchise-missed-panel .franchise-assign-list::-webkit-scrollbar{display:none!important}
+@media(max-width:650px){
+#catalog-management .franchise-missed-toggle{width:100%!important}
+}
