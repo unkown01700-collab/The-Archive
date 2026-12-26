@@ -7,6 +7,7 @@ let progressionRewardSort = 'unclaimed';
 let progressionRewardSearch = '';
 let progressionTrophyFilter = 'all';
 let progressionSelectedTrophyId = '';
+let progressionPendingTrophyRevealId = '';
 let progressionTitleFilter = 'all';
 
 // v526: Two Worlds at Once is Klaus's popup test trophy -- it is exempt
@@ -881,16 +882,61 @@ function armRewardPopup(node, ms = 10000) {
   if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
   node._rewardTimer = setTimeout(() => dismissRewardPopup(node), ms);
 }
+// v585: clicking a Trophy Earned popup opens the Cabinet on that exact
+// trophy -- filter forced to All so the row exists whatever filter was
+// active, detail selects it, the list scrolls it into view (PC two-column
+// and mobile list alike) and the row pulses briefly so it is findable
+// among 341. Each popup carries its own trophy id.
+function revealSelectedTrophyRow(attempt = 0) {
+  const id = progressionPendingTrophyRevealId;
+  if (!id) return;
+  const row = document.querySelector(`[data-progression-trophy="${CSS.escape(id)}"]`);
+  if (!row) {
+    if (attempt < 20) requestAnimationFrame(() => revealSelectedTrophyRow(attempt + 1));
+    else progressionPendingTrophyRevealId = '';
+    return;
+  }
+  progressionPendingTrophyRevealId = '';
+  const grid = row.closest('.progression-trophy-grid');
+  if (grid && grid.scrollHeight > grid.clientHeight + 4) {
+    const gridRect = grid.getBoundingClientRect(), rowRect = row.getBoundingClientRect();
+    const top = grid.scrollTop + (rowRect.top - gridRect.top) - Math.max(0, (grid.clientHeight - rowRect.height) / 2);
+    grid.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  } else {
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  row.classList.remove('is-popup-highlight');
+  void row.offsetWidth;
+  row.classList.add('is-popup-highlight');
+  setTimeout(() => row.classList.remove('is-popup-highlight'), 2600);
+}
+function openTrophyFromPopup(trophyId) {
+  if (!trophyId) return;
+  progressionTrophyFilter = 'all';
+  progressionSelectedTrophyId = trophyId;
+  progressionPendingTrophyRevealId = trophyId;
+  if (location.hash === '#progression?tab=trophies') {
+    progressionTab = 'trophies';
+    renderProgressionTabContent();
+    requestAnimationFrame(() => revealSelectedTrophyRow());
+  } else {
+    location.hash = '#progression?tab=trophies';
+  }
+}
 function showTrophyEarnedPopup(trophy) {
   const host = rewardPopupHost();
   const node = document.createElement('div');
   node.className = 'reward-popup reward-popup-trophy';
   node.setAttribute('role', 'button');
+  node.tabIndex = 0;
+  node.dataset.trophyId = trophy.id;
   node.title = '';
   node.innerHTML = `<span class="reward-popup-cup"><img src="${esc(trophyCupURL(trophy.rarity))}" alt="" draggable="false"></span>
     <span class="reward-popup-copy"><small>Trophy Earned</small><strong>${esc(trophy.name)}</strong><span>${esc(trophy.rarity)} &middot; Ready to claim</span>
     <span class="reward-popup-timer"><span></span></span></span>`;
-  node.addEventListener('click', () => { dismissRewardPopup(node); location.hash = '#progression?tab=trophies'; });
+  const open = () => { dismissRewardPopup(node); openTrophyFromPopup(trophy.id); };
+  node.addEventListener('click', open);
+  node.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
   // Trophy sits above the XP toast, as in the approved mockup.
   const xpNode = host.querySelector('.reward-popup-xp');
   if (xpNode) host.insertBefore(node, xpNode); else host.append(node);
@@ -1098,6 +1144,7 @@ function progressionTabContent() {
 }
 function progressionPage() {
   const markup = `<div class="progression-page" data-progression-tab="${progressionTab}">${progressionHeader()}${progressionTabs()}${progressionTabContent()}</div>`;
+  if (progressionTab === 'trophies' && progressionPendingTrophyRevealId) requestAnimationFrame(() => revealSelectedTrophyRow());
   const delay = progressionClaimsEnableAt - Date.now();
   if (progressionTab === 'rewards' && delay > 0) setTimeout(() => {
     if (Date.now() < progressionClaimsEnableAt) return;

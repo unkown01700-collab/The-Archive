@@ -4156,3 +4156,7 @@ body.progression-page-active .progression-trophy-detail-pills{display:none}
   body.progression-page-active .progression-trophy-row-xp{display:inline-block!important;flex:0 0 auto;min-width:58px;text-align:right;color:#f3c642;font-size:13px}
   body.progression-page-active .progression-trophy-row.is-locked .progression-trophy-row-xp{color:#9d8ab0}
 }
+
+/* v585: brief gold pulse on the trophy row a popup click landed on. */
+@keyframes progression-trophy-popup-pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,182,76,0)}50%{box-shadow:0 0 0 3px rgba(232,182,76,.95),0 0 22px rgba(232,182,76,.55)}}
+body.progression-page-active .progression-trophy-row.is-popup-highlight{animation:progression-trophy-popup-pulse 1.15s ease-in-out 2;border-color:#e8b64c!important}
