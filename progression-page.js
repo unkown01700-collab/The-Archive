@@ -10,10 +10,12 @@ let progressionSelectedTrophyId = '';
 let progressionPendingTrophyRevealId = '';
 let progressionTitleFilter = 'all';
 
-// v526: Two Worlds at Once is Klaus's popup test trophy -- it is exempt
-// from the v491 latch, so dropping below 3+3 locks it again and meeting
-// 3+3 again re-earns it (and re-fires the Trophy Earned popup) every time.
-const TWO_WORLDS_TEST_TROPHY_ID = 'trophy-common-53';
+// v586 (Klaus's decision): Two Worlds at Once is the ONLY trophy that
+// latches -- met once (3 Currently Playing + 3 Currently Watching), it
+// stays unlocked until claimed even if the counts later drop. Every
+// other trophy is live: drop below its requirement before claiming and
+// it re-locks. Claimed/Earned trophies stay Earned permanently.
+const TWO_WORLDS_LATCH_TROPHY_ID = 'trophy-common-53';
 
 function normalizeProgressionLedger(value, activity = []) {
   if (value === undefined || value === null) value = {};
@@ -72,9 +74,9 @@ function normalizeProgressionLedger(value, activity = []) {
   if (!Array.isArray(unlockedTitleIds) || unlockedTitleIds.length > 100 ||
       !unlockedTitleIds.every(id => typeof id === 'string' && /^[a-z0-9-]{1,100}$/.test(id)) ||
       new Set(unlockedTitleIds).size !== unlockedTitleIds.length) throw new Error('Invalid unlocked Title records.');
-  // v491 trophy latch: once a trophy's requirement has been met it stays
-  // unlocked (unclaimed) even if the live metric later drops below target
-  // (e.g. 3 Currently Playing + 3 Currently Watching, then statuses change).
+  // v586: unlockedTrophyIds now holds only the Two Worlds latch. Any
+  // other ids saved by the old general latch are dropped here, so they
+  // no longer keep trophies unlocked below their requirement.
   const unlockedTrophyIds = value.unlockedTrophyIds === undefined ? [] : value.unlockedTrophyIds;
   if (!Array.isArray(unlockedTrophyIds) || unlockedTrophyIds.length > 1000 ||
       !unlockedTrophyIds.every(id => typeof id === 'string' && /^[a-z0-9-]{1,100}$/.test(id)) ||
@@ -91,7 +93,7 @@ function normalizeProgressionLedger(value, activity = []) {
   const equippedTitleId = value.equippedTitleId === undefined ? '' : value.equippedTitleId;
   if (typeof equippedTitleId !== 'string' || equippedTitleId.length > 100 ||
       (equippedTitleId && !/^[a-z0-9-]+$/.test(equippedTitleId))) throw new Error('Invalid equipped Title.');
-  return { completionClaims, completionReversals: [...reversals.values()], trophyClaims, unlockedTitleIds: [...unlockedTitleIds], unlockedTrophyIds: unlockedTrophyIds.filter(id => id !== TWO_WORLDS_TEST_TROPHY_ID), equippedTitleId, divinePotential };
+  return { completionClaims, completionReversals: [...reversals.values()], trophyClaims, unlockedTitleIds: [...unlockedTitleIds], unlockedTrophyIds: unlockedTrophyIds.filter(id => id === TWO_WORLDS_LATCH_TROPHY_ID), equippedTitleId, divinePotential };
 }
 
 function mergeProgressionLedgers(currentValue, restoredValue, currentActivity = [], restoredActivity = []) {
@@ -811,7 +813,7 @@ function trophyProgress(trophy, metrics = trophyMetrics(), ledger = progressionL
   if (!trophy.checks) return { evaluable: false, eligible: false, parts: [] };
   if (trophy.id === DIVINE_POTENTIAL_ID) {
     const prereqs = TROPHY_DEFINITIONS.filter(t => ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'].includes(t.rarity));
-    const earned = prereqs.filter(t => ledger.trophyClaims.some(c => c.trophyId === t.id) || (ledger.unlockedTrophyIds || []).includes(t.id) || trophyProgress(t, metrics, ledger).eligible).length;
+    const earned = prereqs.filter(t => ledger.trophyClaims.some(c => c.trophyId === t.id) || (t.id === TWO_WORLDS_LATCH_TROPHY_ID && (ledger.unlockedTrophyIds || []).includes(t.id)) || trophyProgress(t, metrics, ledger).eligible).length;
     const parts = [
       { label: 'AGE', current: metrics.age, target: 501 },
       { label: 'Prerequisite trophies earned', current: earned, target: prereqs.length },
@@ -827,8 +829,9 @@ function trophyProgress(trophy, metrics = trophyMetrics(), ledger = progressionL
 // appear at AGE 400, Divine at 500, Reality Breaker at 600. A trophy
 // already earned stays visible (it is already the player's), but hidden
 // trophies do not render, do not count, cannot be claimed (Claim All
-// included), and do not fire the Trophy Earned popup. Their unlock still
-// latches silently, so on reveal they are waiting as Unclaimed.
+// included), and do not fire the Trophy Earned popup. Like every trophy
+// except Two Worlds they do not latch (v586): if the requirement drops
+// while hidden they re-lock, and on reveal they show their live state.
 // v580: hiding is for OTHER accounts only. The developer account (and
 // offline/local use, which is Klaus's own copy) bypasses it entirely --
 // all 341 trophies visible, counted, claimable, and popup-eligible.
@@ -847,14 +850,17 @@ function trophyRevealed(trophy, age, status) {
   return revealAge === undefined || age >= revealAge || status === 'earned';
 }
 function trophyWithStatus(ledger = progressionLedger(), metrics = trophyMetrics()) {
-  const latched = new Set(ledger.unlockedTrophyIds || []);
+  // v586: only Two Worlds latches; ignore any other saved latch ids.
+  const twoWorldsLatched = (ledger.unlockedTrophyIds || []).includes(TWO_WORLDS_LATCH_TROPHY_ID);
   return TROPHY_DEFINITIONS.map(trophy => {
     const progress = trophyProgress(trophy, metrics, ledger);
     const claimed = ledger.trophyClaims.some(c => c.trophyId === trophy.id);
-    // Latched unlocks stay claimable even if the live requirement drops away.
-    const unlocked = progress.eligible || latched.has(trophy.id);
+    const latched = trophy.id === TWO_WORLDS_LATCH_TROPHY_ID && twoWorldsLatched;
+    // Unclaimed only while the requirement is currently met -- except
+    // Two Worlds, whose latch keeps it claimable after a drop.
+    const unlocked = progress.eligible || latched;
     const status = claimed ? 'earned' : unlocked ? 'unclaimed' : 'locked';
-    return { ...trophy, progress, latched: latched.has(trophy.id), status, revealed: trophyRevealed(trophy, metrics.age, status) };
+    return { ...trophy, progress, latched, status, revealed: trophyRevealed(trophy, metrics.age, status) };
   });
 }
 
@@ -997,12 +1003,14 @@ function maybeShowXPEarnedPopup(before, archive) {
 let trophyLatchSyncRunning = false;
 let trophyLatchSyncQueued = false;
 let trophyLatchRetryAfter = 0;
-let twoWorldsWasEligible = null;
-// Record every currently-eligible unclaimed trophy as permanently unlocked.
-// Runs on navigation and after every save (see app.js), so a requirement met
-// for only a moment is still latched before it can drop. v526: a trophy
-// newly unlocked by a save fires the Trophy Earned popup (navigation sync
-// stays silent, so opening the app never spams old unlocks).
+// v586: eligible-unclaimed ids at the last sync, so the Trophy Earned
+// popup fires on each unmet -> met transition (including re-meeting
+// after a re-lock). Null until the first sync establishes the baseline,
+// so opening the app never spams popups for old unlocks.
+let trophyWasEligibleIds = null;
+// Persist the Two Worlds latch (and clear any old general-latch ids from
+// saved data). Runs on navigation and after every save (see app.js).
+// Other trophies need no persistence: their status is computed live.
 async function syncTrophyUnlockLatches(afterSave = false) {
   if (!afterSave && Date.now() < trophyLatchRetryAfter) return;
   if (trophyLatchSyncRunning) { trophyLatchSyncQueued = true; return; }
@@ -1011,20 +1019,26 @@ async function syncTrophyUnlockLatches(afterSave = false) {
     do {
       trophyLatchSyncQueued = false;
       const ledger = progressionLedger();
-      const latched = new Set(ledger.unlockedTrophyIds || []);
       const all = trophyWithStatus(ledger);
-      // Two Worlds test trophy: popup on every unmet -> met transition.
-      const twoWorlds = all.find(t => t.id === TWO_WORLDS_TEST_TROPHY_ID);
-      const twoWorldsEligible = !!twoWorlds && twoWorlds.progress.eligible && twoWorlds.status !== 'earned';
-      if (afterSave && twoWorldsEligible && twoWorldsWasEligible === false) showTrophyEarnedPopup(twoWorlds);
-      twoWorldsWasEligible = twoWorldsEligible;
-      const newlyTrophies = all
-        .filter(t => t.id !== TWO_WORLDS_TEST_TROPHY_ID && t.status === 'unclaimed' && t.progress.eligible && !latched.has(t.id));
-      const newly = newlyTrophies.map(t => t.id);
-      if (!newly.length) break;
-      if (afterSave) newlyTrophies.filter(t => t.revealed).slice(0, 3).forEach(t => showTrophyEarnedPopup(t));
+      const eligible = all.filter(t => t.status === 'unclaimed' && t.progress.eligible);
+      const eligibleIds = new Set(eligible.map(t => t.id));
+      const twoWorlds = all.find(t => t.id === TWO_WORLDS_LATCH_TROPHY_ID);
+      const twoWorldsNewlyLatched = !!twoWorlds && twoWorlds.progress.eligible
+        && twoWorlds.status !== 'earned' && !twoWorlds.latched;
+      if (afterSave) {
+        const newly = eligible.filter(t => t.id === TWO_WORLDS_LATCH_TROPHY_ID
+          ? twoWorldsNewlyLatched
+          : trophyWasEligibleIds !== null && !trophyWasEligibleIds.has(t.id));
+        newly.filter(t => t.revealed).slice(0, 3).forEach(t => showTrophyEarnedPopup(t));
+      }
+      trophyWasEligibleIds = eligibleIds;
+      // Saved latch list must end up as [] or [Two Worlds] only.
+      const savedIds = Array.isArray(state.progression?.unlockedTrophyIds) ? state.progression.unlockedTrophyIds : [];
+      const wantIds = (twoWorlds && (twoWorlds.latched || twoWorldsNewlyLatched)) ? [TWO_WORLDS_LATCH_TROPHY_ID] : [];
+      const alreadyClean = savedIds.length === wantIds.length && savedIds.every((id, i) => id === wantIds[i]);
+      if (alreadyClean) break;
       const next = structuredClone(state);
-      next.progression = { ...ledger, unlockedTrophyIds: [...latched, ...newly] };
+      next.progression = { ...ledger, unlockedTrophyIds: wantIds };
       try {
         await commit(next, '');
       } catch (error) {
