@@ -497,9 +497,20 @@
   async function getFriendProfile(userId) { return firstRow(await rpc('get_friend_profile', { p_user_id: userId })); }
   const friendArchiveCache = new Map(); // v599: one download per friend per session
   async function getFriendArchive(userId) {
-    if (friendArchiveCache.has(userId)) return friendArchiveCache.get(userId);
-    const archive = await rpc('get_friend_archive', { p_user_id: userId });
-    friendArchiveCache.set(userId, archive);
+    const cached = friendArchiveCache.get(userId);
+    if (cached) {
+      const entries = cached.value?.entries;
+      /* v606: never pin a null/empty result for the whole session —
+         it may predate the friendship being accepted or the friend
+         saving their first entries. Empty results expire in 60s. */
+      if (Array.isArray(entries) && entries.length) return cached.value;
+      if (Date.now() - cached.at < 60000) return cached.value;
+      friendArchiveCache.delete(userId);
+    }
+    let archive = await rpc('get_friend_archive', { p_user_id: userId });
+    if (Array.isArray(archive)) archive = archive[0] || null;
+    if (archive && typeof archive === 'object' && archive.data && typeof archive.data === 'object' && !Array.isArray(archive.entries)) archive = archive.data;
+    friendArchiveCache.set(userId, { value: archive, at: Date.now() });
     return archive;
   }
   async function publishMySummary(summary) { return rpc('publish_my_summary', { p_summary: summary || {} }); }

@@ -80,6 +80,7 @@
     if (!person) return null;
     const existing = PERSON_BY_ID.get(person.id);
     if (existing?.collections) person.collections = existing.collections;
+    if (existing?.collectionAccess) person.collectionAccess = existing.collectionAccess;
     PERSON_BY_ID.set(person.id, person);
     return person;
   }
@@ -153,24 +154,51 @@
     friendsSearchTimer = setTimeout(() => runUserSearch(friendsUserSearch), 300);
   }
 
-  function collectionsFromArchive(archive) {
+  function unwrapArchive(value) {
+    let archive = Array.isArray(value) ? value[0] : value;
+    if (archive && typeof archive === 'object') {
+      if (archive.data && typeof archive.data === 'object' && !Array.isArray(archive.entries)) archive = archive.data;
+      else if (archive.archive && typeof archive.archive === 'object') archive = archive.archive;
+    }
+    return archive && typeof archive === 'object' ? archive : null;
+  }
+
+  const COLLECTION_ALIASES = {
+    games: 'games', game: 'games', gaming: 'games',
+    game_dlc: 'game_dlc', dlc: 'game_dlc', dlcs: 'game_dlc', 'game dlcs': 'game_dlc', 'dlcs & expansions': 'game_dlc',
+    anime: 'anime',
+    anime_movies: 'anime_movies', 'anime-movies': 'anime_movies', 'anime movies': 'anime_movies', movies: 'anime_movies', movie: 'anime_movies'
+  };
+  function collectionTypeOf(value) {
+    return COLLECTION_ALIASES[String(value || '').trim().toLowerCase()] || null;
+  }
+
+  function collectionsFromArchive(rawArchive) {
     const collections = { games: [], game_dlc: [], anime: [], anime_movies: [] };
-    if (!archive || typeof archive !== 'object') return collections;
+    const archive = unwrapArchive(rawArchive);
+    if (!archive) return collections;
     const typeByCategory = new Map();
     for (const category of Array.isArray(archive.categories) ? archive.categories : []) {
-      if (category?.id && Object.prototype.hasOwnProperty.call(collections, category.type)) {
-        typeByCategory.set(category.id, category.type);
-      }
+      const type = collectionTypeOf(category?.type) || collectionTypeOf(category?.id) || collectionTypeOf(category?.name);
+      if (category?.id && type) typeByCategory.set(category.id, type);
+      if (category?.name && type) typeByCategory.set(category.name, type);
     }
     const franchiseName = new Map((Array.isArray(archive.franchises) ? archive.franchises : [])
       .filter(item => item?.id).map(item => [item.id, item.name || '']));
-    for (const entry of Array.isArray(archive.entries) ? archive.entries : []) {
+    let entries = Array.isArray(archive.entries) ? archive.entries : [];
+    if (!entries.length && archive.collections && typeof archive.collections === 'object') {
+      entries = Object.entries(archive.collections).flatMap(([key, value]) =>
+        (Array.isArray(value) ? value : value?.entries || []).map(entry => ({ category: key, ...entry })));
+    }
+    for (const entry of entries) {
       if (!entry || typeof entry !== 'object') continue;
-      const type = Object.prototype.hasOwnProperty.call(collections, entry.category)
-        ? entry.category : typeByCategory.get(entry.category);
+      const type = collectionTypeOf(entry.category) || typeByCategory.get(entry.category) ||
+        collectionTypeOf(entry.collectionId) || collectionTypeOf(entry.categoryId) ||
+        collectionTypeOf(entry.collection) || collectionTypeOf(entry.type);
       if (!type) continue;
       collections[type].push({
         ...entry,
+        category: type,
         franchise: entry.franchise || franchiseName.get(entry.franchiseId) || '',
         coverImage: typeof entry.coverImage === 'string' && !entry.coverImage.startsWith('data:') ? entry.coverImage : '',
         homeFeatureImage: ''
@@ -182,14 +210,33 @@
   async function loadPersonDetails(id) {
     if (!friendsOnline() || !id) return;
     try {
-      const isFriend = state.friends.includes(id);
-      const [row, archive] = await Promise.all([
-        window.archiveOnline.getFriendProfile(id).catch(() => null),
-        isFriend ? window.archiveOnline.getFriendArchive(id).catch(() => null) : Promise.resolve(null)
-      ]);
+      /* v606: relationship comes from get_friend_profile, not only the
+         local friends list. Opening a friend via Find Users
+         (directoryPreview) or before list_friends finished used to
+         skip the archive fetch entirely, leaving "No collection data"
+         even for accepted friends. */
+      const row = await window.archiveOnline.getFriendProfile(id).catch(() => null);
       const person = row ? registerPerson(row) : PERSON_BY_ID.get(id);
-      if (person && archive) person.collections = collectionsFromArchive(archive);
-      if (person && friendsPageView.personId === id && friendsPageView.kind !== 'friends') {
+      if (!person) return;
+      const relationship = row?.relationship || person.relationship || '';
+      const canView = relationship === 'friend' || relationship === 'self' || state.friends.includes(id);
+      if (!canView) {
+        person.collectionAccess = relationship === 'incoming' ? 'incoming'
+          : relationship === 'outgoing' ? 'outgoing' : 'not-friend';
+      } else {
+        person.collectionAccess = 'loading';
+        const archive = unwrapArchive(await window.archiveOnline.getFriendArchive(id).catch(error => {
+          console.warn('Friend archive could not be loaded:', error);
+          return null;
+        }));
+        if (archive) {
+          person.collections = collectionsFromArchive(archive);
+          person.collectionAccess = 'ready';
+        } else {
+          person.collectionAccess = 'unavailable';
+        }
+      }
+      if (friendsPageView.personId === id && friendsPageView.kind !== 'friends') {
         renderFriendPage(lastRoot);
       }
     } catch (error) {
@@ -585,7 +632,15 @@
     const query = friendsArchiveSearch.trim().toLocaleLowerCase();
     const matches = data.entries.map((entry, index) => ({ entry, index })).filter(({ entry }) =>
       !query || entry.title.toLocaleLowerCase().includes(query));
-    if (!data.available) return '<div class="friends-empty friend-archive-empty" role="status">No collection data is available for this profile.</div>';
+    if (!data.available) {
+      const access = person && person.collectionAccess;
+      const message = access === 'incoming' ? 'Accept their friend request to view this collection.'
+        : access === 'outgoing' ? 'They need to accept your friend request before you can view this collection.'
+        : access === 'not-friend' ? 'Only accepted friends can view this collection. Send a friend request first.'
+        : access === 'loading' ? 'Loading collection…'
+        : 'No collection data is available for this profile yet. Reopen this profile to retry.';
+      return '<div class="friends-empty friend-archive-empty" role="status">' + message + '</div>';
+    }
     if (!data.entries.length) return '<div class="friends-empty friend-archive-empty" role="status">No entries are available in this collection.</div>';
     if (!matches.length) return '<div class="friends-empty friend-archive-empty" role="status">No entries match this search.</div>';
     const cards = window.archiveProfileCollectionUi?.renderCards(matches.map(({ entry, index }) => ({ entry, index })), definition.id);
@@ -980,6 +1035,7 @@
         friendsPageView = { kind: person.owner === true ? 'owner-collection' : 'collection', personId: person.id, collectionId: definition.id, ...(friendsPageView.directoryPreview ? { directoryPreview: true } : {}) };
         friendsArchiveSearch = '';
         renderFriendPage(root);
+        if (person.owner !== true && !person.collections) loadPersonDetails(person.id);
         return;
       }
       const viewCollection = event.target.closest('[data-friends-view-collection]');
@@ -994,6 +1050,7 @@
           window.scrollTo(0, 0);
           return;
         }
+        if (person && person.owner !== true && !person.collections) loadPersonDetails(person.id);
         const browser = root.querySelector('.friend-archive-browser');
         browser?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
         browser?.focus({ preventScroll: true });
