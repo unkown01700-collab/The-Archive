@@ -4320,3 +4320,21 @@ body.progression-page-active .progression-detail-art img.progression-detail-cup{
 body.progression-page-active .progression-detail-art.is-locked img.progression-detail-cup{filter:grayscale(1) brightness(.55)}
 .reward-popup-cup{background:#000!important;overflow:hidden}
 .reward-popup-cup img{width:100%!important;height:100%!important;object-fit:contain!important}
+
+/* v602 canvas-avatar: trophy detail canvas taller portrait 3/4 (art is
+   864x1152 = 3/4) so base, name plate and reflection show fully,
+   mobile + PC. Cup absolutely fills canvas (grid row let the img
+   overflow and clip the bottom). Info right / list below unchanged;
+   mobile list height reduced by the taller canvas. Popup art 3/4. */
+body.progression-page-active .progression-detail-art{position:relative!important;aspect-ratio:3/4!important;height:auto!important;overflow:hidden!important;background:#000!important}
+body.progression-page-active .progression-detail-art img.progression-detail-cup{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important;object-position:center!important;transform:none!important}
+body.progression-page-active .progression-detail-art.is-locked img.progression-detail-cup{filter:grayscale(1) brightness(.55)}
+@media(max-width:650px){
+  body.progression-page-active .progression-detail-art{flex:0 0 36%!important;width:36%!important;aspect-ratio:3/4!important}
+  body.progression-page-active .progression-trophy-grid{max-height:calc(100dvh - 594px)!important}
+}
+.reward-popup-cup{width:48px!important;height:64px!important}
+.reward-popup-cup img{width:100%!important;height:100%!important;object-fit:contain!important}
+@media(max-width:650px){.reward-popup-cup{width:38px!important;height:50px!important}}
+/* Avatar fallback before crop JS runs: always fill the circle. */
+.avatar-frame-image img{object-fit:cover;object-position:center}

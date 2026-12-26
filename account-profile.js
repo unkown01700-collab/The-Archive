@@ -88,10 +88,16 @@
     const scale = Math.max(viewWidth / image.naturalWidth, viewHeight / image.naturalHeight) * crop.zoom * rimScale;
     const renderedWidth = image.naturalWidth * scale;
     const renderedHeight = image.naturalHeight * scale;
-    image.style.width = renderedWidth + 'px';
-    image.style.height = renderedHeight + 'px';
-    image.style.left = (viewWidth / 2 - crop.x * renderedWidth) + 'px';
-    image.style.top = (viewHeight / 2 - crop.y * renderedHeight) + 'px';
+    // Percentage sizing (v602): pixel sizes went stale when the same
+    // avatar rendered at a different size (Settings 54px -> profile
+    // 110px left the image filling only the left half). Percentages
+    // scale with the frame at any size, crop preserved.
+    const widthPercent = renderedWidth / viewWidth * 100;
+    const heightPercent = renderedHeight / viewHeight * 100;
+    image.style.width = widthPercent + '%';
+    image.style.height = heightPercent + '%';
+    image.style.left = (50 - crop.x * widthPercent) + '%';
+    image.style.top = (50 - crop.y * heightPercent) + '%';
     if (wrapper.hasAttribute('data-avatar-editor-drag') && activeCropEditor) {
       activeCropEditor.crop = crop;
       wrapper.dataset.avatarCropZoom = String(crop.zoom);
@@ -114,6 +120,7 @@
         if (avatarFrameResizeObserver) avatarFrameResizeObserver.observe(image.closest('.avatar-frame-image'));
       }
       if (image.complete) applyAvatarImage(image);
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => applyAvatarImage(image));
     });
   }
 
