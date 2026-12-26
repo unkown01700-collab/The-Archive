@@ -4362,3 +4362,20 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   body.progression-page-active .progression-detail-art img.progression-detail-cup{object-fit:contain!important;object-position:center!important}
   body.progression-page-active .progression-trophy-grid{max-height:calc(100dvh - 600px)!important}
 }
+
+/* v605 trophy-big: mobile canvas was back small + centered with empty
+   left. Root cause: .progression-trophy-details is flex-column with
+   align-items:center (PC rule), so .progression-trophy-detail-main
+   shrink-wraps to content and centers in the panel; the art's 44%
+   was 44% of that shrunken row, not of the panel. Force the details
+   panel to stretch, the row full width from the left edge, and the
+   art a fixed 48% of the full row. Same size every trophy, full cup
+   contain, no crop. Mobile only, PC untouched. */
+@media(max-width:650px){
+  body.progression-page-active .progression-trophy-details{align-items:stretch!important;text-align:left!important}
+  body.progression-page-active .progression-trophy-detail-main{display:flex!important;width:100%!important;max-width:none!important;margin:0!important;justify-content:flex-start!important;align-items:flex-start!important;gap:12px!important;box-sizing:border-box!important}
+  body.progression-page-active .progression-trophy-detail-main>.progression-detail-art{flex:0 0 48%!important;width:48%!important;min-width:48%!important;max-width:48%!important;height:auto!important;aspect-ratio:3/4!important;margin:0!important;align-self:flex-start!important;box-sizing:border-box!important;position:relative!important;overflow:hidden!important;background:#000!important}
+  body.progression-page-active .progression-trophy-detail-main>.progression-detail-art img.progression-detail-cup{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important;object-position:center!important;transform:none!important}
+  body.progression-page-active .progression-trophy-detail-main>.progression-trophy-detail-info{flex:1 1 0!important;min-width:0!important;width:auto!important;margin:0!important}
+  body.progression-page-active .progression-trophy-grid{max-height:calc(100dvh - 640px)!important}
+}
