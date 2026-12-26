@@ -4295,3 +4295,17 @@ body.progression-page-active .progression-detail-art.rarity-reality-breaker img.
 .badge.completed-badge{background:linear-gradient(110deg,#14532d,#15803d 45%,#22c55e)!important;color:#f0fff4!important;border:1px solid #f8fff9d9!important;box-shadow:inset 0 0 0 1px #ffffff33,inset 0 1px #bbf7d066,0 0 9px #22c55e55!important;text-shadow:0 1px 2px #052e16;white-space:nowrap}
 .collection-grid .collection-entry .collection-badges{flex-wrap:wrap;row-gap:4px}
 .badge.complete-adaptation-badge{background:linear-gradient(110deg,#042f2e,#0f766e 48%,#14b8a6)!important;color:#f0fdfa!important;border:1px solid #f8fff9d9!important;box-shadow:inset 0 0 0 1px #ffffff33,inset 0 1px #99f6e466,0 0 9px #14b8a655!important;text-shadow:0 1px 2px #042f2e;white-space:nowrap}
+
+/* v595 rank-colors: SSS fiery red, S legendary gold, A epic, B rare; C/D stay */
+.badge.rank-sss{background:linear-gradient(110deg,#7f1d1d,#dc2626 48%,#f97316)!important;color:#fff7ed!important;border:1px solid #f8fff9d9!important;box-shadow:inset 0 0 0 1px #ffffff33,inset 0 1px #fed7aa66,0 0 10px #ef444466!important;text-shadow:0 1px 2px #450a0a;white-space:nowrap}
+.badge.rank-s{background:linear-gradient(110deg,#713f12,#d99a16 45%,#facc15)!important;color:#2a1c02!important;border:1px solid #f8fff9d9!important;box-shadow:inset 0 0 0 1px #ffffff33,inset 0 1px #fef9c366,0 0 9px #e8c24f55!important;text-shadow:0 1px 1px #fef9c388;white-space:nowrap}
+.badge.rank-a{background:linear-gradient(110deg,#3b0764,#8b2fd9 48%,#b06fe8)!important;color:#faf5ff!important;border:1px solid #f8fff9d9!important;box-shadow:inset 0 0 0 1px #ffffff33,inset 0 1px #e9d5ff66,0 0 9px #8b2fd955!important;text-shadow:0 1px 2px #2e1065;white-space:nowrap}
+.badge.rank-b{background:linear-gradient(110deg,#082f49,#1e7fd9 48%,#4fa8e8)!important;color:#f0f9ff!important;border:1px solid #f8fff9d9!important;box-shadow:inset 0 0 0 1px #ffffff33,inset 0 1px #bae6fd66,0 0 9px #1e7fd955!important;text-shadow:0 1px 2px #082f49;white-space:nowrap}
+.anime-entry-details .anime-rank-stat.rank-sss{border-color:#ef4444!important;box-shadow:0 0 12px #ef444444}
+.anime-entry-details .anime-rank-stat.rank-sss strong{color:#fca5a5!important;text-shadow:0 0 12px #ef444488}
+.anime-entry-details .anime-rank-stat.rank-s{border-color:#e8c24f!important;box-shadow:0 0 12px #d99a1644}
+.anime-entry-details .anime-rank-stat.rank-s strong{color:#facc15!important;text-shadow:0 0 12px #d99a1688}
+.anime-entry-details .anime-rank-stat.rank-a{border-color:#b06fe8!important;box-shadow:0 0 12px #8b2fd944}
+.anime-entry-details .anime-rank-stat.rank-a strong{color:#d8b4fe!important;text-shadow:0 0 12px #8b2fd988}
+.anime-entry-details .anime-rank-stat.rank-b{border-color:#4fa8e8!important;box-shadow:0 0 12px #1e7fd944}
+.anime-entry-details .anime-rank-stat.rank-b strong{color:#7dd3fc!important;text-shadow:0 0 12px #1e7fd988}
