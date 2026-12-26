@@ -269,3 +269,32 @@ body.friends-page-active main>#view{display:flow-root;width:100%;max-width:none;
 body:has(.friend-archive-page.friend-view-profile){overflow:hidden;overscroll-behavior:none}
 body:has(.friend-archive-page.friend-view-profile)>.sidebar{z-index:0}
 }
+
+/* v601 mobile Friends main page, native: the polished stacked layout
+   used to depend on app.js text-tagging (v493), which bails out when
+   the Friend Profile panel has no View Profile/Message buttons --
+   exactly the real-data zero-friends state -- so nothing was tagged
+   and the PC side-by-side columns squeezed onto the phone (vertical
+   name, huge empty list panel). These rules key off the native
+   classes instead, so they hold with 0 or 100 friends. PC untouched:
+   everything is inside max-width:650px. */
+@media(max-width:650px){
+.friends-main-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"summary" "list" "side";grid-template-rows:auto auto auto}
+.friends-summary{width:100%}
+.friends-list-panel{height:auto;min-height:0;width:100%;max-width:100%;box-sizing:border-box}
+.friends-grid{grid-template-columns:minmax(0,1fr);flex:none;max-height:52dvh}
+.friends-grid .friends-empty{padding:18px 12px;text-align:center}
+.friends-side-column{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;width:100%;max-width:100%}
+.friends-profile-panel{display:none}
+.friends-requests-panel{width:100%;max-width:100%;box-sizing:border-box}
+.friends-connection-tabs{display:flex;flex-wrap:wrap;gap:10px}
+.friends-connection-tab{white-space:nowrap}
+.friends-card-copy>strong,.friends-request-copy>strong,.friends-user-result-copy>strong{overflow-wrap:normal;word-break:normal}
+.friends-card-copy .friends-username,.friends-request-copy .friends-username,.friends-user-result-copy .friends-username{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.friends-user-result{flex-wrap:wrap}
+.friends-user-result-copy{flex:1 1 140px}
+.friends-user-result-actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.friends-user-result-actions button{white-space:nowrap}
+.friends-request-row{flex-wrap:wrap}
+.friends-request-copy{flex:1 1 140px}
+}

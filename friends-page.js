@@ -1060,6 +1060,20 @@
       const friend = event.target.closest('[data-friends-select]');
       if (friend) {
         selectedFriendId = friend.dataset.friendsSelect;
+        /* v601: mobile has no side profile panel (hidden in
+           friends-page.css), so a card tap opens the full-profile
+           popup natively instead of relying on the app.js v493
+           text-tagging hack, which never tags in the zero-friends
+           real-data state. PC keeps select-then-panel. */
+        if (window.matchMedia('(max-width: 650px)').matches && state.friends.includes(selectedFriendId)) {
+          friendsArchiveNavigationStack = [];
+          friendsArchiveRelatedCollapsed.clear();
+          friendsArchiveRelatedExpanded.clear();
+          friendsPageView = { kind: 'profile', personId: selectedFriendId };
+          renderFriendPage(root);
+          loadPersonDetails(selectedFriendId);
+          return;
+        }
         updateTabContent(root);
         return;
       }
