@@ -3524,6 +3524,11 @@ body.settings-page:has(#catalog-management) .settings-content{display:flex!impor
    collection) -- active state matches the franchise filter purple. */
 #catalog-management [data-catalog-action="find-orphans"].is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7)!important;color:#fff!important;border-color:#c084fc!important}
 
+/* v573: missing-max finder (Master Catalog Management, PC only) --
+   active state matches the orphan finder; hidden on mobile. */
+#catalog-management [data-catalog-action="find-missing-max"].is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7)!important;color:#fff!important;border-color:#c084fc!important}
+@media(max-width:650px){#catalog-management [data-catalog-action="find-missing-max"]{display:none!important}}
+
 /* v522: PC Data & Backups redesign (Klaus) -- first two panels in
    the left half, Automatic recovery points alone in the right half
    extending to the bottom, no page scroll. Bottom gap below the
