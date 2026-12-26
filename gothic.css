@@ -4169,3 +4169,38 @@ body.progression-page-active .progression-trophy-row.is-popup-highlight{animatio
    Applies locked (grey) and unlocked alike; other rarities unchanged. */
 body.progression-page-active .progression-detail-art.rarity-reality-breaker{overflow:hidden}
 body.progression-page-active .progression-detail-art.rarity-reality-breaker img.progression-detail-cup{transform:translateY(-7%) scale(1.35);transform-origin:center}
+
+/* v589: franchise line on personal details (Klaus), PC + mobile.
+   Gaming: Released · edition · platform, then Franchise · name, labels.
+   DLC: Released, Franchise · name (replaces video/date line), labels.
+   Anime: Aired, Watch Time, Franchise · name, labels, progress.
+   Movies: Released · edition, Franchise · name, Watch Time, labels.
+   No franchise assigned: line omitted, spacing collapses cleanly. */
+.detail-franchise-line{font-size:calc((12px) * var(--archive-ui-scale,1));color:#bca6cf;margin:0}
+@media(max-width:650px){
+ .gaming-entry-details .game-detail-heading:has(>.gaming-detail-franchise-line)>.game-detail-edition{margin:0 0 6px}
+ .gaming-entry-details .gaming-detail-franchise-line{order:4;margin:0 0 9px}
+ .gaming-entry-details .game-detail-heading>.game-detail-badges{order:5}
+ .gaming-entry-details .game-detail-heading-actions{order:6}
+ .dlc-entry-details .dlc-detail-franchise-line{order:3;margin:0 0 9px}
+ .anime-entry-details .game-detail-heading:has(>.anime-detail-franchise-line)>.anime-detail-watch-line{margin:0 0 6px}
+ .anime-entry-details .anime-detail-franchise-line{order:4;margin:0 0 9px}
+ .anime-entry-details .game-detail-heading>.game-detail-badges{order:5}
+ .anime-entry-details .game-detail-heading>.game-detail-progress{order:6}
+ .movie-entry-details .movie-detail-franchise-line{order:3;margin:0 0 6px}
+}
+@media(min-width:651px){
+ .gaming-entry-details .game-detail-heading{grid-template-rows:auto minmax(0,1fr) auto auto auto}
+ .gaming-entry-details .game-detail-heading:has(>.gaming-detail-franchise-line)>.game-detail-meta-line{margin:0 0 6px}
+ .gaming-entry-details .gaming-detail-franchise-line{grid-column:1;grid-row:4;align-self:end;margin:0 0 9px}
+ .gaming-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:5;align-self:end;margin:0}
+ .gaming-entry-details .game-detail-heading-actions{grid-column:2;grid-row:3/6;align-self:end;justify-self:end;margin:0}
+ .dlc-entry-details .dlc-detail-franchise-line{grid-column:1;grid-row:4;align-self:end;margin:0 0 9px}
+ .anime-entry-details .game-detail-heading{grid-template-rows:auto minmax(0,1fr) auto auto auto auto auto}
+ .anime-entry-details .game-detail-heading:has(>.anime-detail-franchise-line)>.anime-detail-watch-line{margin:0 0 6px}
+ .anime-entry-details .anime-detail-franchise-line{grid-column:1;grid-row:5;align-self:end;margin:0 0 9px}
+ .anime-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:6;align-self:end;margin:0}
+ .anime-entry-details .game-detail-heading>.game-detail-progress{grid-column:1;grid-row:7;align-self:end;margin:7px 0 0}
+ .anime-entry-details .game-detail-heading-actions{grid-column:2;grid-row:3/8;align-self:end;justify-self:end;margin:0}
+ .movie-entry-details .movie-detail-franchise-line{grid-column:1;grid-row:4;align-self:end;margin:0 0 6px}
+}
