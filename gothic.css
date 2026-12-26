@@ -4290,3 +4290,8 @@ body.progression-page-active .progression-detail-art.rarity-reality-breaker img.
  .movie-entry-details .movie-detail-watch-line{order:4!important;margin:0 0 9px}
  .movie-entry-details .game-detail-heading>.game-detail-badges{order:5!important}
 }
+
+/* v594 completed-green: Completed + Complete Adaptation lively green */
+.badge.completed-badge{background:linear-gradient(110deg,#14532d,#15803d 45%,#22c55e)!important;color:#f0fff4!important;border:1px solid #f8fff9d9!important;box-shadow:inset 0 0 0 1px #ffffff33,inset 0 1px #bbf7d066,0 0 9px #22c55e55!important;text-shadow:0 1px 2px #052e16;white-space:nowrap}
+.collection-grid .collection-entry .collection-badges{flex-wrap:wrap;row-gap:4px}
+.badge.complete-adaptation-badge{background:linear-gradient(110deg,#042f2e,#0f766e 48%,#14b8a6)!important;color:#f0fdfa!important;border:1px solid #f8fff9d9!important;box-shadow:inset 0 0 0 1px #ffffff33,inset 0 1px #99f6e466,0 0 9px #14b8a655!important;text-shadow:0 1px 2px #042f2e;white-space:nowrap}
