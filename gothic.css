@@ -4109,3 +4109,50 @@ html body dialog#editor form#entry-form input.anime-progress-current{font-size:1
   body.progression-page-active .progression-trophy-row-state,
   body.progression-page-active .progression-trophy-row-xp{display:none!important}
 }
+
+/* v581 Trophy Cabinet mobile: detail on top as a horizontal row
+   (shrunk art canvas left, trophy info right), full-width rarity
+   names list below scrolling in the remaining height, same row
+   design as PC v579. PC unchanged (wrappers are display:contents). */
+body.progression-page-active .progression-trophy-detail-main,
+body.progression-page-active .progression-trophy-detail-info{display:contents}
+body.progression-page-active .progression-trophy-detail-pills{display:none}
+@media(max-width:650px){
+  body.progression-page-active .progression-trophy-layout{display:flex!important;flex-direction:column!important;gap:8px!important;padding:8px!important;align-items:stretch!important}
+  body.progression-page-active .progression-trophy-details{order:-1;position:static!important;max-height:none!important;min-height:0!important;overflow:visible!important;padding:10px!important}
+  body.progression-page-active .progression-trophy-detail-main{display:flex!important;gap:12px;align-items:flex-start}
+  body.progression-page-active .progression-trophy-detail-info{display:block!important;flex:1 1 auto;min-width:0}
+  body.progression-page-active .progression-detail-art{flex:0 0 36%!important;width:36%!important;aspect-ratio:1.05/1!important;height:auto!important}
+  body.progression-page-active .progression-detail-art img.progression-detail-cup{width:62%!important;height:88%!important}
+  body.progression-page-active .progression-detail-art img.progression-detail-lock{width:36%!important}
+  body.progression-page-active .progression-detail-state-overlay,
+  body.progression-page-active .progression-detail-xp-overlay{display:none!important}
+  body.progression-page-active .progression-trophy-detail-pills{display:flex!important;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+  body.progression-page-active .progression-trophy-detail-pills .progression-trophy-row-state{display:inline-block!important;padding:3px 10px;border:1px solid #753b97;border-radius:999px;background:#140a1e;font-size:12.5px;line-height:1.15}
+  body.progression-page-active .progression-trophy-detail-pills .progression-trophy-row-state.is-unclaimed{border-color:#c9a227;color:#f3c642}
+  body.progression-page-active .progression-trophy-detail-pills .progression-trophy-row-state.is-earned{border-color:#3f7d3f;color:#7dd87d}
+  body.progression-page-active .progression-trophy-detail-pills .progression-trophy-row-state.is-locked{border-color:#4a3a5c;color:#9d8ab0}
+  body.progression-page-active .progression-trophy-detail-xp{padding:3px 10px;border:1px solid #c9a227;border-radius:999px;background:#140a1e;color:#f3c642;font-size:12.5px;line-height:1.15}
+  body.progression-page-active .progression-trophy-details h3{font-size:20px!important;margin:0 0 4px!important;text-align:left!important}
+  body.progression-page-active .progression-trophy-details p{font-size:14px!important;margin:3px 0 8px!important;text-align:left!important}
+  body.progression-page-active .progression-trophy-details .progression-trophy-claim{width:100%!important;margin-top:2px!important}
+  body.progression-page-active .progression-trophy-grid{display:flex!important;flex-direction:column!important;gap:18px!important;min-width:0!important;max-height:calc(100dvh - 540px)!important;min-height:220px!important;overflow-y:auto!important;overscroll-behavior:contain;padding:2px 4px 12px 2px!important}
+  body.progression-page-active .progression-trophy-rarity-section{display:block!important;min-width:0}
+  body.progression-page-active .progression-trophy-rarity-heading{display:flex!important;align-items:baseline;gap:8px;margin:0 0 8px;padding:0 2px 6px;border-bottom:1px solid #4d2b63;color:#f4e8f8;font:600 21px/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.02em}
+  body.progression-page-active .progression-trophy-rarity-heading .progression-numeral{color:#b99bc8;font-size:14px}
+  body.progression-page-active .progression-trophy-rarity-rows{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
+  body.progression-page-active .progression-trophy-row{display:flex!important;align-items:center;gap:8px;min-height:44px;height:auto!important;padding:7px 10px!important;border:1px solid #45265e;border-radius:8px;background:linear-gradient(145deg,#130c1b,#0b0812);cursor:pointer;text-align:left;flex:0 0 auto!important}
+  body.progression-page-active .progression-trophy-row.is-unclaimed{border-color:#8a6d1d!important;box-shadow:none}
+  body.progression-page-active .progression-trophy-row.is-selected{outline:2px solid #b46ae0!important;outline-offset:-2px;background:linear-gradient(160deg,#2c1845,#150c22)!important}
+  body.progression-page-active .progression-trophy-row>strong{flex:1 1 auto;min-width:0;height:auto!important;min-height:0!important;padding:0!important;justify-content:flex-start!important;text-align:left!important;font-size:15.5px!important;line-height:1.12!important;overflow:visible!important}
+  body.progression-page-active .progression-trophy-row>strong.name-medium{font-size:15px!important}
+  body.progression-page-active .progression-trophy-row>strong.name-long{font-size:14px!important}
+  body.progression-page-active .progression-trophy-row>strong.name-xlong{font-size:13px!important}
+  body.progression-page-active .progression-trophy-row.is-locked>strong{opacity:.55}
+  body.progression-page-active .progression-trophy-row-state{display:inline-block!important;flex:0 0 auto;padding:3px 9px;border:1px solid #753b97;border-radius:999px;background:#140a1e;font-size:12px;line-height:1.15}
+  body.progression-page-active .progression-trophy-row-state.is-unclaimed{border-color:#c9a227;color:#f3c642}
+  body.progression-page-active .progression-trophy-row-state.is-earned{border-color:#3f7d3f;color:#7dd87d}
+  body.progression-page-active .progression-trophy-row-state.is-locked{border-color:#4a3a5c;color:#9d8ab0}
+  body.progression-page-active .progression-trophy-row-xp{display:inline-block!important;flex:0 0 auto;min-width:58px;text-align:right;color:#f3c642;font-size:13px}
+  body.progression-page-active .progression-trophy-row.is-locked .progression-trophy-row-xp{color:#9d8ab0}
+}
