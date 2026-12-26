@@ -4049,3 +4049,13 @@ html body dialog#editor form#entry-form input.anime-progress-current{font-size:1
    wraps instead of squeezing Platinum; badges keep natural size. */
 .collection-grid .collection-entry .collection-badges:has(>.card-history-label){flex-wrap:wrap;width:100%;max-width:100%;row-gap:4px}
 .collection-grid .collection-entry .collection-badges:has(>.card-history-label)>.badge{flex:0 0 auto}
+
+/* v575 platform checkboxes phase 1: tick-multiple platform grid in
+   Gaming edit (normal accounts see only this; developer also keeps
+   the old written Platform field above it until phase 2). */
+#entry-form .platform-field:not([hidden]){display:block;grid-column:1/-1}
+#entry-form .platform-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:2px 12px}
+#entry-form .platform-options .check{display:flex;align-items:center;gap:7px;margin:0;padding:7px 6px;cursor:pointer;border-radius:8px}
+#entry-form .platform-options .check:active{background:rgba(150,90,200,.16)}
+#entry-form .platform-options input[type="checkbox"]{width:17px;height:17px;flex:0 0 auto;accent-color:#9b59d0;cursor:pointer}
+@media(max-width:650px){#entry-form .platform-options{grid-template-columns:repeat(2,minmax(0,1fr))}#entry-form .platform-options .check{padding:9px 6px}}

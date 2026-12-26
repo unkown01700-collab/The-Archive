@@ -899,7 +899,10 @@
      Anime Movies fixed watch time). 0H counts as set (WWE mains).
      PC only (hidden on mobile in gothic.css); the count is the total
      across all four collections, the list still honours the
-     collection / publication / search filters. */
+     collection / publication / search filters. Upcoming and ongoing
+     entries ARE listed (v574 exclusion rejected by Klaus): they still
+     need a max set, e.g. One Piece capped at its aired episodes, so
+     nobody can enter thousands. */
   function recordMissingMax(record){
     const collectionId=getCollectionId(record?.collectionId);
     if(collectionId==='gaming'||collectionId==='dlc')return !canonicalMaxCompletion(record.maxCompletionTime);
@@ -907,24 +910,24 @@
     if(collectionId==='anime movies'){const minutes=Number(record.fixedWatchTimeMinutes);return !(Number.isSafeInteger(minutes)&&minutes>0)}
     return false;
   }
-  function missingMaxCount(){return catalog.filter(recordMissingMax).length}
+  function missingMaxCount(){return catalog.filter(record=>recordMissingMax(record)).length}
   function toggleMissingMaxFilter(){
     missingMaxOnly=!missingMaxOnly;error='';
     if(missingMaxOnly){
-      const missing=catalog.filter(recordMissingMax);
+      const missing=catalog.filter(record=>recordMissingMax(record));
       const breakdown=collections.map(([id,label])=>{
         const count=missing.filter(record=>getCollectionId(record.collectionId)===id).length;
         return count?label+' '+count:'';
       }).filter(Boolean).join(' \u00b7 ');
       bulkMessage=missing.length
         ?'Missing max: '+missing.length+' catalog entr'+(missing.length===1?'y':'ies')+(breakdown?' ('+breakdown+')':'')+' still missing their cap. Set it in Edit (or in your collection, then Bulk add); click the button again to show all.'
-        :'Missing max: none \u2014 all '+catalog.length.toLocaleString()+' catalog entries have their max set.';
-      if(typeof toast==='function')toast(missing.length?'Missing max: '+missing.length+' catalog entr'+(missing.length===1?'y':'ies')+' \u2014 listed below.':'All entries have their max set.');
+        :'Missing max: none \u2014 every catalog entry has its max set.';
+      if(typeof toast==='function')toast(missing.length?'Missing max: '+missing.length+' catalog entr'+(missing.length===1?'y':'ies')+' \u2014 listed below.' :'Every catalog entry has its max set.');
     }else bulkMessage='';
     renderList();renderStatus();
   }
   function visibleEntries(orphans){const query=normalize(search),orphanSet=orphanOnly?(orphans||orphanCatalogIds()):null;return catalog.filter(record=>(!orphanSet||orphanSet.has(record.catalogId))&&(!missingMaxOnly||recordMissingMax(record))&&(filter==='all'||getCollectionId(record.collectionId)===filter)&&(visibility==='all'||(visibility==='published'?record.published!==false:record.published===false))&&(!query||normalize(record.title).includes(query)||normalize(catalogFranchiseName(record)).includes(query))).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{sensitivity:'base'}))}
-  function renderList(){const root=document.querySelector('[data-catalog-list]');if(!root)return;const orphans=orphanCatalogIds(),orphanButton=document.querySelector('[data-catalog-action="find-orphans"]');if(orphanButton){orphanButton.classList.toggle('is-active',orphanOnly);orphanButton.setAttribute('aria-pressed',String(orphanOnly));orphanButton.textContent=orphanOnly?'Showing not in my collection ('+orphans.size+') \u2014 show all':'Find not in my collection'+(catalog.length?' ('+orphans.size+')':'')}const missingButton=document.querySelector('[data-catalog-action="find-missing-max"]'),missingTotal=catalog.length?missingMaxCount():0;if(missingButton){missingButton.classList.toggle('is-active',missingMaxOnly);missingButton.setAttribute('aria-pressed',String(missingMaxOnly));missingButton.textContent=missingMaxOnly?'Showing missing max ('+missingTotal+') \u2014 show all':'Missing max'+(catalog.length?' ('+missingTotal+')':'')}const records=visibleEntries(orphans);root.innerHTML=records.length?records.map(record=>`<article class="catalog-management-row"><span class="catalog-management-row-art">${artworkPath(record)}</span><span class="catalog-management-row-copy"><strong>${esc(record.title)}</strong><small>${esc(labelFor(getCollectionId(record.collectionId)))}${record.releaseYear?` · ${esc(record.releaseYear)}`:''}${catalogFranchiseName(record)?` · ${esc(catalogFranchiseName(record))}`:''} · ${record.published===false?'Unpublished':'Published'}</small></span><span class="catalog-management-row-actions"><button type="button" data-catalog-action="edit" data-catalog-id="${esc(record.catalogId)}">Edit</button><button type="button" data-catalog-action="${record.published===false?'restore':'unpublish'}" data-catalog-id="${esc(record.catalogId)}">${record.published===false?'Publish':'Unpublish'}</button><button type="button" class="danger" data-catalog-action="delete" data-catalog-id="${esc(record.catalogId)}">Delete</button></span></article>`).join(''):'<p class="catalog-management-empty">'+(missingMaxOnly&&!missingTotal?'All entries have their max set.':orphanOnly?'Every catalog entry is in your personal collection.':'No matching catalog entries.')+'</p>'}
+  function renderList(){const root=document.querySelector('[data-catalog-list]');if(!root)return;const orphans=orphanCatalogIds(),orphanButton=document.querySelector('[data-catalog-action="find-orphans"]');if(orphanButton){orphanButton.classList.toggle('is-active',orphanOnly);orphanButton.setAttribute('aria-pressed',String(orphanOnly));orphanButton.textContent=orphanOnly?'Showing not in my collection ('+orphans.size+') \u2014 show all':'Find not in my collection'+(catalog.length?' ('+orphans.size+')':'')}const missingButton=document.querySelector('[data-catalog-action="find-missing-max"]'),missingTotal=catalog.length?missingMaxCount():0;if(missingButton){missingButton.classList.toggle('is-active',missingMaxOnly);missingButton.setAttribute('aria-pressed',String(missingMaxOnly));missingButton.textContent=missingMaxOnly?'Showing missing max ('+missingTotal+') \u2014 show all':'Missing max'+(catalog.length?' ('+missingTotal+')':'')}const records=visibleEntries(orphans);root.innerHTML=records.length?records.map(record=>`<article class="catalog-management-row"><span class="catalog-management-row-art">${artworkPath(record)}</span><span class="catalog-management-row-copy"><strong>${esc(record.title)}</strong><small>${esc(labelFor(getCollectionId(record.collectionId)))}${record.releaseYear?` · ${esc(record.releaseYear)}`:''}${catalogFranchiseName(record)?` · ${esc(catalogFranchiseName(record))}`:''} · ${record.published===false?'Unpublished':'Published'}</small></span><span class="catalog-management-row-actions"><button type="button" data-catalog-action="edit" data-catalog-id="${esc(record.catalogId)}">Edit</button><button type="button" data-catalog-action="${record.published===false?'restore':'unpublish'}" data-catalog-id="${esc(record.catalogId)}">${record.published===false?'Publish':'Unpublish'}</button><button type="button" class="danger" data-catalog-action="delete" data-catalog-id="${esc(record.catalogId)}">Delete</button></span></article>`).join(''):'<p class="catalog-management-empty">'+(missingMaxOnly&&!missingTotal?'Every catalog entry has its max set.':orphanOnly?'Every catalog entry is in your personal collection.':'No matching catalog entries.')+'</p>'}
   function statusOptions(current){const set=[...adaptationOptions,...(Array.isArray(current)?current:[])];return [...new Set(set)].map(value=>`<label class="catalog-management-check"><input type="checkbox" name="adaptationStatuses" value="${esc(value)}" ${(editorState.draft.adaptationStatuses||[]).includes(value)?'checked':''}>${esc(value)}</label>`).join('')}
   function selectOptions(rows,value,placeholder){return `<option value="">${esc(placeholder)}</option>${rows.map(row=>`<option value="${esc(row.catalogId)}" ${String(value||'')===String(row.catalogId)?'selected':''}>${esc(row.title)}${row.releaseYear?` (${esc(row.releaseYear)})`:''}</option>`).join('')}`}
   function relationIds(key){
