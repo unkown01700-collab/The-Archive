@@ -4065,3 +4065,47 @@ html body dialog#editor form#entry-form input.anime-progress-current{font-size:1
 .toolbar .platform-check-button{flex:0 0 auto;white-space:nowrap;padding:8px 12px;border:1px solid #693780;border-radius:6px;color:#f6ecff;font-size:calc((13px) * var(--archive-ui-scale,1));cursor:pointer}
 .toolbar .platform-check-button.is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7);color:#fff;border-color:#c084fc}
 @media(max-width:650px){.toolbar .platform-check-button{display:none!important}}
+
+/* v579 Trophy Cabinet PC list: trophy names grouped by rarity sections
+   (like years in a doc) instead of a grid of identical cup art; detail
+   cup scaled down with a shorter canvas (less empty top space).
+   Mobile (<=650px) keeps its existing name-list + detail layout. */
+@media(min-width:651px){
+  body.progression-page-active .progression-trophy-grid{display:flex!important;flex-direction:column;gap:20px;align-content:start;padding:2px 6px 14px 2px}
+  body.progression-page-active .progression-trophy-rarity-section{min-width:0}
+  body.progression-page-active .progression-trophy-rarity-heading{display:flex;align-items:baseline;gap:10px;margin:0 0 9px;padding:0 2px 7px;border-bottom:1px solid #4d2b63;color:#f4e8f8;font:600 24px/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.02em}
+  body.progression-page-active .progression-trophy-rarity-heading .progression-numeral{color:#b99bc8;font-size:16px}
+  body.progression-page-active .progression-trophy-rarity-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  body.progression-page-active .progression-trophy-row{display:flex!important;align-items:center;gap:10px;min-height:46px;height:auto;padding:8px 12px;border:1px solid #45265e;border-radius:8px;background:linear-gradient(145deg,#130c1b,#0b0812);cursor:pointer;text-align:left}
+  body.progression-page-active .progression-trophy-row:hover{border-color:#7b3fa8}
+  body.progression-page-active .progression-trophy-row.is-unclaimed{border-color:#8a6d1d;box-shadow:none}
+  body.progression-page-active .progression-trophy-row.is-selected{outline:2px solid #b46ae0;outline-offset:-2px;background:linear-gradient(160deg,#2c1845,#150c22)}
+  body.progression-page-active .progression-trophy-row>strong{flex:1 1 auto;min-width:0;height:auto;padding:0;justify-content:flex-start;text-align:left;font-size:17.5px;line-height:1.12;overflow:visible}
+  body.progression-page-active .progression-trophy-row>strong.name-medium{font-size:16.5px}
+  body.progression-page-active .progression-trophy-row>strong.name-long{font-size:15.5px}
+  body.progression-page-active .progression-trophy-row>strong.name-xlong{font-size:14.5px}
+  body.progression-page-active .progression-trophy-row.is-locked>strong{opacity:.55}
+  body.progression-page-active .progression-trophy-row-state{flex:0 0 auto;padding:3px 10px;border:1px solid #753b97;border-radius:999px;background:#140a1e;font-size:12.5px;line-height:1.15}
+  body.progression-page-active .progression-trophy-row-state.is-unclaimed{border-color:#c9a227;color:#f3c642}
+  body.progression-page-active .progression-trophy-row-state.is-earned{border-color:#3f7d3f;color:#7dd87d}
+  body.progression-page-active .progression-trophy-row-state.is-locked{border-color:#4a3a5c;color:#9d8ab0}
+  body.progression-page-active .progression-trophy-row-xp{flex:0 0 auto;min-width:64px;text-align:right;color:#f3c642;font-size:14px}
+  body.progression-page-active .progression-trophy-row.is-locked .progression-trophy-row-xp{color:#9d8ab0}
+  /* Detail art: canvas aspect 2/3 -> ~1.05/1 (about a third shorter,
+     empty top space gone), cup 88% -> 62% wide so it stays sharp. */
+  body.progression-page-active .progression-detail-art{aspect-ratio:1.05/1!important;height:auto!important}
+  body.progression-page-active .progression-detail-art .progression-detail-cup{width:62%!important;height:88%!important;max-width:none!important;object-fit:contain!important;object-position:center!important}
+  body.progression-page-active .progression-detail-art img.progression-detail-lock{width:36%!important}
+}
+@media(min-width:651px) and (max-width:1100px){
+  body.progression-page-active .progression-trophy-rarity-rows{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:650px){
+  /* Rows flatten back into the existing mobile name list: no section
+     headings, no status pill / XP in the row (detail shows them). */
+  body.progression-page-active .progression-trophy-rarity-section{display:contents}
+  body.progression-page-active .progression-trophy-rarity-heading{display:none!important}
+  body.progression-page-active .progression-trophy-rarity-rows{display:contents}
+  body.progression-page-active .progression-trophy-row-state,
+  body.progression-page-active .progression-trophy-row-xp{display:none!important}
+}

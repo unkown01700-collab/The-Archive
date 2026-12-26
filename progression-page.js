@@ -1025,11 +1025,24 @@ function progressionTrophiesPanel() {
   const unclaimed = trophies.filter(t => t.status === 'unclaimed');
   const claimAllXP = unclaimed.reduce((sum, t) => sum + trophyClaimXP(t, ledger), 0);
   const stateLabel = { earned: 'Earned', unclaimed: 'Unclaimed', locked: 'Locked' };
-  const cards = filtered.map(trophy => `
-    <article class="progression-trophy-card is-${trophy.status} ${trophyRarityClass(trophy.rarity)} ${selected && trophy.id === selected.id ? 'is-selected' : ''}" data-progression-trophy="${esc(trophy.id)}" role="button" tabindex="0" aria-label="${esc(trophy.name)}, ${esc(trophy.rarity)}, ${stateLabel[trophy.status]}">
-      <span class="progression-trophy-art ${trophyRarityClass(trophy.rarity)}"><img class="progression-trophy-cup" src="${esc(trophyCupURL(trophy.rarity))}" alt="" loading="lazy" draggable="false" decoding="async">${trophy.status === 'locked' ? '<img class="progression-trophy-lock" src="./assets/trophies/lock.png" alt="" loading="lazy" draggable="false" decoding="async">' : `<span class="progression-trophy-state progression-trophy-state-overlay is-${trophy.status}">${stateLabel[trophy.status]}</span>`}</span>
+  // v579: names list grouped by rarity (like years in a doc) instead of
+  // a grid of identical cup art. Rows keep the card class + data hook so
+  // selection/claim logic and the mobile name-list styling are unchanged;
+  // cup art lives only in the detail panel now.
+  const trophyRow = trophy => `
+    <article class="progression-trophy-card progression-trophy-row is-${trophy.status} ${trophyRarityClass(trophy.rarity)} ${selected && trophy.id === selected.id ? 'is-selected' : ''}" data-progression-trophy="${esc(trophy.id)}" role="button" tabindex="0" aria-label="${esc(trophy.name)}, ${esc(trophy.rarity)}, ${stateLabel[trophy.status]}">
       <strong class="${trophy.name.length > 30 || Math.max(...trophy.name.split(' ').map(w => w.length)) > 13 ? 'name-xlong' : trophy.name.length > 24 ? 'name-long' : trophy.name.length > 20 ? 'name-medium' : ''}">${esc(trophy.name)}</strong>
-    </article>`).join('');
+      <span class="progression-trophy-row-state is-${trophy.status}">${stateLabel[trophy.status]}</span>
+      <span class="progression-trophy-row-xp progression-numeral">+${formatProgressionXP(trophyClaimXP(trophy, ledger))} XP</span>
+    </article>`;
+  const raritySections = [...PROGRESSION_RARITY_ORDER, ...new Set(filtered.map(t => t.rarity).filter(r => !PROGRESSION_RARITY_ORDER.includes(r)))]
+    .map(rarity => [rarity, filtered.filter(t => t.rarity === rarity)])
+    .filter(([, rows]) => rows.length);
+  const cards = raritySections.map(([rarity, rows]) => `
+    <section class="progression-trophy-rarity-section ${trophyRarityClass(rarity)}" aria-label="${esc(rarity)} trophies">
+      <h3 class="progression-trophy-rarity-heading">${esc(rarity)} <span class="progression-numeral">(${rows.length})</span></h3>
+      <div class="progression-trophy-rarity-rows">${rows.map(trophyRow).join('')}</div>
+    </section>`).join('');
   const progressText = selected && selected.progress.parts.length
     ? selected.progress.parts.map(p => `${esc(p.label || trophyMetricLabel(p.metric || ''))} · ${formatProgressionXP(Math.floor(p.current * 10) / 10)} / ${formatProgressionXP(p.target)}`).join('<br>')
     : (selected && !selected.progress.evaluable ? 'Tag entries with a franchise in Developer Administration > Franchises to track this trophy.' : '');
