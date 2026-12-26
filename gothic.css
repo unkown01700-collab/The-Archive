@@ -4160,3 +4160,12 @@ body.progression-page-active .progression-trophy-detail-pills{display:none}
 /* v585: brief gold pulse on the trophy row a popup click landed on. */
 @keyframes progression-trophy-popup-pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,182,76,0)}50%{box-shadow:0 0 0 3px rgba(232,182,76,.95),0 0 22px rgba(232,182,76,.55)}}
 body.progression-page-active .progression-trophy-row.is-popup-highlight{animation:progression-trophy-popup-pulse 1.15s ease-in-out 2;border-color:#e8b64c!important}
+
+/* v588: Reality Breaker detail cup scaled up ~1.35x (PC + mobile).
+   Its wide shards/rings fit the canvas width, leaving the cup body much
+   smaller than Divine. Scale about centre and shift up slightly so the
+   cup and REALITY BREAKER base stay fully inside the canvas (the art
+   sits low in its 380x540 frame); shards/rings may touch the edges.
+   Applies locked (grey) and unlocked alike; other rarities unchanged. */
+body.progression-page-active .progression-detail-art.rarity-reality-breaker{overflow:hidden}
+body.progression-page-active .progression-detail-art.rarity-reality-breaker img.progression-detail-cup{transform:translateY(-7%) scale(1.35);transform-origin:center}
