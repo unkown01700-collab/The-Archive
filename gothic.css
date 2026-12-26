@@ -4204,3 +4204,51 @@ body.progression-page-active .progression-detail-art.rarity-reality-breaker img.
  .anime-entry-details .game-detail-heading-actions{grid-column:2;grid-row:3/8;align-self:end;justify-self:end;margin:0}
  .movie-entry-details .movie-detail-franchise-line{grid-column:1;grid-row:4;align-self:end;margin:0 0 6px}
 }
+
+/* v590: Franchise is the 1st line in all four personal details (Klaus);
+   the previous 1st line goes 2nd. Also fixes Gaming franchise missing
+   on PC: the line carried .game-detail-release, which PC Gaming CSS
+   hides (that class is the mobile-only release line) -- class removed
+   in app.js and display forced here. No franchise: line omitted and
+   the empty grid row / flex order collapses cleanly. */
+.detail-franchise-line{display:block}
+@media(max-width:650px){
+ .gaming-entry-details .game-detail-heading-actions{order:0}
+ .gaming-entry-details .gaming-detail-franchise-line{order:2;margin:0 0 6px}
+ .gaming-entry-details .game-detail-heading>.game-detail-edition{order:3;margin:0 0 9px}
+ .gaming-entry-details .game-detail-heading>.game-detail-badges{order:4}
+ .dlc-entry-details .dlc-detail-franchise-line{order:2;margin:0 0 6px}
+ .dlc-entry-details .dlc-detail-release-line{order:3;margin:0 0 9px}
+ .dlc-entry-details .game-detail-heading>.game-detail-badges{order:4}
+ .anime-entry-details .anime-detail-franchise-line{order:2;margin:0 0 6px}
+ .anime-entry-details .anime-detail-airing{order:3;margin:0 0 6px}
+ .anime-entry-details .anime-detail-watch-line{order:4;margin:0 0 9px}
+ .anime-entry-details .game-detail-heading>.game-detail-badges{order:5}
+ .anime-entry-details .game-detail-heading>.game-detail-progress{order:6}
+ .movie-entry-details .movie-detail-franchise-line{order:2;margin:0 0 6px}
+ .movie-entry-details .movie-detail-release-line{order:3;margin:0 0 6px}
+ .movie-entry-details .movie-detail-watch-line{order:4;margin:0 0 9px}
+ .movie-entry-details .game-detail-heading>.game-detail-badges{order:5}
+}
+@media(min-width:651px){
+ .gaming-entry-details .gaming-detail-franchise-line{grid-column:1;grid-row:3;align-self:end;margin:0 0 6px}
+ .gaming-entry-details .game-detail-heading>.game-detail-meta-line{grid-column:1;grid-row:4;align-self:end;margin:0 0 9px}
+ .gaming-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:5;align-self:end;margin:0}
+ .dlc-entry-details .dlc-detail-franchise-line{grid-column:1;grid-row:3;align-self:end;margin:0 0 6px}
+ .dlc-entry-details .dlc-detail-release-line{grid-column:1;grid-row:4;align-self:end;margin:0 0 9px}
+ .dlc-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:5;align-self:end;margin:0}
+ .anime-entry-details .anime-detail-franchise-line{grid-column:1;grid-row:3;align-self:end;margin:0 0 6px}
+ .anime-entry-details .anime-detail-airing{grid-column:1;grid-row:4;align-self:end;margin:0 0 6px}
+ .anime-entry-details .anime-detail-watch-line{grid-column:1;grid-row:5;align-self:end;margin:0 0 9px}
+ .anime-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:6;align-self:end;margin:0}
+ .anime-entry-details .game-detail-heading>.game-detail-progress{grid-column:1;grid-row:7;align-self:end;margin:7px 0 0}
+ .movie-entry-details .movie-detail-franchise-line{grid-column:1;grid-row:3;align-self:end;margin:0 0 6px}
+ .movie-entry-details .movie-detail-release-line{grid-column:1;grid-row:4;align-self:end;margin:0 0 6px}
+ .movie-entry-details .movie-detail-watch-line{grid-column:1;grid-row:5;align-self:end;margin:0 0 9px}
+ .movie-entry-details .game-detail-heading>.game-detail-badges{grid-column:1;grid-row:6;align-self:end;margin:0}
+}
+
+/* v591: Anime details Rank stat box (replaces Completion %; progress bar already shows %). */
+.anime-entry-details .anime-rank-stat strong{max-width:100%;text-align:center;overflow-wrap:anywhere}
+.anime-entry-details .anime-rank-stat.rank-higher-s strong{color:#fff2ff;text-shadow:0 0 10px #bd5cff88}
+@media(max-width:650px){.anime-entry-details .anime-rank-stat strong{font-size:calc((17px) * var(--archive-ui-scale,1))}}
