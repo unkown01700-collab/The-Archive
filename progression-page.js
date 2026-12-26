@@ -623,9 +623,9 @@ function progressionRewardsPanel() {
 
 // ---- Trophy Cabinet engine (349 trophies, locked scaling 2026-12-23 + Legendary franchise 2026-12-24 + gaming years ladder and anime years ladder 2026-12-26) ----
 const TROPHY_CUP_ASSETS = Object.freeze({
-  Common: 'common.png', Uncommon: 'uncommon.png', Rare: 'rare.png', Epic: 'epic.png',
-  Legendary: 'legendary.png', Exotic: 'exotic.png', Mythic: 'mythic.png', Divine: 'divine.png',
-  'Reality Breaker': 'reality-breaker.png', 'King of Destruction': 'king-of-destruction.png',
+  Common: 'common.jpg', Uncommon: 'uncommon.jpg', Rare: 'rare.jpg', Epic: 'epic.jpg',
+  Legendary: 'legendary.jpg', Exotic: 'exotic.jpg', Mythic: 'mythic.jpg', Divine: 'divine.jpg',
+  'Reality Breaker': 'reality-breaker.jpg', 'King of Destruction': 'king-of-destruction.jpg',
 });
 const DIVINE_POTENTIAL_ID = 'trophy-mythic-20';
 function trophyCupURL(rarity) { const f = TROPHY_CUP_ASSETS[rarity]; return f ? `./assets/trophies/${f}` : ''; }

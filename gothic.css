@@ -4309,3 +4309,14 @@ body.progression-page-active .progression-detail-art.rarity-reality-breaker img.
 .anime-entry-details .anime-rank-stat.rank-a strong{color:#d8b4fe!important;text-shadow:0 0 12px #8b2fd988}
 .anime-entry-details .anime-rank-stat.rank-b{border-color:#4fa8e8!important;box-shadow:0 0 12px #1e7fd944}
 .anime-entry-details .anime-rank-stat.rank-b strong{color:#7dd3fc!important;text-shadow:0 0 12px #1e7fd988}
+
+/* v600: trophy art is now full-background JPGs (black bg, base + name
+   plate in the art) replacing cutout cups. Image fills the detail
+   canvas height, black sides blend into the black canvas, nothing
+   cut. Rarity backdrop gradients neutralized; RB 1.35 scale removed;
+   lock overlay + locked grey filter kept. */
+body.progression-page-active .progression-detail-art{background:#000!important}
+body.progression-page-active .progression-detail-art img.progression-detail-cup{width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important;object-position:center!important;transform:none!important;filter:none}
+body.progression-page-active .progression-detail-art.is-locked img.progression-detail-cup{filter:grayscale(1) brightness(.55)}
+.reward-popup-cup{background:#000!important;overflow:hidden}
+.reward-popup-cup img{width:100%!important;height:100%!important;object-fit:contain!important}
