@@ -4350,3 +4350,15 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   body.progression-page-active .progression-detail-art img.progression-detail-cup{object-fit:cover!important}
   body.progression-page-active .progression-trophy-grid{max-height:calc(100dvh - 650px)!important}
 }
+
+/* v604 trophy-fixed: mobile canvas fixed size every trophy. v603
+   align-self:stretch let info length drive canvas height (aspect
+   ignored), cover then cropped cup sides. Now art column fixed 44%,
+   aspect 3/4, height from width only; info flexes beside it. */
+@media(max-width:650px){
+  body.progression-page-active .progression-trophy-detail-main{align-items:flex-start!important}
+  body.progression-page-active .progression-detail-art{flex:0 0 44%!important;width:44%!important;min-width:44%!important;max-width:44%!important;aspect-ratio:3/4!important;height:auto!important;align-self:flex-start!important}
+  body.progression-page-active .progression-trophy-detail-info{flex:1 1 0!important;min-width:0!important}
+  body.progression-page-active .progression-detail-art img.progression-detail-cup{object-fit:contain!important;object-position:center!important}
+  body.progression-page-active .progression-trophy-grid{max-height:calc(100dvh - 600px)!important}
+}
