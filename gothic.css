@@ -4059,3 +4059,9 @@ html body dialog#editor form#entry-form input.anime-progress-current{font-size:1
 #entry-form .platform-options .check:active{background:rgba(150,90,200,.16)}
 #entry-form .platform-options input[type="checkbox"]{width:17px;height:17px;flex:0 0 auto;accent-color:#9b59d0;cursor:pointer}
 @media(max-width:650px){#entry-form .platform-options{grid-template-columns:repeat(2,minmax(0,1fr))}#entry-form .platform-options .check{padding:9px 6px}}
+
+/* v576 platform-check finder (Gaming toolbar, developer + PC only):
+   small toggle beside search/filter/sort; hidden on mobile. */
+.toolbar .platform-check-button{flex:0 0 auto;white-space:nowrap;padding:8px 12px;border:1px solid #693780;border-radius:6px;color:#f6ecff;font-size:calc((13px) * var(--archive-ui-scale,1));cursor:pointer}
+.toolbar .platform-check-button.is-active{background:linear-gradient(135deg,#7b3fe4,#a855f7);color:#fff;border-color:#c084fc}
+@media(max-width:650px){.toolbar .platform-check-button{display:none!important}}
