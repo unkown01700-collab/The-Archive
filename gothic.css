@@ -4252,3 +4252,41 @@ body.progression-page-active .progression-detail-art.rarity-reality-breaker img.
 .anime-entry-details .anime-rank-stat strong{max-width:100%;text-align:center;overflow-wrap:anywhere}
 .anime-entry-details .anime-rank-stat.rank-higher-s strong{color:#fff2ff;text-shadow:0 0 10px #bd5cff88}
 @media(max-width:650px){.anime-entry-details .anime-rank-stat strong{font-size:calc((17px) * var(--archive-ui-scale,1))}}
+
+/* v592: mobile personal details -- Back + Edit Entry above the title in
+   ALL four collections (Klaus). Gaming's actions sit after the labels
+   in the DOM and relied on a plain order:0, which later-loaded sheets
+   (friends-page.css / catalog-management.css load after gothic.css)
+   could override, dropping the buttons below the labels. Pin the full
+   heading order with !important: actions, title, Franchise, other
+   lines, labels, progress. PC unchanged. */
+@media(max-width:650px){
+ .gaming-entry-details .game-detail-heading,
+ .dlc-entry-details .game-detail-heading,
+ .anime-entry-details .game-detail-heading,
+ .movie-entry-details .game-detail-heading{display:flex!important;flex-direction:column!important}
+ .gaming-entry-details .game-detail-heading-actions,
+ .dlc-entry-details .game-detail-heading-actions,
+ .anime-entry-details .game-detail-heading-actions,
+ .movie-entry-details .game-detail-heading-actions{order:0!important;display:flex!important;justify-content:space-between!important;align-items:center;gap:10px;margin:0 0 13px!important}
+ .gaming-entry-details .game-detail-heading>h1,
+ .dlc-entry-details .game-detail-heading>h1,
+ .anime-entry-details .game-detail-heading>h1,
+ .movie-entry-details .game-detail-heading>h1{order:1!important}
+ .gaming-entry-details .gaming-detail-franchise-line{order:2!important;margin:0 0 6px}
+ .gaming-entry-details .game-detail-heading>.game-detail-release{order:3!important;margin:0 0 6px}
+ .gaming-entry-details .game-detail-heading>.game-detail-edition{order:4!important;margin:0 0 9px}
+ .gaming-entry-details .game-detail-heading>.game-detail-badges{order:5!important}
+ .dlc-entry-details .dlc-detail-franchise-line{order:2!important;margin:0 0 6px}
+ .dlc-entry-details .dlc-detail-release-line{order:3!important;margin:0 0 9px}
+ .dlc-entry-details .game-detail-heading>.game-detail-badges{order:4!important}
+ .anime-entry-details .anime-detail-franchise-line{order:2!important;margin:0 0 6px}
+ .anime-entry-details .anime-detail-airing{order:3!important;margin:0 0 6px}
+ .anime-entry-details .anime-detail-watch-line{order:4!important;margin:0 0 9px}
+ .anime-entry-details .game-detail-heading>.game-detail-badges{order:5!important}
+ .anime-entry-details .game-detail-heading>.game-detail-progress{order:6!important}
+ .movie-entry-details .movie-detail-franchise-line{order:2!important;margin:0 0 6px}
+ .movie-entry-details .movie-detail-release-line{order:3!important;margin:0 0 6px}
+ .movie-entry-details .movie-detail-watch-line{order:4!important;margin:0 0 9px}
+ .movie-entry-details .game-detail-heading>.game-detail-badges{order:5!important}
+}
