@@ -828,8 +828,20 @@ function trophyProgress(trophy, metrics = trophyMetrics(), ledger = progressionL
 // trophies do not render, do not count, cannot be claimed (Claim All
 // included), and do not fire the Trophy Earned popup. Their unlock still
 // latches silently, so on reveal they are waiting as Unclaimed.
+// v580: hiding is for OTHER accounts only. The developer account (and
+// offline/local use, which is Klaus's own copy) bypasses it entirely --
+// all 335 trophies visible, counted, claimable, and popup-eligible.
+// Same online/developer test as app.js hideDeveloperControls(), kept
+// self-contained here because this file loads before app.js.
 const TROPHY_REVEAL_AGE = Object.freeze({ Exotic: 400, Mythic: 400, Divine: 500, 'Reality Breaker': 600 });
+function trophyHidingApplies() {
+  const online = window.archiveOnline?.enabled?.() === true
+    || window.ARCHIVE_ONLINE_CONFIG?.onlineEdition === true
+    || window.ARCHIVE_ONLINE_CONFIG?.enabled === true;
+  return online && window.archiveOnline?.isDeveloper !== true;
+}
 function trophyRevealed(trophy, age, status) {
+  if (!trophyHidingApplies()) return true;
   const revealAge = TROPHY_REVEAL_AGE[trophy.rarity];
   return revealAge === undefined || age >= revealAge || status === 'earned';
 }
