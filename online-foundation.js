@@ -270,24 +270,28 @@
     try { localStorage.setItem(artworkHashKey(), JSON.stringify(map)); } catch {}
   }
   const artworkFieldName = field => field === 'coverImage' ? 'cover' : field === 'icon' ? 'icon' : 'home-feature';
-  function artworkPublicUrl(entryId, field, ext) {
-    return `${base}/storage/v1/object/public/artwork/${userId}/${encodeURIComponent(entryId)}-${artworkFieldName(field)}.${ext}`;
+  function artworkPublicUrl(entryId, field, ext, hash) {
+    // v599: versioned filename (content hash) so a changed cover gets a new
+    // URL and the service worker can cache artwork forever without
+    // revalidating. Existing unversioned URLs in archives keep working.
+    const version = hash ? '-' + String(hash).split(':')[0] : '';
+    return `${base}/storage/v1/object/public/artwork/${userId}/${encodeURIComponent(entryId)}-${artworkFieldName(field)}${version}.${ext}`;
   }
   async function uploadArtwork(dataUrl, entryId, field, hashes) {
     const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(dataUrl || '');
     if (!match) fail('Artwork is not a supported image.');
     const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
-    const url = artworkPublicUrl(entryId, field, ext);
     const hash = artworkHash(dataUrl);
+    const url = artworkPublicUrl(entryId, field, ext, hash);
     const key = `${entryId}:${field}`;
     if (hashes && hashes[key] === hash) return url; // unchanged since last upload
     const binary = atob(match[2]);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
     const token = await accessToken();
-    const response = await fetch(`${base}/storage/v1/object/artwork/${userId}/${encodeURIComponent(entryId)}-${artworkFieldName(field)}.${ext}`, {
+    const response = await fetch(`${base}/storage/v1/object/artwork/${userId}/${encodeURIComponent(entryId)}-${artworkFieldName(field)}-${hash.split(':')[0]}.${ext}`, {
       method: 'POST', cache: 'no-store',
-      headers: { apikey: config.anonKey, Authorization: `Bearer ${token}`, 'Content-Type': `image/${match[1].toLowerCase()}`, 'x-upsert': 'true' },
+      headers: { apikey: config.anonKey, Authorization: `Bearer ${token}`, 'Content-Type': `image/${match[1].toLowerCase()}`, 'x-upsert': 'true', 'Cache-Control': 'public, max-age=31536000, immutable' },
       body: bytes
     });
     if (!response.ok) {
@@ -355,7 +359,32 @@
     if (session) { session.user = user; persistSession(session); }
     return user;
   }
-  async function loadArchive(since = null) {
+  // v599 egress fix: the 15s sync poll used to download the full archive
+  // JSON every time and discard it when the revision was unchanged
+  // (multiple GB of Supabase egress). Now it asks for the revision only
+  // (egress-fix.sql) and downloads the archive solely when it changed.
+  // If that SQL has not been run yet, fall back to the old full download
+  // but at most once a minute for background polls; a manual Sync now
+  // (force) always downloads.
+  let revisionRpcMissing = false;
+  let lastFullPollAt = 0;
+  async function loadArchive(since = null, force = false) {
+    if (since !== null && since !== undefined && since !== '' && !force) {
+      if (!revisionRpcMissing) {
+        try {
+          const rows = await rpc('read_my_archive_current_revision');
+          const row = Array.isArray(rows) ? rows[0] : rows;
+          if (row && Number.isInteger(Number(row.revision))) {
+            if (Number(row.revision) === Number(since)) return null;
+          } else revisionRpcMissing = true;
+        } catch (error) {
+          if (error?.status === 404 || /read_my_archive_current_revision|schema cache/i.test(error?.message || '')) revisionRpcMissing = true;
+          else throw error;
+        }
+      }
+      if (revisionRpcMissing && Date.now() - lastFullPollAt < 60000) return null;
+    }
+    if (since !== null && since !== undefined && since !== '') lastFullPollAt = Date.now();
     const value = await rpc('read_my_archive');
     const row = Array.isArray(value) ? value[0] : value;
     if (!row || !Number.isInteger(Number(row.revision)) || !row.archive) fail('The online Archive returned an invalid archive revision.');
@@ -414,7 +443,7 @@
     const response = await fetch(`${base}/storage/v1/object/artwork/${fullPath.split('/').map(encodeURIComponent).join('/')}`, {
       method: 'POST', cache: 'no-store',
       headers: { apikey: config.anonKey, Authorization: `Bearer ${token}`,
-        'Content-Type': `image/${match[1].toLowerCase()}`, 'x-upsert': 'true' },
+        'Content-Type': `image/${match[1].toLowerCase()}`, 'x-upsert': 'true', 'Cache-Control': 'public, max-age=31536000, immutable' },
       body: bytes
     });
     if (!response.ok) {
@@ -456,9 +485,28 @@
     }
     return true;
   }
+  // --- Friends Phase 1 (friends-phase1.sql) ---
+  const firstRow = value => Array.isArray(value) ? (value[0] || null) : value;
+  async function listFriends() { const rows = await rpc('list_friends'); return Array.isArray(rows) ? rows : []; }
+  async function searchUsers(query) { const rows = await rpc('search_users', { p_query: String(query || '') }); return Array.isArray(rows) ? rows : []; }
+  async function sendFriendRequest(userId) { return rpc('send_friend_request', { p_user_id: userId }); }
+  async function acceptFriendRequest(userId) { return rpc('accept_friend_request', { p_user_id: userId }); }
+  async function declineFriendRequest(userId) { return rpc('decline_friend_request', { p_user_id: userId }); }
+  async function cancelFriendRequest(userId) { return rpc('cancel_friend_request', { p_user_id: userId }); }
+  async function removeFriend(userId) { return rpc('remove_friend', { p_user_id: userId }); }
+  async function getFriendProfile(userId) { return firstRow(await rpc('get_friend_profile', { p_user_id: userId })); }
+  const friendArchiveCache = new Map(); // v599: one download per friend per session
+  async function getFriendArchive(userId) {
+    if (friendArchiveCache.has(userId)) return friendArchiveCache.get(userId);
+    const archive = await rpc('get_friend_archive', { p_user_id: userId });
+    friendArchiveCache.set(userId, archive);
+    return archive;
+  }
+  async function publishMySummary(summary) { return rpc('publish_my_summary', { p_summary: summary || {} }); }
   window.archiveOnline = Object.freeze({
     enabled: () => enabled,
     get userId() { return userId; },
+    get signedIn() { return !!(session?.access_token && userId); },
     get userEmail() { return session?.user?.email || ''; },
     get profile() { return profile; },
     get isDeveloper() { return profile?.is_developer === true; },
@@ -467,7 +515,7 @@
     touchPresence,
     fetchProfile,
     signIn, signUp, restoreSession, signOut, loadArchive, saveArchive, loadSetting, saveSetting, listBackups, readBackup,
-    updateProfile, changePassword, uploadAllArtwork, restRequest, uploadStorageObject, listStorageFolder, deleteStorageObject, publicStorageUrl,
+    updateProfile, changePassword, uploadAllArtwork, listFriends, searchUsers, sendFriendRequest, acceptFriendRequest, declineFriendRequest, cancelFriendRequest, removeFriend, getFriendProfile, getFriendArchive, publishMySummary, restRequest, uploadStorageObject, listStorageFolder, deleteStorageObject, publicStorageUrl,
     get rememberMe() { return rememberMe; },
     prepareArchive, hydrateArchive,
     async session() { return session ? { authenticated: true, userId, email: session.user?.email || '' } : { authenticated: false }; }

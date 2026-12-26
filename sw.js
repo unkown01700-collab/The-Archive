@@ -1,6 +1,5 @@
-const CACHE='destroyers-archive-v597-anime-years-20261226';
+const CACHE='destroyers-archive-v599-egress-fix-20261226';
 const ART_CACHE='destroyers-artwork-v1';
-const artRevalidated=new Set(); // one background refresh per cover per session
 const FILES=['./','./index.html','./master-catalog-source.js','./catalog/master-catalog.json','./style.css','./online-config.js','./online-foundation.js','./app.js','./progression-page.js','./account-profile.js','./requests-page.js','./friends-page.js','./friends-page.css','./assets/friends-reference/friends-armory-banner.jpg','./assets/friends-reference/header-scene.png','./assets/friends-reference/header-background.png','./assets/friends-reference/friend-1.png','./assets/friends-reference/friend-2.png','./assets/friends-reference/friend-3.png','./assets/friends-reference/friend-4.png','./assets/friends-reference/friend-5.png','./assets/friends-reference/friend-6.png','./assets/friends-reference/request-1.png','./assets/friends-reference/request-2.png','./currently-expandable-cards.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png','./icon-144.png','./favicon.ico','./favicon-16.png','./favicon-32.png','./favicon-48.png','./gothic.css','./catalog-management.css','./catalog-management.js','./assets/eclipse-castle.webp','./assets/sidebar-ruins.webp','./assets/crest.webp','./assets/hero-clouds.webp','./assets/throne-void.png','./assets/throne-void-panoramic.png','./assets/about-throne-hall.png','./assets/concept-b-section-plate.svg','./assets/age-label.png','./assets/fonts/CormorantGaramond-Variable.ttf','./assets/age-digits/0.png','./assets/age-digits/1.png','./assets/age-digits/2.png','./assets/age-digits/3.png','./assets/age-digits/4.png','./assets/age-digits/5.png','./assets/age-digits/6.png','./assets/age-digits/7.png','./assets/age-digits/8.png','./assets/age-digits/9.png','./assets/rarities/1.%20Common.png','./assets/rarities/2.%20Uncommon.png','./assets/rarities/3.%20RARE.png','./assets/rarities/4.%20Epic.png','./assets/rarities/5.%20Legendary.png','./assets/rarities/6.%20Exotic.png','./assets/rarities/7.%20Mythic.png','./assets/rarities/8.%20Divine.png','./assets/rarities/9.%20Reality%20Breaker.png','./assets/rarities/10.%20King%20of%20Destruction.png','./assets/icons/games.png','./assets/icons/anime.png','./assets/icons/in-progress.png','./assets/icons/up-next.png','./assets/icons/planned.png','./assets/icons/activity.png','./assets/icons/home.png','./assets/icons/data-backup.png','./assets/icons/settings.png','./assets/icons/genre-overview.png','./assets/icons/friends.png','./assets/icons/total-friends.png','./assets/icons/new-messages.png','./assets/icons/total-entries.png','./assets/icons/trophies.png','./assets/trophies/common.png','./assets/trophies/uncommon.png','./assets/trophies/rare.png','./assets/trophies/epic.png','./assets/trophies/legendary.png','./assets/trophies/exotic.png','./assets/trophies/mythic.png','./assets/trophies/divine.png','./assets/trophies/reality-breaker.png','./assets/trophies/king-of-destruction.png','./assets/trophies/lock.png'];
 async function cacheAppFile(cache, path) {
   const appScope = self.registration?.scope || new URL('/', self.location.origin).href;
@@ -59,14 +58,17 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET') return;
   // Artwork (Supabase Storage public bucket + local catalog art): cache-first
-  // with stale-while-revalidate in a persistent cache that survives app
-  // updates, so switching tabs never re-downloads covers already seen.
+  // in a persistent cache that survives app updates. v599: NO background
+  // revalidation — it re-downloaded every cover once per session and ate
+  // Supabase egress. Changed covers now upload to versioned URLs
+  // (content-hash filename), so a cached URL's bytes never change.
   const isSupabaseArt = /(^|\.)supabase\.co$/i.test(url.hostname) && url.pathname.includes('/storage/v1/object/public/artwork/');
   const isLocalCatalogArt = url.origin === self.location.origin && /\/catalog\/artwork\/[a-f0-9]{64}\.(?:webp|png|jpg)$/i.test(url.pathname);
   if (isSupabaseArt || isLocalCatalogArt) {
     event.respondWith((async () => {
       const cache = await caches.open(ART_CACHE);
       const cached = await cache.match(request.url);
+      if (cached) return cached;
       const network = (async () => {
         try {
           // CORS fetch (Supabase public storage sends ACAO:*) so the cached
@@ -78,7 +80,6 @@ self.addEventListener('fetch', event => {
           return response;
         } catch { return null; }
       })();
-      if (cached) { if (!artRevalidated.has(request.url)) { artRevalidated.add(request.url); event.waitUntil(network); } return cached; }
       const fresh = await network;
       return fresh || new Response('Artwork unavailable', { status: 503 });
     })());

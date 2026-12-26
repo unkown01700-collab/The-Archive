@@ -8,7 +8,19 @@
     if(data?.schemaVersion!==1||!Array.isArray(data.entries))throw new Error('Master Catalog data has an unsupported format.');
     return data;
   }
+  // v599 egress fix: fetch the online catalog once per session instead of
+  // on every Master Catalog open / default-artwork refresh. Invalidated
+  // when catalog management reports an update.
+  let onlineCatalogCache=null,onlineCatalogPromise=null;
+  window.addEventListener('archive:master-catalog-updated',()=>{onlineCatalogCache=null;onlineCatalogPromise=null});
   async function readOnlineCatalog(){
+    if(onlineCatalogCache)return onlineCatalogCache;
+    if(onlineCatalogPromise)return onlineCatalogPromise;
+    onlineCatalogPromise=(async()=>{const entries=await fetchOnlineCatalog();onlineCatalogCache=entries;return entries})()
+      .finally(()=>{onlineCatalogPromise=null});
+    return onlineCatalogPromise;
+  }
+  async function fetchOnlineCatalog(){
     // Online Master Catalog lives in Supabase catalog_entries; the row's
     // data jsonb is the catalog record (including its franchise name).
     const rows=[];const pageSize=1000;

@@ -85,7 +85,16 @@
       artwork_url:/^https:\/\//i.test(cover)?cover:null,
       status:record.published===false?'unpublished':'published'};
   }
-  async function loadCatalogOnline(){
+  // v599 egress fix: one full catalog download per session; repeated
+  // opens / bulk checks reuse it. Any catalog write invalidates it, so
+  // the next load after a bulk run refetches exactly once.
+  let catalogOnlineCache=null,catalogOnlinePromise=null;
+  function invalidateCatalogOnlineCache(){catalogOnlineCache=null;catalogOnlinePromise=null}
+  window.addEventListener('archive:master-catalog-updated',invalidateCatalogOnlineCache);
+  async function loadCatalogOnline(force=false){
+    if(!force&&catalogOnlineCache)return structuredClone(catalogOnlineCache);
+    if(!force&&catalogOnlinePromise)return structuredClone(await catalogOnlinePromise);
+    catalogOnlinePromise=(async()=>{
     const rows=[];const pageSize=1000;
     for(let from=0;;from+=pageSize){
       const page=await window.archiveOnline.restRequest(
@@ -95,7 +104,11 @@
       rows.push(...page);
       if(page.length<pageSize)break;
     }
-    return rows.map(rowToRecord);
+    const records=rows.map(rowToRecord);
+    catalogOnlineCache=records;
+    return records;
+    })().finally(()=>{catalogOnlinePromise=null});
+    return structuredClone(await catalogOnlinePromise);
   }
   async function saveCatalogRecordOnline(record){
     // Upload any inline artwork to the shared catalog/ storage folder.
@@ -105,13 +118,14 @@
         let hash='';try{hash=await hashDataUrl(value)}catch{}
         const existingUrl=hash&&slot==='cover'?catalogArtworkHashIndex?.get(hash):'';
         if(existingUrl){record.artwork[slot]=existingUrl;continue}
-        record.artwork[slot]=await window.archiveOnline.uploadStorageObject(`catalog/${record.catalogId}-${suffix}`,value);
+        record.artwork[slot]=await window.archiveOnline.uploadStorageObject(`catalog/${record.catalogId}-${suffix}${hash?'-'+hash.slice(0,16):''}`,value);
         if(hash&&slot==='cover')rememberArtworkHash(hash,record.artwork[slot]);
       }
     }
     await window.archiveOnline.restRequest('catalog_entries?on_conflict=id',{
       method:'POST',body:[recordToRow(record)],
       headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});
+    invalidateCatalogOnlineCache();
   }
   async function loadCatalog(){
     const requestVersion=++catalogLoadGeneration;

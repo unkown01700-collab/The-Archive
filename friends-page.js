@@ -1,51 +1,202 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'destroyers-domain-local-friends-preview.v1';
-  const PREVIEW_REQUESTER_ID = 'local-preview-identity';
-  const LEGACY_PEOPLE = Object.freeze([
-    { id: 'preview-friend-01', displayName: 'Preview Friend One', username: 'preview_friend_01', online: true, age: 12, title: null, stats: { gaming: 24, anime: 31, trophies: 8 }, legacyPreview: true },
-    { id: 'preview-friend-02', displayName: 'Preview Friend Two', username: 'preview_friend_02', online: false, age: 9, title: null, stats: { gaming: 18, anime: 42, trophies: 5 }, legacyPreview: true },
-    { id: 'preview-friend-03', displayName: 'Preview Friend Three', username: 'preview_friend_03', online: true, age: 7, title: null, stats: { gaming: 12, anime: 16, trophies: 3 }, legacyPreview: true },
-    { id: 'preview-friend-04', displayName: 'Preview Friend Four', username: 'preview_friend_04', online: false, age: 15, title: null, stats: { gaming: 36, anime: 22, trophies: 12 }, legacyPreview: true },
-    { id: 'preview-friend-05', displayName: 'Preview Friend Five', username: 'preview_friend_05', online: true, age: 5, title: null, stats: { gaming: 9, anime: 27, trophies: 2 }, legacyPreview: true },
-    { id: 'preview-friend-06', displayName: 'Preview Friend Six', username: 'preview_friend_06', online: false, age: 11, title: null, stats: { gaming: 21, anime: 19, trophies: 6 }, legacyPreview: true }
-  ]);
-  const REFERENCE_PEOPLE = Object.freeze([
-    { id: 'reference-friend-ravenlord', displayName: 'RavenLord', username: 'ravenlord', avatar: 'assets/friends-reference/friend-1.png', online: true, age: 296, title: null, stats: { gaming: 482, anime: 127, trophies: 2946 } },
-    { id: 'reference-friend-astravale', displayName: 'AstraVale', username: 'astravale', avatar: 'assets/friends-reference/friend-2.png', online: true, age: 184, title: null, stats: { gaming: 297, anime: 264, trophies: 1832 } },
-    { id: 'reference-friend-crimsonzero', displayName: 'CrimsonZero', username: 'crimsonzero', avatar: 'assets/friends-reference/friend-3.png', online: false, age: 412, title: null, stats: { gaming: 691, anime: 88, trophies: 3118 } },
-    { id: 'reference-friend-noctisarchon', displayName: 'NoctisArchon', username: 'noctisarchon', avatar: 'assets/friends-reference/friend-4.png', online: true, age: 267, title: null, stats: { gaming: 534, anime: 196, trophies: 2570 } },
-    { id: 'reference-friend-kazemori', displayName: 'KazeMori', username: 'kazemori', avatar: 'assets/friends-reference/friend-5.png', online: false, age: 159, title: null, stats: { gaming: 208, anime: 74, trophies: 1036 } },
-    { id: 'reference-friend-elysiantide', displayName: 'ElysianTide', username: 'elysiantide', avatar: 'assets/friends-reference/friend-6.png', online: false, age: 328, title: null, stats: { gaming: 411, anime: 143, trophies: 3215 } },
-    { id: 'reference-request-void-eclipse', displayName: 'VoidEclipse', username: 'voideclipse', avatar: 'assets/friends-reference/request-1.png', online: true, age: 203, title: null, stats: { gaming: 176, anime: 92, trophies: 704 } },
-    { id: 'reference-request-iron-crown', displayName: 'IronCrown', username: 'ironcrown', avatar: 'assets/friends-reference/request-2.png', online: false, age: 246, title: null, stats: { gaming: 318, anime: 81, trophies: 1328 } }
-  ]);
-  const PEOPLE = Object.freeze([...LEGACY_PEOPLE, ...REFERENCE_PEOPLE]);
-  const PERSON_BY_ID = new Map(PEOPLE.map(person => [person.id, person]));
-  const VALID_IDS = new Set(PERSON_BY_ID.keys());
+  /* v598 Friends Phase 1: real server data (friends-phase1.sql).
+     Layout/markup unchanged from the polished preview; only the data
+     source changed. Offline or signed out shows an empty state with a
+     sign-in note instead of fake people. Message stays disabled (Phase 2). */
   const FRIEND_COLLECTIONS = Object.freeze([
     { id: 'games', label: 'Gaming Bookshelf', keys: ['games'] },
     { id: 'game_dlc', label: 'DLCs & Expansions', keys: ['game_dlc', 'dlc', 'dlcs', 'DLCs & Expansions'] },
     { id: 'anime', label: 'Anime', keys: ['anime'] },
     { id: 'anime_movies', label: 'Anime Movies', keys: ['anime_movies', 'anime-movies', 'movies'] }
   ]);
-  const DEFAULT_STATE = Object.freeze({
-    version: 1,
-    requesterId: PREVIEW_REQUESTER_ID,
-    friends: ['reference-friend-ravenlord', 'reference-friend-astravale', 'reference-friend-crimsonzero', 'reference-friend-noctisarchon', 'reference-friend-kazemori', 'reference-friend-elysiantide'],
-    incoming: ['reference-request-void-eclipse', 'reference-request-iron-crown'],
-    outgoing: []
-  });
-  let state = readState();
+  const PERSON_BY_ID = new Map();
+  let state = { friends: [], incoming: [], outgoing: [] };
+  let searchResultIds = [];
+  let friendsLoadedFor = '';
+  let friendsLoading = false;
+  let friendsLoadError = '';
+  let friendsSearchedFor = null;
+  let friendsSearchTimer = 0;
+  let friendsSearchSeq = 0;
   let friendsRequestTab = 'friend-requests';
   let friendsUserSearch = '';
-  let selectedFriendId = state.friends[0] || '';
+  let selectedFriendId = '';
   let friendsPageView = { kind: 'friends' };
   let friendsArchiveSearch = '';
   let friendsArchiveNavigationStack = [];
   const friendsArchiveRelatedCollapsed = new Set();
   const friendsArchiveRelatedExpanded = new Set();
+
+  function friendsOnline() {
+    return !!(window.archiveOnline?.enabled?.() && window.archiveOnline?.signedIn);
+  }
+
+  function friendsErrorText(error) {
+    const message = String(error?.message || error || '');
+    if (/list_friends|search_users|friend_request|remove_friend|get_friend|publish_my_summary|schema cache|does not exist/i.test(message)) {
+      return 'Friends setup is not finished online yet. Run friends-phase1.sql in Supabase, then reopen this page.';
+    }
+    return message || 'Friends could not be loaded.';
+  }
+
+  function personFromRow(row) {
+    if (!row || !row.id) return null;
+    const lastSeen = row.last_seen_at || null;
+    const seenAt = Date.parse(lastSeen || '');
+    const username = String(row.username || '').trim() || ('user-' + String(row.id).slice(0, 8));
+    return {
+      id: row.id,
+      displayName: String(row.display_name || '').trim() || username,
+      username,
+      avatar: typeof row.avatar === 'string' && row.avatar.trim() ? row.avatar : null,
+      online: Number.isFinite(seenAt) && Date.now() - seenAt < 120000,
+      lastSeenAt: lastSeen,
+      age: Number(row.age) || 1,
+      rarity: row.rarity || null,
+      equippedRarityEmblem: row.equipped_rarity || row.rarity || null,
+      title: row.title_id ? { id: row.title_id, name: row.title_name || row.title_id, rarity: row.title_rarity || null } : null,
+      relationship: row.relationship || 'none',
+      stats: {
+        gaming: Number(row.games_count) || 0,
+        games: Number(row.games_count) || 0,
+        dlcs: Number(row.dlcs_count) || 0,
+        anime: Number(row.anime_count) || 0,
+        animeMovies: Number(row.anime_movies_count) || 0,
+        episodesWatched: Number(row.episodes_watched) || 0,
+        trophies: Number(row.trophies_count) || 0,
+        totalEntries: Number(row.total_entries) || 0,
+        gamesCompleted: Number(row.games_completed) || 0,
+        animeCompleted: Number(row.anime_completed) || 0,
+        playWatchMinutes: Number(row.play_watch_minutes) || 0,
+        hasRecordedTime: row.has_recorded_time === true
+      }
+    };
+  }
+
+  function registerPerson(row) {
+    const person = personFromRow(row);
+    if (!person) return null;
+    const existing = PERSON_BY_ID.get(person.id);
+    if (existing?.collections) person.collections = existing.collections;
+    PERSON_BY_ID.set(person.id, person);
+    return person;
+  }
+
+  function refreshFriendsView() {
+    if (!lastRoot || !document.body.classList.contains('friends-page-active')) return;
+    if (friendsPageView.kind === 'friends') updateTabContent(lastRoot);
+    else renderFriendPage(lastRoot);
+  }
+
+  async function loadFriends(force) {
+    if (!friendsOnline()) {
+      state = { friends: [], incoming: [], outgoing: [] };
+      searchResultIds = [];
+      friendsLoadedFor = '';
+      friendsLoadError = '';
+      return;
+    }
+    const userId = window.archiveOnline.userId;
+    if (friendsLoading || (!force && friendsLoadedFor === userId)) return;
+    friendsLoading = true;
+    try {
+      const rows = await window.archiveOnline.listFriends();
+      const next = { friends: [], incoming: [], outgoing: [] };
+      for (const row of rows || []) {
+        const person = registerPerson(row);
+        if (!person) continue;
+        if (row.relationship === 'friend') next.friends.push(person.id);
+        else if (row.relationship === 'incoming') next.incoming.push(person.id);
+        else if (row.relationship === 'outgoing') next.outgoing.push(person.id);
+      }
+      state = next;
+      if (!state.friends.includes(selectedFriendId)) selectedFriendId = state.friends[0] || '';
+      friendsLoadedFor = userId;
+      friendsLoadError = '';
+    } catch (error) {
+      friendsLoadError = friendsErrorText(error);
+      console.warn('Friends could not be loaded:', error);
+    } finally {
+      friendsLoading = false;
+      refreshFriendsView();
+    }
+  }
+
+  function ensureFriendsLoaded() {
+    if (friendsOnline() && friendsLoadedFor !== window.archiveOnline.userId) loadFriends(false);
+  }
+
+  async function runUserSearch(query) {
+    if (!friendsOnline()) { searchResultIds = []; return; }
+    const seq = ++friendsSearchSeq;
+    try {
+      const rows = await window.archiveOnline.searchUsers(query);
+      if (seq !== friendsSearchSeq) return;
+      searchResultIds = (rows || []).map(row => registerPerson(row)?.id).filter(Boolean);
+      friendsSearchedFor = String(query || '');
+      friendsLoadError = '';
+    } catch (error) {
+      if (seq !== friendsSearchSeq) return;
+      searchResultIds = [];
+      friendsLoadError = friendsErrorText(error);
+      console.warn('User search failed:', error);
+    }
+    const results = lastRoot?.querySelector('.friends-user-results');
+    if (results) results.innerHTML = findUsersResultsMarkup(friendsUserSearch);
+    scheduleFriendsRequestListLimit(lastRoot);
+  }
+
+  function scheduleUserSearch() {
+    clearTimeout(friendsSearchTimer);
+    friendsSearchTimer = setTimeout(() => runUserSearch(friendsUserSearch), 300);
+  }
+
+  function collectionsFromArchive(archive) {
+    const collections = { games: [], game_dlc: [], anime: [], anime_movies: [] };
+    if (!archive || typeof archive !== 'object') return collections;
+    const typeByCategory = new Map();
+    for (const category of Array.isArray(archive.categories) ? archive.categories : []) {
+      if (category?.id && Object.prototype.hasOwnProperty.call(collections, category.type)) {
+        typeByCategory.set(category.id, category.type);
+      }
+    }
+    const franchiseName = new Map((Array.isArray(archive.franchises) ? archive.franchises : [])
+      .filter(item => item?.id).map(item => [item.id, item.name || '']));
+    for (const entry of Array.isArray(archive.entries) ? archive.entries : []) {
+      if (!entry || typeof entry !== 'object') continue;
+      const type = Object.prototype.hasOwnProperty.call(collections, entry.category)
+        ? entry.category : typeByCategory.get(entry.category);
+      if (!type) continue;
+      collections[type].push({
+        ...entry,
+        franchise: entry.franchise || franchiseName.get(entry.franchiseId) || '',
+        coverImage: typeof entry.coverImage === 'string' && !entry.coverImage.startsWith('data:') ? entry.coverImage : '',
+        homeFeatureImage: ''
+      });
+    }
+    return collections;
+  }
+
+  async function loadPersonDetails(id) {
+    if (!friendsOnline() || !id) return;
+    try {
+      const isFriend = state.friends.includes(id);
+      const [row, archive] = await Promise.all([
+        window.archiveOnline.getFriendProfile(id).catch(() => null),
+        isFriend ? window.archiveOnline.getFriendArchive(id).catch(() => null) : Promise.resolve(null)
+      ]);
+      const person = row ? registerPerson(row) : PERSON_BY_ID.get(id);
+      if (person && archive) person.collections = collectionsFromArchive(archive);
+      if (person && friendsPageView.personId === id && friendsPageView.kind !== 'friends') {
+        renderFriendPage(lastRoot);
+      }
+    } catch (error) {
+      console.warn('Friend profile could not be loaded:', error);
+    }
+  }
+
   let ownerProfilePerson = null;
   let lastRoot = null;
   let friendsRequestResizeObserver = null;
@@ -85,51 +236,6 @@
     return friends.reduce((total, person) => total + unreadMessageCount(person.id), 0);
   }
 
-  function normalizeIds(value) {
-    if (!Array.isArray(value)) return [];
-    return [...new Set(value.filter(id => typeof id === 'string' && VALID_IDS.has(id)))];
-  }
-
-  function readState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return {
-        version: DEFAULT_STATE.version,
-        requesterId: PREVIEW_REQUESTER_ID,
-        friends: [...DEFAULT_STATE.friends],
-        incoming: [...DEFAULT_STATE.incoming],
-        outgoing: [...DEFAULT_STATE.outgoing]
-      };
-      const saved = JSON.parse(raw);
-      if (!saved || saved.version !== 1) throw new Error('Unsupported local Friends preview data.');
-      const friends = normalizeIds(saved.friends);
-      return {
-        version: 1,
-        requesterId: PREVIEW_REQUESTER_ID,
-        friends,
-        incoming: normalizeIds(saved.incoming).filter(id => !friends.includes(id)),
-        outgoing: normalizeIds(saved.outgoing).filter(id => !friends.includes(id))
-      };
-    } catch {
-      return {
-        version: DEFAULT_STATE.version,
-        requesterId: PREVIEW_REQUESTER_ID,
-        friends: [...DEFAULT_STATE.friends],
-        incoming: [...DEFAULT_STATE.incoming],
-        outgoing: [...DEFAULT_STATE.outgoing]
-      };
-    }
-  }
-
-  function persistState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   function personAvatar(person, size) {
     const pixels = Number(size) || 48;
     const avatar = person && typeof person.avatar === 'string' ? person.avatar : '';
@@ -163,7 +269,10 @@
     const friends = state.friends.map(id => PERSON_BY_ID.get(id)).filter(Boolean).filter(person =>
       !needle || (person.displayName + ' ' + person.username).toLowerCase().includes(needle));
     if (!friends.length) return '<div class="friends-empty" role="status">' +
-      (state.friends.length ? 'No friends match this search.' : 'No friends to show yet.') + '</div>';
+      (!friendsOnline() ? 'Sign in online to see your real friends.'
+        : friendsLoading ? 'Loading friends…'
+        : friendsLoadError ? esc(friendsLoadError)
+        : state.friends.length ? 'No friends match this search.' : 'No friends yet. Find users and send a request.') + '</div>';
     return friends.map(person => personCard(person, person.id === selectedFriendId)).join('');
   }
 
@@ -178,7 +287,7 @@
 
   function profileStats(person) {
     const stats = person.stats || {};
-    return '<div class="friends-profile-stats" aria-label="Preview statistics">' +
+    return '<div class="friends-profile-stats" aria-label="Statistics">' +
       [['gaming', 'Games', stats.gaming], ['anime', 'Anime', stats.anime], ['entries', 'Total Entries', stats.totalEntries]].map(([kind, label, value]) =>
         '<div class="friends-profile-stat"><span class="friends-profile-stat-icon">' + profileStatIcon(kind) +
         '</span><span class="friends-profile-stat-copy"><span class="friends-profile-stat-heading">' + label + '</span><strong>' + esc(formatFriendsNumber(value)) + '</strong></span></div>').join('') + '</div>';
@@ -212,7 +321,7 @@
 
   function requestsPanelContentMarkup() {
     if (friendsRequestTab === 'find-users') {
-      return '<label class="friends-search-label friends-user-search-label"><span class="sr-only">Search preview users</span><input type="search" data-friends-user-search value="' + esc(friendsUserSearch) + '" placeholder="Search users..." autocomplete="off"></label>' +
+      return '<label class="friends-search-label friends-user-search-label"><span class="sr-only">Search users</span><input type="search" data-friends-user-search value="' + esc(friendsUserSearch) + '" placeholder="Search users..." autocomplete="off"></label>' +
         '<div class="friends-user-results" aria-live="polite">' + findUsersResultsMarkup(friendsUserSearch) + '</div>';
     }
     const incoming = state.incoming.map(id => PERSON_BY_ID.get(id)).filter(Boolean);
@@ -252,11 +361,11 @@
   function userResultMarkup(person) {
     const relationship = requestStateLabel(person.id);
     const action = relationship === 'Friends'
-      ? '<button type="button" disabled>Friends</button>'
+      ? '<button type="button" data-friends-action="remove" data-friends-id="' + esc(person.id) + '">Remove Friend</button>'
       : relationship === 'Incoming Request'
         ? '<button type="button" class="primary" data-friends-action="accept" data-friends-id="' + esc(person.id) + '">Accept Request</button>'
         : relationship === 'Request Sent'
-          ? '<button type="button" disabled>Request Sent</button>'
+          ? '<button type="button" data-friends-action="cancel" data-friends-id="' + esc(person.id) + '">Cancel Request</button>'
           : '<button type="button" class="primary" data-friends-action="send" data-friends-id="' + esc(person.id) + '">Send Friend Request</button>';
     return '<article class="friends-user-result">' + personAvatar(person, 48) + '<span class="friends-user-result-copy"><strong>' + esc(person.displayName) +
       '</strong><span class="friends-username">@' + esc(person.username) + '</span>' + personStatus(person) + '</span>' +
@@ -265,11 +374,12 @@
   }
 
   function findUsersResultsMarkup(query) {
-    const needle = String(query || '').trim().toLowerCase();
-    const results = PEOPLE.filter(person => !person.legacyPreview && !state.friends.includes(person.id) &&
-      (!needle || (person.displayName + ' ' + person.username).toLowerCase().includes(needle)));
+    if (!friendsOnline()) return '<div class="friends-empty" role="status">Sign in online to find real users.</div>';
+    if (friendsLoadError) return '<div class="friends-empty" role="status">' + esc(friendsLoadError) + '</div>';
+    if (friendsSearchedFor === null) return '<div class="friends-empty" role="status">Loading users…</div>';
+    const results = searchResultIds.map(id => PERSON_BY_ID.get(id)).filter(Boolean);
     if (!results.length) return '<div class="friends-empty" role="status">' +
-      (needle ? 'No preview users match this search.' : 'No preview users are available.') + '</div>';
+      (String(query || '').trim() ? 'No users match this search.' : 'No other users yet.') + '</div>';
     return results.map(userResultMarkup).join('');
   }
 
@@ -281,8 +391,7 @@
   function currentPersonForPage() {
     if (friendsPageView.kind.startsWith('owner-')) return ownerProfilePerson;
     if (friendsPageView.directoryPreview === true) {
-      const person = PERSON_BY_ID.get(friendsPageView.personId);
-      return person && !person.legacyPreview ? person : null;
+      return PERSON_BY_ID.get(friendsPageView.personId) || null;
     }
     return currentFriendForPage(friendsPageView.personId);
   }
@@ -573,6 +682,8 @@
   }
 
   function resetForSidebarNavigation() {
+    window.archivePublishFriendsSummary?.();
+    ensureFriendsLoaded();
     friendsPageView = { kind: 'friends' };
     friendsRequestTab = 'friend-requests';
     friendsUserSearch = '';
@@ -639,6 +750,7 @@
   }
 
   function pageMarkup() {
+    ensureFriendsLoaded();
     if (friendsPageView.kind !== 'friends') return friendPageMarkup();
     return '<section class="friends-page" aria-label="Friends page">' +
       '<div class="friends-overview-top-space"><header class="friends-section-heading"><div><h2 id="friends-list-heading">Friends</h2><p>Across worlds, legends stand together.</p></div></header></div>' +
@@ -705,6 +817,7 @@
     });
     content.scrollTop = 0;
     scheduleFriendsRequestListLimit(root);
+    if (friendsRequestTab === 'find-users' && friendsSearchedFor === null) runUserSearch(friendsUserSearch);
   }
 
   function updateFriendsGrid(root) {
@@ -718,58 +831,49 @@
   function updateUserResults(root) {
     const results = root.querySelector('.friends-user-results');
     if (!results) return;
-    const search = root.querySelector('[data-friends-user-search]');
-    friendsUserSearch = search ? search.value : friendsUserSearch;
     results.innerHTML = findUsersResultsMarkup(friendsUserSearch);
     scheduleFriendsRequestListLimit(root);
   }
 
-  function saveAndRefresh(root, message) {
-    const saved = persistState();
-    updateTabContent(root);
-    if (!saved) {
-      const feedback = document.createElement('p');
-      feedback.className = 'friends-storage-feedback';
-      feedback.setAttribute('role', 'status');
-      feedback.textContent = 'This preview change could not be saved on this device.';
-      root.querySelector('.friends-tab-content')?.prepend(feedback);
-      return;
-    }
-    if (message) {
-      const feedback = document.createElement('p');
-      feedback.className = 'friends-storage-feedback is-success';
-      feedback.setAttribute('role', 'status');
-      feedback.textContent = message;
-      root.querySelector('.friends-tab-content')?.prepend(feedback);
-    }
+  function friendsFeedback(root, message, isError) {
+    root.querySelector('.friends-storage-feedback')?.remove();
+    if (!message) return;
+    const feedback = document.createElement('p');
+    feedback.className = 'friends-storage-feedback' + (isError ? '' : ' is-success');
+    feedback.setAttribute('role', 'status');
+    feedback.textContent = message;
+    root.querySelector('.friends-tab-content')?.prepend(feedback);
   }
 
-  function handleAction(root, action, id) {
-    if (!PERSON_BY_ID.has(id)) return;
-    if (action === 'send') {
-      if (state.friends.includes(id) || state.incoming.includes(id) || state.outgoing.includes(id)) return;
-      state.outgoing.push(id);
-      saveAndRefresh(root, 'Friend request sent in the local preview.');
-      return;
-    }
-    if (action === 'accept') {
-      if (!state.incoming.includes(id)) return;
-      state.incoming = state.incoming.filter(value => value !== id);
-      if (!state.friends.includes(id)) state.friends.push(id);
-      selectedFriendId = id;
-      saveAndRefresh(root, 'Friend added in the local preview.');
-      return;
-    }
-    if (action === 'decline') {
-      if (!state.incoming.includes(id)) return;
-      state.incoming = state.incoming.filter(value => value !== id);
-      saveAndRefresh(root, 'Request declined in the local preview.');
-      return;
-    }
-    if (action === 'cancel') {
-      if (!state.outgoing.includes(id)) return;
-      state.outgoing = state.outgoing.filter(value => value !== id);
-      saveAndRefresh(root, 'Outgoing request cancelled in the local preview.');
+  async function handleAction(root, action, id) {
+    if (!friendsOnline() || !PERSON_BY_ID.has(id)) return;
+    const person = PERSON_BY_ID.get(id);
+    const calls = {
+      send: () => window.archiveOnline.sendFriendRequest(id),
+      accept: () => window.archiveOnline.acceptFriendRequest(id),
+      decline: () => window.archiveOnline.declineFriendRequest(id),
+      cancel: () => window.archiveOnline.cancelFriendRequest(id),
+      remove: () => window.archiveOnline.removeFriend(id)
+    };
+    if (!calls[action]) return;
+    if (action === 'remove' && !window.confirm('Remove ' + person.displayName + ' from your friends?')) return;
+    const messages = {
+      send: 'Friend request sent to ' + person.displayName + '.',
+      accept: person.displayName + ' is now your friend.',
+      decline: 'Request declined.',
+      cancel: 'Outgoing request cancelled.',
+      remove: person.displayName + ' removed from your friends.'
+    };
+    try {
+      await calls[action]();
+      if (action === 'accept') selectedFriendId = id;
+      await loadFriends(true);
+      if (friendsRequestTab === 'find-users') await runUserSearch(friendsUserSearch);
+      updateTabContent(root);
+      friendsFeedback(root, messages[action], false);
+    } catch (error) {
+      updateTabContent(root);
+      friendsFeedback(root, friendsErrorText(error), true);
     }
   }
 
@@ -801,13 +905,14 @@
       if (directoryProfile) {
         const id = directoryProfile.dataset.friendsOpenDirectoryProfile;
         const person = PERSON_BY_ID.get(id);
-        if (!person || person.legacyPreview) return;
+        if (!person) return;
         friendsArchiveNavigationStack = [];
         friendsArchiveRelatedCollapsed.clear();
         friendsArchiveRelatedExpanded.clear();
         friendsPageView = { kind: 'profile', personId: id, directoryPreview: true };
         friendsArchiveSearch = '';
         renderFriendPage(root);
+        loadPersonDetails(id);
         return;
       }
       const fullProfile = event.target.closest('[data-friends-open-profile]');
@@ -820,6 +925,7 @@
         selectedFriendId = id;
         friendsPageView = { kind: 'profile', personId: id };
         renderFriendPage(root);
+        loadPersonDetails(id);
         return;
       }
       const back = event.target.closest('[data-friends-back]');
@@ -967,7 +1073,7 @@
       if (event.target.matches('[data-friends-search]')) updateFriendsGrid(root);
       if (event.target.matches('[data-friends-user-search]')) {
         friendsUserSearch = event.target.value;
-        updateUserResults(root);
+        scheduleUserSearch();
       }
       if (event.target.matches('[data-friends-archive-search]')) {
         friendsArchiveSearch = event.target.value;
@@ -1006,10 +1112,16 @@
     });
   }
 
-  window.addEventListener('storage', event => {
-    if (event.key !== STORAGE_KEY) return;
-    state = readState();
-    if (lastRoot && document.body.classList.contains('friends-page-active') && friendsPageView.kind === 'friends') updateTabContent(lastRoot);
+  window.addEventListener('archive:developer-profile', () => {
+    const userId = window.archiveOnline?.userId || '';
+    if (friendsLoadedFor && friendsLoadedFor !== userId) {
+      friendsLoadedFor = '';
+      friendsSearchedFor = null;
+      state = { friends: [], incoming: [], outgoing: [] };
+      searchResultIds = [];
+      selectedFriendId = '';
+    }
+    ensureFriendsLoaded();
   });
 
   window.addEventListener('archive:unread-messages-changed', () => {
@@ -1019,8 +1131,8 @@
   });
 
   window.archiveFriendsUi = Object.freeze({
-    storageKey: STORAGE_KEY,
     pageMarkup,
+    refreshFriends: () => loadFriends(true),
     setupPage,
     resetForSidebarNavigation,
     setOwnerProfileData,
