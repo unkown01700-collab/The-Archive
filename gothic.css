@@ -4038,3 +4038,9 @@ html body dialog#editor form#entry-form input.anime-progress-current{font-size:1
 /* v567: 0H-maximum main games -- Completion Time box reads
    'Connect Related DLCs', disabled/not clickable, text stays readable */
 #entry-form input.connect-related-dlcs{cursor:not-allowed;opacity:1;color:#cdb2e2;-webkit-text-fill-color:#cdb2e2}
+
+/* v571: Previously played / Recorded to YouTube are pill labels beside
+   the status pill on Gaming + DLC cards (were meta-line text). Row
+   wraps instead of squeezing Platinum; badges keep natural size. */
+.collection-grid .collection-entry .collection-badges:has(>.card-history-label){flex-wrap:wrap;width:100%;max-width:100%;row-gap:4px}
+.collection-grid .collection-entry .collection-badges:has(>.card-history-label)>.badge{flex:0 0 auto}
