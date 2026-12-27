@@ -4420,3 +4420,12 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   .home-page .adventure-group-v608 h3{font-size:17px}
   .home-page .adventure-card-copy-v608 strong{font-size:15px}
 }
+
+/* v609: mobile only - Everyday Adventures tab plates sat floating
+   above the panel main line. Scale the plate background a little
+   bigger (extend its bottom edge down) so it sits on the main line.
+   Text, layout and PC untouched. */
+@media(max-width:650px){
+  .home-page .potential-adventures-panel-v608 .genres-tab-v478:before{inset:-2px 0 -8px -2px!important}
+  .home-page .potential-adventures-panel-v608 .upcoming-tab-v478:before{inset:-2px -2px -8px 0!important}
+}
