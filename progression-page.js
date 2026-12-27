@@ -28,7 +28,7 @@ const TWO_WORLDS_LATCH_TROPHY_ID = 'trophy-common-53';
 // gated Completed-only (v607). Watch/Episodes unchanged.
 // Divine Potential multiplies claim XP 2.5x, stored multiplied like
 // trophy/completion claims. Progress is dated (local day resetting
-// 3 AM / local Monday-midnight week), starts at 0, unclaimed rewards
+// 3 AM / local Monday 3 AM week), starts at 0, unclaimed rewards
 // expire at reset. Before 3 AM counts toward the previous day.
 const ADVENTURE_TASKS = Object.freeze([
   { id: 'daily-play', period: 'daily', kind: 'play', label: 'Play 3 Hours', target: 180, xp: 750 },
@@ -43,12 +43,13 @@ function adventureDateKey(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 function adventurePeriodKeys(now = new Date()) {
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const monday = new Date(day);
-  monday.setDate(day.getDate() - ((day.getDay() + 6) % 7)); // Monday-midnight week, local time
-  // Daily reset is 3 AM local (Klaus): 00:00-02:59 still belongs to
-  // the previous adventure day. Weekly is unaffected.
+  // Daily AND weekly reset at 3 AM local (Klaus): 00:00-02:59 still
+  // belongs to the previous adventure day, so Monday 00:00-02:59 is
+  // still the previous week. Shift first, then take the Monday.
   const adventureDay = new Date(now.getTime() - 3 * 60 * 60 * 1000);
+  const day = new Date(adventureDay.getFullYear(), adventureDay.getMonth(), adventureDay.getDate());
+  const monday = new Date(day);
+  monday.setDate(day.getDate() - ((day.getDay() + 6) % 7)); // Monday of the shifted day
   return { daily: adventureDateKey(adventureDay), weekly: adventureDateKey(monday) };
 }
 function emptyAdventurePeriod(period) {
@@ -272,7 +273,7 @@ function everydayAdventuresMarkup(ledger = progressionLedger()) {
     }).join('');
     return `<section class="adventure-group-v608"><h3>${title}<small>${resetNote}</small></h3><div class="adventure-cards-v608">${cards}</div></section>`;
   };
-  return `<div class="everyday-adventures-v608">${group('daily', 'Daily Adventures', 'Resets 3 AM')}${group('weekly', 'Weekly Adventures', 'Resets Monday midnight')}</div>`;
+  return `<div class="everyday-adventures-v608">${group('daily', 'Daily Adventures', 'Resets 3 AM')}${group('weekly', 'Weekly Adventures', 'Resets Monday 3 AM')}</div>`;
 }
 
 function normalizeProgressionLedger(value, activity = []) {
