@@ -19,6 +19,7 @@
     enabled,
     onlineEdition: enabled,
     supabaseUrl: 'https://ovnzxsfktefdlwufeayc.supabase.co',
-    anonKey: 'sb_publishable_oRjaSQyr5cWbjxTPRGZ4zg_wL80bpUg'
+    anonKey: 'sb_publishable_oRjaSQyr5cWbjxTPRGZ4zg_wL80bpUg',
+    vapidPublicKey: 'BEwr_I_GudBsG4BUtVlawUKxODNsfW7-ICaPooSMiyZlweGuikxNBOwpduQ1R8gEiDFXOqI5DCwwS7rjZUcXW8I'
   });
 })();

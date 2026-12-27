@@ -405,6 +405,19 @@
     return '';
   }
 
+
+  /* v617: send/accept also inside the profile popup. On mobile the
+     popup is where Klaus lands from Find Users and it had no request
+     button at all; list buttons could also overflow/clip. */
+  function relationshipActionMarkup(person, extraClass) {
+    const relationship = requestStateLabel(person.id);
+    const cls = extraClass ? ' class="' + extraClass + '"' : '';
+    if (relationship === 'Friends') return '';
+    if (relationship === 'Incoming Request') return '<button type="button"' + cls + ' data-friends-action="accept" data-friends-id="' + esc(person.id) + '">Accept Request</button>';
+    if (relationship === 'Request Sent') return '<button type="button"' + cls + ' data-friends-action="cancel" data-friends-id="' + esc(person.id) + '">Cancel Request</button>';
+    return '<button type="button"' + cls + ' data-friends-action="send" data-friends-id="' + esc(person.id) + '">Send Friend Request</button>';
+  }
+
   function userResultMarkup(person) {
     const relationship = requestStateLabel(person.id);
     const action = relationship === 'Friends'
@@ -548,6 +561,7 @@
       '<div class="friend-equipped-title-art">' + titlePanelContent + '</div></section>' +
       friendExpandedStatsMarkup(person) +
       '<div class="friends-profile-actions"><button type="button" class="friends-view-profile" data-friends-view-collection>View Collection</button>' +
+      (owner ? '' : relationshipActionMarkup(person, 'friends-mobile-request-action')) +
       messageButtonMarkup(person) + '</div></aside>';
   }
 
@@ -897,11 +911,13 @@
     feedback.className = 'friends-storage-feedback' + (isError ? '' : ' is-success');
     feedback.setAttribute('role', 'status');
     feedback.textContent = message;
-    root.querySelector('.friends-tab-content')?.prepend(feedback);
+    (root.querySelector('.friends-tab-content') || root.querySelector('.friend-profile-summary') || root).prepend(feedback);
   }
 
-  async function handleAction(root, action, id) {
-    if (!friendsOnline() || !PERSON_BY_ID.has(id)) return;
+  async function handleAction(root, action, id, button) {
+    if (!friendsOnline()) { friendsFeedback(root, 'Sign in online to send or accept friend requests.', true); return; }
+    if (!PERSON_BY_ID.has(id)) { friendsFeedback(root, 'That user could not be found. Reopen Friends and try again.', true); return; }
+    if (button) { if (button.disabled) return; button.disabled = true; button.dataset.friendsBusy = '1'; }
     const person = PERSON_BY_ID.get(id);
     const calls = {
       send: () => window.archiveOnline.sendFriendRequest(id),
@@ -911,7 +927,7 @@
       remove: () => window.archiveOnline.removeFriend(id)
     };
     if (!calls[action]) return;
-    if (action === 'remove' && !window.confirm('Remove ' + person.displayName + ' from your friends?')) return;
+    if (action === 'remove' && !window.confirm('Remove ' + person.displayName + ' from your friends?')) { if (button) button.disabled = false; return; }
     const messages = {
       send: 'Friend request sent to ' + person.displayName + '.',
       accept: person.displayName + ' is now your friend.',
@@ -924,10 +940,10 @@
       if (action === 'accept') selectedFriendId = id;
       await loadFriends(true);
       if (friendsRequestTab === 'find-users') await runUserSearch(friendsUserSearch);
-      updateTabContent(root);
+      if (friendsPageView.kind !== 'friends') renderFriendPage(root); else updateTabContent(root);
       friendsFeedback(root, messages[action], false);
     } catch (error) {
-      updateTabContent(root);
+      if (friendsPageView.kind !== 'friends') renderFriendPage(root); else updateTabContent(root);
       friendsFeedback(root, friendsErrorText(error), true);
     }
   }
@@ -1136,7 +1152,7 @@
       }
       const action = event.target.closest('[data-friends-action]');
       if (action) {
-        handleAction(root, action.dataset.friendsAction, action.dataset.friendsId);
+        handleAction(root, action.dataset.friendsAction, action.dataset.friendsId, action);
         return;
       }
     });

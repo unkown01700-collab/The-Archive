@@ -1,6 +1,6 @@
-const CACHE='destroyers-archive-v616-anime-auto-complete-20261227';
+const CACHE='destroyers-archive-v617-notifications-friends-20261227';
 const ART_CACHE='destroyers-artwork-v1';
-const FILES=['./','./index.html','./master-catalog-source.js','./catalog/master-catalog.json','./style.css','./online-config.js','./online-foundation.js','./app.js','./progression-page.js','./account-profile.js','./requests-page.js','./friends-page.js','./friends-page.css','./assets/friends-reference/friends-armory-banner.jpg','./assets/friends-reference/header-scene.png','./assets/friends-reference/header-background.png','./assets/friends-reference/friend-1.png','./assets/friends-reference/friend-2.png','./assets/friends-reference/friend-3.png','./assets/friends-reference/friend-4.png','./assets/friends-reference/friend-5.png','./assets/friends-reference/friend-6.png','./assets/friends-reference/request-1.png','./assets/friends-reference/request-2.png','./currently-expandable-cards.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png','./icon-144.png','./favicon.ico','./favicon-16.png','./favicon-32.png','./favicon-48.png','./gothic.css','./catalog-management.css','./catalog-management.js','./assets/eclipse-castle.webp','./assets/sidebar-ruins.webp','./assets/crest.webp','./assets/hero-clouds.webp','./assets/throne-void.png','./assets/throne-void-panoramic.png','./assets/about-throne-hall.png','./assets/concept-b-section-plate.svg','./assets/age-label.png','./assets/fonts/CormorantGaramond-Variable.ttf','./assets/age-digits/0.png','./assets/age-digits/1.png','./assets/age-digits/2.png','./assets/age-digits/3.png','./assets/age-digits/4.png','./assets/age-digits/5.png','./assets/age-digits/6.png','./assets/age-digits/7.png','./assets/age-digits/8.png','./assets/age-digits/9.png','./assets/rarities/1.%20Common.png','./assets/rarities/2.%20Uncommon.png','./assets/rarities/3.%20RARE.png','./assets/rarities/4.%20Epic.png','./assets/rarities/5.%20Legendary.png','./assets/rarities/6.%20Exotic.png','./assets/rarities/7.%20Mythic.png','./assets/rarities/8.%20Divine.png','./assets/rarities/9.%20Reality%20Breaker.png','./assets/rarities/10.%20King%20of%20Destruction.png','./assets/icons/games.png','./assets/icons/anime.png','./assets/icons/in-progress.png','./assets/icons/up-next.png','./assets/icons/planned.png','./assets/icons/activity.png','./assets/icons/home.png','./assets/icons/data-backup.png','./assets/icons/settings.png','./assets/icons/genre-overview.png','./assets/icons/friends.png','./assets/icons/total-friends.png','./assets/icons/new-messages.png','./assets/icons/total-entries.png','./assets/icons/trophies.png','./assets/trophies/common.jpg','./assets/trophies/uncommon.jpg','./assets/trophies/rare.jpg','./assets/trophies/epic.jpg','./assets/trophies/legendary.jpg','./assets/trophies/exotic.jpg','./assets/trophies/mythic.jpg','./assets/trophies/divine.jpg','./assets/trophies/reality-breaker.jpg','./assets/trophies/king-of-destruction.jpg','./assets/trophies/lock.png'];
+const FILES=['./','./index.html','./master-catalog-source.js','./catalog/master-catalog.json','./style.css','./online-config.js','./online-foundation.js','./app.js','./progression-page.js','./account-profile.js','./requests-page.js','./friends-page.js','./friends-page.css','./notifications.js','./assets/friends-reference/friends-armory-banner.jpg','./assets/friends-reference/header-scene.png','./assets/friends-reference/header-background.png','./assets/friends-reference/friend-1.png','./assets/friends-reference/friend-2.png','./assets/friends-reference/friend-3.png','./assets/friends-reference/friend-4.png','./assets/friends-reference/friend-5.png','./assets/friends-reference/friend-6.png','./assets/friends-reference/request-1.png','./assets/friends-reference/request-2.png','./currently-expandable-cards.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png','./icon-144.png','./favicon.ico','./favicon-16.png','./favicon-32.png','./favicon-48.png','./gothic.css','./catalog-management.css','./catalog-management.js','./assets/eclipse-castle.webp','./assets/sidebar-ruins.webp','./assets/crest.webp','./assets/hero-clouds.webp','./assets/throne-void.png','./assets/throne-void-panoramic.png','./assets/about-throne-hall.png','./assets/concept-b-section-plate.svg','./assets/age-label.png','./assets/fonts/CormorantGaramond-Variable.ttf','./assets/age-digits/0.png','./assets/age-digits/1.png','./assets/age-digits/2.png','./assets/age-digits/3.png','./assets/age-digits/4.png','./assets/age-digits/5.png','./assets/age-digits/6.png','./assets/age-digits/7.png','./assets/age-digits/8.png','./assets/age-digits/9.png','./assets/rarities/1.%20Common.png','./assets/rarities/2.%20Uncommon.png','./assets/rarities/3.%20RARE.png','./assets/rarities/4.%20Epic.png','./assets/rarities/5.%20Legendary.png','./assets/rarities/6.%20Exotic.png','./assets/rarities/7.%20Mythic.png','./assets/rarities/8.%20Divine.png','./assets/rarities/9.%20Reality%20Breaker.png','./assets/rarities/10.%20King%20of%20Destruction.png','./assets/icons/games.png','./assets/icons/anime.png','./assets/icons/in-progress.png','./assets/icons/up-next.png','./assets/icons/planned.png','./assets/icons/activity.png','./assets/icons/home.png','./assets/icons/data-backup.png','./assets/icons/settings.png','./assets/icons/genre-overview.png','./assets/icons/friends.png','./assets/icons/total-friends.png','./assets/icons/new-messages.png','./assets/icons/total-entries.png','./assets/icons/trophies.png','./assets/trophies/common.jpg','./assets/trophies/uncommon.jpg','./assets/trophies/rare.jpg','./assets/trophies/epic.jpg','./assets/trophies/legendary.jpg','./assets/trophies/exotic.jpg','./assets/trophies/mythic.jpg','./assets/trophies/divine.jpg','./assets/trophies/reality-breaker.jpg','./assets/trophies/king-of-destruction.jpg','./assets/trophies/lock.png'];
 async function cacheAppFile(cache, path) {
   const appScope = self.registration?.scope || new URL('/', self.location.origin).href;
   const request = new Request(new URL(path, appScope), { cache: 'reload' });
@@ -170,3 +170,41 @@ self.addEventListener('fetch', event => {
   event.respondWith(fetchWithFallback());
 });
 
+
+/* v617 Web Push (Everyday Adventures). Sound/vibration are requested
+   (silent:false); the OS notification settings decide the actual
+   phone sound. */
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
+  const title = data.title || 'Everyday Adventures';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || 'Your daily adventures need attention, Klaus.',
+    icon: './icon-192.png', badge: './icon-192.png',
+    tag: data.tag || 'destroyers-adventure',
+    silent: false, vibrate: [120, 60, 120],
+    data: { url: data.url || './#home' }
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || './#home', self.registration.scope).href;
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
+        try { await client.navigate(target); } catch {}
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target);
+  })());
+});
+self.addEventListener('pushsubscriptionchange', event => {
+  event.waitUntil((async () => {
+    try {
+      const key = event.oldSubscription?.options?.applicationServerKey;
+      if (key) await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    } catch {}
+  })());
+});

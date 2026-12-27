@@ -298,3 +298,20 @@ body:has(.friend-archive-page.friend-view-profile)>.sidebar{z-index:0}
 .friends-request-row{flex-wrap:wrap}
 .friends-request-copy{flex:1 1 140px}
 }
+
+/* v617 mobile Friends request fix: action buttons were squeezed into
+   the row beside avatar+name (Send Friend Request + View Profile, or
+   Accept+Decline at 96px min each) and clipped/unreachable on phone
+   widths. Full-width action row, big tap targets, above overlays.
+   PC untouched (max-width only + popup button hidden on desktop). */
+.friends-mobile-request-action{display:none}
+@media(max-width:650px){
+.friends-request-row,.friends-user-result{flex-wrap:wrap}
+.friends-request-actions,.friends-user-result-actions{display:flex;flex:1 1 100%;width:100%;margin-left:0;gap:8px;position:relative;z-index:2}
+.friends-request-actions button,.friends-user-result-actions button{flex:1 1 0;min-width:0;min-height:44px;padding:10px 8px;white-space:normal;touch-action:manipulation;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.friends-request-actions button:disabled,.friends-user-result-actions button:disabled{opacity:.55}
+.friends-mobile-request-action{display:block;flex:1 1 100%;min-height:44px;touch-action:manipulation;pointer-events:auto;cursor:pointer}
+.friends-profile-actions{flex-wrap:wrap;position:relative;z-index:2}
+.friends-profile-actions button{touch-action:manipulation;pointer-events:auto}
+.friends-connection-tab{min-height:44px;touch-action:manipulation}
+}
