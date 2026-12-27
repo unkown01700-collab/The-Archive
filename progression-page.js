@@ -17,6 +17,203 @@ let progressionTitleFilter = 'all';
 // it re-locks. Claimed/Earned trophies stay Earned permanently.
 const TWO_WORLDS_LATCH_TROPHY_ID = 'trophy-common-53';
 
+
+// ---- v608 Everyday Adventures (Klaus 2026-12-27) ----
+// Daily: Play 3 Hours / Watch 7 Episodes, 750 XP each.
+// Weekly: Play 30 Hours / Watch 40 Episodes, 3000 XP each.
+// Divine Potential multiplies claim XP 2.5x, stored multiplied like
+// trophy/completion claims. Progress is dated (local day resetting
+// 3 AM / local Monday-midnight week), starts at 0, unclaimed rewards
+// expire at reset. Before 3 AM counts toward the previous day.
+const ADVENTURE_TASKS = Object.freeze([
+  { id: 'daily-play', period: 'daily', kind: 'play', label: 'Play 3 Hours', target: 180, xp: 750 },
+  { id: 'daily-episodes', period: 'daily', kind: 'episodes', label: 'Watch 7 Episodes', target: 7, xp: 750 },
+  { id: 'weekly-play', period: 'weekly', kind: 'play', label: 'Play 30 Hours', target: 1800, xp: 3000 },
+  { id: 'weekly-episodes', period: 'weekly', kind: 'episodes', label: 'Watch 40 Episodes', target: 40, xp: 3000 },
+]);
+function adventureDateKey(date) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+function adventurePeriodKeys(now = new Date()) {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const monday = new Date(day);
+  monday.setDate(day.getDate() - ((day.getDay() + 6) % 7)); // Monday-midnight week, local time
+  // Daily reset is 3 AM local (Klaus): 00:00-02:59 still belongs to
+  // the previous adventure day. Weekly is unaffected.
+  const adventureDay = new Date(now.getTime() - 3 * 60 * 60 * 1000);
+  return { daily: adventureDateKey(adventureDay), weekly: adventureDateKey(monday) };
+}
+function emptyAdventurePeriod(period) {
+  return { period, playMinutes: 0, episodes: 0, claimed: { play: false, episodes: false }, entries: {} };
+}
+// Tolerant sanitize: a malformed adventure record resets that period
+// instead of bricking archive load (unlike claim records, which throw).
+function normalizeAdventurePeriod(value) {
+  const out = emptyAdventurePeriod('');
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  if (typeof value.period === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.period)) out.period = value.period;
+  const num = (v, cap) => Number.isFinite(v) && v > 0 ? Math.min(v, cap) : 0;
+  out.playMinutes = num(value.playMinutes, 1e6);
+  out.episodes = Math.floor(num(value.episodes, 1e6));
+  if (value.claimed && typeof value.claimed === 'object') {
+    out.claimed.play = value.claimed.play === true;
+    out.claimed.episodes = value.claimed.episodes === true;
+  }
+  if (value.entries && typeof value.entries === 'object' && !Array.isArray(value.entries)) {
+    for (const [id, item] of Object.entries(value.entries).slice(0, 5000)) {
+      if (!id || id.length > 120 || !item || typeof item !== 'object') continue;
+      const p = num(item.p, 1e6), e = Math.floor(num(item.e, 1e6));
+      if (p > 0 || e > 0) out.entries[id] = { p, e };
+    }
+  }
+  return out;
+}
+function normalizeAdventures(value) {
+  const source = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  return { daily: normalizeAdventurePeriod(source.daily), weekly: normalizeAdventurePeriod(source.weekly) };
+}
+function normalizeAdventureClaims(value) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 50000) throw new Error('Invalid adventure claim records.');
+  const seen = new Set();
+  return value.map(item => {
+    if (!item || typeof item !== 'object' || Array.isArray(item) ||
+        typeof item.id !== 'string' || !/^adventure:(daily|weekly):\d{4}-\d{2}-\d{2}:(play|episodes)$/.test(item.id) ||
+        seen.has(item.id) || !Number.isFinite(item.xp) || item.xp < 0 || item.xp > 1e9 ||
+        typeof item.claimedAt !== 'string' || !Number.isFinite(Date.parse(item.claimedAt)) ||
+        typeof item.title !== 'string' || item.title.length > 250) {
+      throw new Error('Invalid adventure claim record.');
+    }
+    seen.add(item.id);
+    return { id: item.id, title: item.title, xp: item.xp, claimedAt: item.claimedAt };
+  });
+}
+// Saved state for the current day/week; stale periods read as fresh 0
+// (that is the reset + unclaimed-expiry rule, no save needed).
+function currentAdventures(ledger = progressionLedger(), now = new Date()) {
+  const keys = adventurePeriodKeys(now);
+  const saved = normalizeAdventures(ledger.adventures);
+  return {
+    daily: saved.daily.period === keys.daily ? saved.daily : emptyAdventurePeriod(keys.daily),
+    weekly: saved.weekly.period === keys.weekly ? saved.weekly : emptyAdventurePeriod(keys.weekly),
+  };
+}
+function adventureTaskProgress(task, adventures) {
+  const period = adventures[task.period];
+  const value = task.kind === 'play' ? period.playMinutes : period.episodes;
+  return { value, target: task.target, complete: value >= task.target, claimed: !!period.claimed[task.kind] };
+}
+function adventureClaimXP(task, ledger = progressionLedger()) {
+  return ledger.divinePotential ? task.xp * 2.5 : task.xp;
+}
+// Gated per-entry values, same rules as v607 totals: games/DLC time
+// only when Completed; anime episodes watched (completed = full
+// total); Anime Movies never count episodes.
+function adventureEntryValues(entry, categories) {
+  const values = { playMinutes: 0, episodes: 0 };
+  if (!entry) return values;
+  const type = collectionType(entry.category, categories);
+  if (type === COLLECTION_TYPES.GAMES || type === COLLECTION_TYPES.GAME_DLC) {
+    if (entryTimeCountsTowardTotals(entry, type)) {
+      const raw = type === COLLECTION_TYPES.GAME_DLC ? entry.completionTime : entry.completionTime || entry.progress;
+      const seconds = parseCompletionDuration(raw);
+      if (Number.isFinite(seconds) && seconds > 0) values.playMinutes = seconds / 60;
+    }
+  } else if (type === COLLECTION_TYPES.ANIME) {
+    const stats = animeEpisodeStats(entry);
+    const watched = Number.isFinite(stats.watched) && stats.watched > 0 ? Math.floor(stats.watched) : 0;
+    const completed = String(entry.status || '').trim().toLowerCase() === 'completed' || stats.completion === 100;
+    values.episodes = completed && Number.isFinite(stats.total) && stats.total > 0
+      ? Math.max(watched, Math.floor(stats.total)) : watched;
+  }
+  return values;
+}
+// Called from app.js commit() before every save. Counts only the
+// increase over both the pre-save value and the highest value already
+// counted for that entry this period, so lowering then re-raising a
+// time/episode count cannot farm the same amount twice. Bulk adds,
+// imports and restores (>1 entry added/removed) never count.
+function recordAdventureProgress(before, after, now = new Date()) {
+  if (!before || !after || !Array.isArray(before.entries) || !Array.isArray(after.entries)) return false;
+  const beforeById = new Map(before.entries.map(entry => [entry.id, entry]));
+  const afterIds = new Set(after.entries.map(entry => entry.id));
+  const added = after.entries.filter(entry => !beforeById.has(entry.id)).length;
+  const removed = before.entries.filter(entry => !afterIds.has(entry.id)).length;
+  if (added > 1 || removed > 1) return false;
+  const ledger = normalizeProgressionLedger(after.progression, after.activity);
+  const adventures = currentAdventures(ledger, now);
+  let changed = false;
+  for (const entry of after.entries) {
+    const values = adventureEntryValues(entry, after.categories);
+    if (!values.playMinutes && !values.episodes) continue;
+    const previous = adventureEntryValues(beforeById.get(entry.id), before.categories);
+    for (const periodName of ['daily', 'weekly']) {
+      const period = adventures[periodName];
+      const counted = period.entries[entry.id] || { p: 0, e: 0 };
+      const playDelta = values.playMinutes - Math.max(previous.playMinutes, counted.p);
+      const episodeDelta = values.episodes - Math.max(previous.episodes, counted.e);
+      if (playDelta > 0) { period.playMinutes += playDelta; changed = true; }
+      if (episodeDelta > 0) { period.episodes += episodeDelta; changed = true; }
+      const nextCounted = { p: Math.max(counted.p, values.playMinutes), e: Math.max(counted.e, values.episodes) };
+      if (nextCounted.p !== counted.p || nextCounted.e !== counted.e) period.entries[entry.id] = nextCounted;
+    }
+  }
+  if (!changed) return false;
+  after.progression = { ...ledger, adventures };
+  return true;
+}
+async function claimAdventure(taskId) {
+  const task = ADVENTURE_TASKS.find(item => item.id === taskId);
+  if (!task) return;
+  const ledger = progressionLedger();
+  const adventures = currentAdventures(ledger);
+  const progress = adventureTaskProgress(task, adventures);
+  if (progress.claimed) { toast('This adventure reward has already been claimed.'); return; }
+  if (!progress.complete) { toast('This adventure is not complete yet.'); return; }
+  const xp = adventureClaimXP(task, ledger);
+  const period = adventures[task.period];
+  period.claimed[task.kind] = true;
+  const claimId = `adventure:${task.period}:${period.period}:${task.kind}`;
+  const next = structuredClone(state);
+  next.progression = {
+    ...ledger,
+    adventures,
+    adventureClaims: [...(ledger.adventureClaims || []).filter(claim => claim.id !== claimId),
+      { id: claimId, title: `${task.period === 'daily' ? 'Daily' : 'Weekly'} · ${task.label}`, xp, claimedAt: new Date().toISOString() }],
+  };
+  await commit(next, `Everyday Adventures claimed (+${formatProgressionXP(xp)} XP).`);
+  showXPEarnedPopup(xp, `Everyday Adventures · ${task.label}`);
+  await syncAgeMilestoneTitleUnlocks();
+}
+function formatAdventurePlay(minutes) {
+  const total = Math.floor(minutes);
+  const h = Math.floor(total / 60), m = total % 60;
+  return h ? `${h}H${m ? ` ${String(m).padStart(2, '0')}M` : ''}` : `${m}M`;
+}
+function everydayAdventuresMarkup(ledger = progressionLedger()) {
+  const adventures = currentAdventures(ledger);
+  const group = (periodName, title, resetNote) => {
+    const cards = ADVENTURE_TASKS.filter(task => task.period === periodName).map(task => {
+      const progress = adventureTaskProgress(task, adventures);
+      const percent = Math.min(100, progress.value / task.target * 100);
+      const progressText = task.kind === 'play'
+        ? `${formatAdventurePlay(Math.min(progress.value, task.target))} / ${formatAdventurePlay(task.target)}`
+        : `${Math.min(progress.value, task.target)} / ${task.target}`;
+      const xp = adventureClaimXP(task, ledger);
+      const button = progress.claimed
+        ? '<button type="button" class="adventure-claim-v608 is-claimed" disabled>Claimed</button>'
+        : `<button type="button" class="adventure-claim-v608" data-adventure-claim="${task.id}" ${progress.complete ? '' : 'disabled'}>Claim ${formatProgressionXP(xp)} XP</button>`;
+      return `<article class="adventure-card-v608${progress.complete ? ' is-complete' : ''}${progress.claimed ? ' is-claimed' : ''}">
+        <div class="adventure-card-copy-v608"><strong>${esc(task.label)}</strong><span>${progressText}</span></div>
+        <div class="adventure-track-v608" role="progressbar" aria-label="${esc(task.label)}" aria-valuemin="0" aria-valuemax="${task.target}" aria-valuenow="${Math.min(progress.value, task.target)}"><span style="width:${percent}%"></span></div>
+        ${button}</article>`;
+    }).join('');
+    return `<section class="adventure-group-v608"><h3>${title}<small>${resetNote}</small></h3><div class="adventure-cards-v608">${cards}</div></section>`;
+  };
+  return `<div class="everyday-adventures-v608">${group('daily', 'Daily Adventures', 'Resets 3 AM')}${group('weekly', 'Weekly Adventures', 'Resets Monday midnight')}</div>`;
+}
+
 function normalizeProgressionLedger(value, activity = []) {
   if (value === undefined || value === null) value = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid progression records.');
@@ -93,7 +290,7 @@ function normalizeProgressionLedger(value, activity = []) {
   const equippedTitleId = value.equippedTitleId === undefined ? '' : value.equippedTitleId;
   if (typeof equippedTitleId !== 'string' || equippedTitleId.length > 100 ||
       (equippedTitleId && !/^[a-z0-9-]+$/.test(equippedTitleId))) throw new Error('Invalid equipped Title.');
-  return { completionClaims, completionReversals: [...reversals.values()], trophyClaims, unlockedTitleIds: [...unlockedTitleIds], unlockedTrophyIds: unlockedTrophyIds.filter(id => id === TWO_WORLDS_LATCH_TROPHY_ID), equippedTitleId, divinePotential };
+  return { completionClaims, completionReversals: [...reversals.values()], trophyClaims, adventureClaims: normalizeAdventureClaims(value.adventureClaims), adventures: normalizeAdventures(value.adventures), unlockedTitleIds: [...unlockedTitleIds], unlockedTrophyIds: unlockedTrophyIds.filter(id => id === TWO_WORLDS_LATCH_TROPHY_ID), equippedTitleId, divinePotential };
 }
 
 function mergeProgressionLedgers(currentValue, restoredValue, currentActivity = [], restoredActivity = []) {
@@ -120,6 +317,23 @@ function mergeProgressionLedgers(currentValue, restoredValue, currentActivity = 
     unlockedTrophyIds: [...new Set([...restored.unlockedTrophyIds, ...current.unlockedTrophyIds])],
     equippedTitleId: restored.equippedTitleId || current.equippedTitleId,
     divinePotential: current.divinePotential || restored.divinePotential || null,
+    adventureClaims: merge(restored.adventureClaims, current.adventureClaims),
+    adventures: (() => {
+      const mergePeriod = (a, b) => {
+        if (a.period !== b.period) return a.period > b.period ? a : b;
+        const entries = { ...a.entries };
+        for (const [id, item] of Object.entries(b.entries)) {
+          const prev = entries[id] || { p: 0, e: 0 };
+          entries[id] = { p: Math.max(prev.p, item.p), e: Math.max(prev.e, item.e) };
+        }
+        return { period: a.period, playMinutes: Math.max(a.playMinutes, b.playMinutes),
+          episodes: Math.max(a.episodes, b.episodes),
+          claimed: { play: a.claimed.play || b.claimed.play, episodes: a.claimed.episodes || b.claimed.episodes },
+          entries };
+      };
+      return { daily: mergePeriod(restored.adventures.daily, current.adventures.daily),
+        weekly: mergePeriod(restored.adventures.weekly, current.adventures.weekly) };
+    })(),
   });
 }
 
@@ -162,7 +376,7 @@ function progressionXPValue(entries = state.entries, ledger = progressionLedger(
     }
   }
   const automaticEpisodeXP = watchedEpisodes * 25;
-  const claimedXP = [...ledger.completionClaims, ...ledger.trophyClaims].reduce((total, claim) => total + claim.xp, 0);
+  const claimedXP = [...ledger.completionClaims, ...ledger.trophyClaims, ...(ledger.adventureClaims || [])].reduce((total, claim) => total + claim.xp, 0);
   // Divine Potential: automatic XP accrued after activation (above the stored baseline) earns 2.5x.
   // Claim XP is multiplied at claim time and stored multiplied, so claimedXP needs no adjustment.
   const rawAutomaticXP = automaticTimeXP + automaticEpisodeXP;
@@ -1210,6 +1424,8 @@ async function equipProgressionTitle(titleId) {
 }
 
 function progressionTabClickHandler(event) {
+  const adventureClaim = event.target.closest('[data-adventure-claim]');
+  if (adventureClaim) { adventureClaim.disabled = true; claimAdventure(adventureClaim.dataset.adventureClaim).catch(error => { adventureClaim.disabled = false; toast('The adventure reward could not be claimed: ' + error.message); }); return; }
   const rewardFilter = event.target.closest('[data-progression-reward-filter]');
   if (rewardFilter) { progressionRewardFilter = rewardFilter.dataset.progressionRewardFilter; renderProgressionTabContent(); return; }
   const trophyFilter = event.target.closest('[data-progression-trophy-filter]');

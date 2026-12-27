@@ -4379,3 +4379,44 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   body.progression-page-active .progression-trophy-detail-main>.progression-trophy-detail-info{flex:1 1 0!important;min-width:0!important;width:auto!important;margin:0!important}
   body.progression-page-active .progression-trophy-grid{max-height:calc(100dvh - 640px)!important}
 }
+
+
+/* v608 Everyday Adventures: Home bottom panel tabs mirror the
+   Genres Overview / Upcoming mirrored plates (genres-tab-v478).
+   Your Potential keeps the exact AGE card; Adventures fills the
+   panel with Daily/Weekly task cards. Mobile tabs shrink to fit. */
+.home-page .potential-adventures-tabs-v608{justify-content:space-between}
+.home-page .potential-pane-v608{position:relative;z-index:3;display:flex;flex:1;min-width:0;min-height:0}
+.home-page .potential-pane-v608>.progression-panel-content{flex:1;min-width:0;min-height:0}
+.home-page .potential-pane-v608[hidden],.home-page .adventures-pane-v608[hidden]{display:none!important}
+.home-page .adventures-pane-v608{position:relative;z-index:3;display:flex;flex:1;min-width:0;min-height:0;padding:8px 14px 14px}
+.home-page .everyday-adventures-v608{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:1;min-width:0;min-height:0}
+.home-page .adventure-group-v608{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;padding:clamp(12px,1.1vw,18px) clamp(14px,1.3vw,22px);border:1px solid #713397;border-radius:11px;background:linear-gradient(152deg,#150c22 0%,#100a19 48%,#0b0915 100%);box-shadow:inset 0 1px 0 #2b173a,inset 0 0 0 1px #351a53}
+.home-page .adventure-group-v608 h3{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0;color:#ebd8f4;font:400 calc((19px) * var(--archive-ui-scale,1))/1.1 Georgia,serif;white-space:nowrap}
+.home-page .adventure-group-v608 h3 small{color:#b79dc6;font-size:calc((12px) * var(--archive-ui-scale,1));white-space:nowrap}
+.home-page .adventure-cards-v608{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;flex:1;min-height:0}
+.home-page .adventure-card-v608{display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0;padding:12px 14px;border:1px solid #4b2869;border-radius:10px;background:linear-gradient(160deg,#1a1025,#0d0916)}
+.home-page .adventure-card-v608.is-complete{border-color:#8f34c9;box-shadow:inset 0 0 0 1px #6b1ba766,0 0 14px #8f34c933}
+.home-page .adventure-card-v608.is-claimed{opacity:.65}
+.home-page .adventure-card-copy-v608{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.home-page .adventure-card-copy-v608 strong{color:#f2e8f8;font-size:calc((17px) * var(--archive-ui-scale,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-page .adventure-card-copy-v608 span{color:#d6a5ea;font-size:calc((14px) * var(--archive-ui-scale,1));font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.home-page .adventure-track-v608{height:12px;border-radius:999px;background:#241433;overflow:hidden}
+.home-page .adventure-track-v608 span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7b3fe4,#d946ef);transition:width .3s}
+.home-page .adventure-claim-v608{align-self:flex-end;min-height:34px;padding:6px 16px;border:1px solid #78459c;border-radius:8px;background:linear-gradient(180deg,#52216f,#321243);color:#e0b7f8;font:600 calc((14px) * var(--archive-ui-scale,1))/1.2 Georgia,serif;cursor:pointer;white-space:nowrap}
+.home-page .adventure-claim-v608:not(:disabled):hover{background:linear-gradient(135deg,#7b3fe4,#a855f7);color:#fff;border-color:#c084fc}
+.home-page .adventure-claim-v608:disabled{opacity:.45;cursor:default}
+.home-page .adventure-claim-v608.is-claimed{opacity:.8}
+@media(max-width:760px){
+  .home-page .everyday-adventures-v608{grid-template-columns:minmax(0,1fr)}
+  .home-page .adventure-cards-v608{grid-template-rows:none}
+  .home-page .adventures-pane-v608{padding:6px 9px 10px}
+}
+@media(max-width:650px){
+  .home-page .potential-adventures-panel-v608 .potential-adventures-tabs-v608{padding:0 8px}
+  .home-page .potential-adventures-panel-v608 .genres-tab-v478{gap:8px;height:40px;margin:-4px 0 0 -8px;padding:0 30px 0 12px;font-size:15px;max-width:calc(50% - 2px)}
+  .home-page .potential-adventures-panel-v608 .upcoming-tab-v478{margin:-4px -8px 0 0;padding:0 12px 0 30px}
+  .home-page .potential-adventures-panel-v608 .genres-tab-v478 .glyph{flex:0 0 22px;width:22px;height:22px}
+  .home-page .adventure-group-v608 h3{font-size:17px}
+  .home-page .adventure-card-copy-v608 strong{font-size:15px}
+}
