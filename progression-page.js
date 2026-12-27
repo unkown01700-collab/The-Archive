@@ -1165,6 +1165,7 @@ function rewardPopupHost() {
 function dismissRewardPopup(node) {
   if (!node || node.classList.contains('is-leaving')) return;
   if (node._xpRaf) cancelAnimationFrame(node._xpRaf);
+  clearTimeout(node._xpDelayTimer);
   node.classList.add('is-leaving');
   setTimeout(() => node.remove(), 350);
 }
@@ -1245,36 +1246,45 @@ function renderRewardPopupAge(node, totalXP) {
 }
 // v613: XP toast keeps the prominent +amount and reason, but the old
 // 10s timer bar is now the AGE progress bar: it animates from the
-// pre-gain total to the new total (~1.8s, ease-out) with the
-// xpIntoAge / xpRequired number counting up beside the AGE label.
-// Crossing into a new AGE wraps the bar and shows the new AGE.
-// Rapid gains combine: the animation retargets from wherever the
-// displayed total currently is, never jumping backwards.
+// pre-gain total to the new total with the xpIntoAge / xpRequired
+// number counting up beside the AGE label. Crossing into a new AGE
+// wraps the bar and shows the new AGE. Rapid gains combine: the
+// animation retargets from wherever the displayed total currently
+// is, never jumping backwards.
+// v615 (Klaus): popup appears holding the old number/bar for 1s,
+// then the count-up plays slowly over 2.8s (ease-out). A rapid
+// combined gain re-holds 1s from the latest gain, then animates to
+// the new target from the currently displayed total.
 function animateRewardPopupAge(node) {
   const popupState = rewardPopupXPState;
   if (!popupState) return;
   if (node._xpRaf) cancelAnimationFrame(node._xpRaf);
+  clearTimeout(node._xpDelayTimer);
   const from = popupState.displayedTotal;
   const to = popupState.targetTotal;
   const startAge = progressionAgeState(from).age;
+  renderRewardPopupAge(node, from);
   if (!(to > from) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     popupState.displayedTotal = to;
     const ageState = renderRewardPopupAge(node, to);
     node.classList.toggle('is-age-up', ageState.age > startAge);
     return;
   }
-  const duration = 1800;
-  const startedAt = performance.now();
-  const step = now => {
-    const progress = Math.min(1, (now - startedAt) / duration);
-    const eased = 1 - Math.pow(1 - progress, 3);
-    popupState.displayedTotal = from + (to - from) * eased;
-    const ageState = renderRewardPopupAge(node, popupState.displayedTotal);
-    node.classList.toggle('is-age-up', ageState.age > startAge);
-    if (progress < 1) node._xpRaf = requestAnimationFrame(step);
-    else { popupState.displayedTotal = to; renderRewardPopupAge(node, to); node._xpRaf = null; }
-  };
-  node._xpRaf = requestAnimationFrame(step);
+  const delay = 1000;
+  const duration = 2800;
+  node._xpDelayTimer = setTimeout(() => {
+    const startedAt = performance.now();
+    const step = now => {
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      popupState.displayedTotal = from + (to - from) * eased;
+      const ageState = renderRewardPopupAge(node, popupState.displayedTotal);
+      node.classList.toggle('is-age-up', ageState.age > startAge);
+      if (progress < 1) node._xpRaf = requestAnimationFrame(step);
+      else { popupState.displayedTotal = to; renderRewardPopupAge(node, to); node._xpRaf = null; }
+    };
+    node._xpRaf = requestAnimationFrame(step);
+  }, delay);
 }
 function showXPEarnedPopup(xp, reason, fromTotalXP, toTotalXP) {
   const host = rewardPopupHost();
@@ -1304,9 +1314,11 @@ function showXPEarnedPopup(xp, reason, fromTotalXP, toTotalXP) {
   reasonNode.textContent = rewardPopupXPState.reason || '';
   reasonNode.hidden = !rewardPopupXPState.reason;
   animateRewardPopupAge(node);
-  armRewardPopup(node, 10000);
+  // 1s hold + 2.8s animation, then finished state stays visible:
+  // 12s total (was 10s before the v615 slow-down).
+  armRewardPopup(node, 12000);
   clearTimeout(node._rewardResetTimer);
-  node._rewardResetTimer = setTimeout(() => { rewardPopupXPState = null; }, 10400);
+  node._rewardResetTimer = setTimeout(() => { rewardPopupXPState = null; }, 12400);
 }
 function rewardXPSnapshot(archive) {
   try {
