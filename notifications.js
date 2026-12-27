@@ -13,6 +13,7 @@
   'use strict';
   const ENABLED_KEY = 'destroyers-notifications-enabled';
   const SOUND_KEY = 'destroyers-notifications-sound';
+  const UI_SOUND_KEY = 'destroyers-ui-sounds'; // v618 XP/level-up, default on
   const SENT_KEY = 'destroyers-notifications-local-sent';
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -21,6 +22,7 @@
   };
   const enabled = () => store.get(ENABLED_KEY) === '1';
   const soundOn = () => store.get(SOUND_KEY) !== '0';
+  const uiSoundsOn = () => store.get(UI_SOUND_KEY) !== '0';
   const supported = () => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
   const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -42,6 +44,54 @@
         osc.connect(gain).connect(ctx.destination);
         osc.start(t + delay); osc.stop(t + delay + 0.5);
       });
+    } catch {}
+  }
+
+  /* v618 UI sounds (Klaus): soft XP chime + deep level-up boom,
+     generated WebAudio, no asset. Separate toggle from notification
+     sound, default on. XP gains are interaction-driven, so the
+     AudioContext is allowed to start; resume() covers iOS. */
+  function audioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    const ctx = playChime.ctx || (playChime.ctx = new Ctx());
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+  function tone(ctx, { type = 'sine', from, to, delay = 0, peak = 0.1, decay = 0.4 }) {
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, t);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, t + decay);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t); osc.stop(t + decay + 0.05);
+  }
+  let lastXpChimeAt = 0;
+  function playXpChime() {
+    if (!uiSoundsOn()) return;
+    const now = Date.now();
+    if (now - lastXpChimeAt < 1200) return; // rapid gains combine, no spam
+    lastXpChimeAt = now;
+    try {
+      const ctx = audioCtx(); if (!ctx) return;
+      tone(ctx, { from: 1046.5, peak: 0.07, decay: 0.35 });
+      tone(ctx, { from: 1568, delay: 0.09, peak: 0.05, decay: 0.45 });
+    } catch {}
+  }
+  function playLevelUpBoom() {
+    if (!uiSoundsOn()) return;
+    try {
+      const ctx = audioCtx(); if (!ctx) return;
+      // Deep destroyer boom: sub pitch-drop + low body + faint bell.
+      tone(ctx, { from: 82, to: 36, peak: 0.5, decay: 1.4 });
+      tone(ctx, { type: 'triangle', from: 164, to: 73, peak: 0.18, decay: 1.0 });
+      tone(ctx, { from: 392, delay: 0.05, peak: 0.06, decay: 1.1 });
+      tone(ctx, { from: 587.3, delay: 0.16, peak: 0.045, decay: 1.2 });
+      if (navigator.vibrate) navigator.vibrate([80, 40, 140]);
     } catch {}
   }
 
@@ -164,7 +214,9 @@
       '<p><button type="button" class="primary" data-notifications-toggle>' + (enabled() ? 'Disable notifications' : 'Enable notifications') + '</button> ' +
       '<button type="button" data-notifications-test>Test notification</button></p>' +
       '<p><label><input type="checkbox" data-notifications-sound' + (soundOn() ? ' checked' : '') + '> Notification sound in app</label><br>' +
-      '<small>Phone push sound is controlled by your phone’s notification settings for this app. This toggle controls the chime played in the app / on test.</small></p></section>';
+      '<small>Phone push sound is controlled by your phone’s notification settings for this app. This toggle controls the chime played in the app / on test.</small></p>' +
+      '<p><label><input type="checkbox" data-ui-sounds' + (uiSoundsOn() ? ' checked' : '') + '> UI sounds (XP &amp; level up)</label><br>' +
+      '<small>Soft chime when XP is earned, deep boom with the AGE art when you level up.</small></p></section>';
   }
   function refreshSettings() {
     const section = document.querySelector('[data-notifications-status]')?.closest('section');
@@ -189,6 +241,11 @@
     refreshSettings();
   });
   document.addEventListener('change', event => {
+    if (event.target.matches('[data-ui-sounds]')) {
+      store.set(UI_SOUND_KEY, event.target.checked ? '1' : '0');
+      if (event.target.checked) { lastXpChimeAt = 0; playXpChime(); }
+      return;
+    }
     if (!event.target.matches('[data-notifications-sound]')) return;
     store.set(SOUND_KEY, event.target.checked ? '1' : '0');
     if (event.target.checked) playChime();
@@ -201,5 +258,5 @@
     if (sub) saveSubscription(sub).catch(() => {});
   }, 8000);
 
-  window.archiveNotifications = Object.freeze({ settingsMarkup, enable, disable, test, playChime });
+  window.archiveNotifications = Object.freeze({ settingsMarkup, enable, disable, test, playChime, playXpChime, playLevelUpBoom, uiSoundsOn });
 })();

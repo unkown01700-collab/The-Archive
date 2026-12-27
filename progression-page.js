@@ -1255,6 +1255,65 @@ function renderRewardPopupAge(node, totalXP) {
 // then the count-up plays slowly over 2.8s (ease-out). A rapid
 // combined gain re-holds 1s from the latest gain, then animates to
 // the new target from the currently displayed total.
+
+// v618 (Klaus): level-up overlay -- big center AGE art numbers, the
+// exact digit art he selected for Home (assets/age-digits/N.png +
+// assets/age-label.png), old AGE -> new AGE with glow/scale, deep
+// boom sound, tap to dismiss, auto-dismiss ~3.4s. Multiple levels in
+// one gain show the final AGE with +N (no queue of overlays); a
+// further level while it is up updates it in place.
+function ageDigitArtMarkup(age) {
+  return Array.from(String(Math.max(0, Math.trunc(Number(age) || 0))),
+    digit => `<img class="level-up-digit" src="assets/age-digits/${digit}.png" alt="" draggable="false" decoding="async">`).join('');
+}
+function dismissLevelUpOverlay(node) {
+  if (!node || node.classList.contains('is-leaving')) return;
+  clearTimeout(node._levelUpTimer);
+  node.classList.add('is-leaving');
+  setTimeout(() => node.remove(), 350);
+}
+function showLevelUpOverlay(oldAge, newAge) {
+  if (!(newAge > oldAge)) return;
+  window.archiveNotifications?.playLevelUpBoom?.();
+  let node = document.getElementById('level-up-overlay');
+  if (!node) {
+    node = document.createElement('div');
+    node.id = 'level-up-overlay';
+    node.setAttribute('role', 'status');
+    node.setAttribute('aria-live', 'polite');
+    node.addEventListener('click', () => dismissLevelUpOverlay(node));
+    document.body.append(node);
+  }
+  node.classList.remove('is-leaving');
+  const gained = newAge - oldAge;
+  node.setAttribute('aria-label', `Level up. AGE ${oldAge} to AGE ${newAge}. Tap to dismiss.`);
+  node.innerHTML = `<div class="level-up-card">
+      <small class="level-up-eyebrow">Level Up</small>
+      <img class="level-up-age-label" src="assets/age-label.png" alt="" draggable="false" decoding="async">
+      <div class="level-up-ages">
+        <span class="level-up-age level-up-age-old" aria-hidden="true">${ageDigitArtMarkup(oldAge)}</span>
+        <span class="level-up-arrow" aria-hidden="true">&rarr;</span>
+        <span class="level-up-age level-up-age-new" aria-hidden="true">${ageDigitArtMarkup(newAge)}</span>
+      </div>
+      <div class="level-up-rarity">${esc(progressionRarity(newAge))}${gained > 1 ? ` &middot; +${gained} AGE` : ''}</div>
+    </div>`;
+  // Restart the entrance animation when updated in place.
+  const card = node.querySelector('.level-up-card');
+  card.classList.remove('is-entering'); void card.offsetWidth; card.classList.add('is-entering');
+  clearTimeout(node._levelUpTimer);
+  node._levelUpTimer = setTimeout(() => dismissLevelUpOverlay(node), 3400);
+}
+// Fire once per newly crossed AGE, at the moment the count-up crosses
+// it (or immediately for reduced motion / instant gains).
+function maybeCelebrateLevelUp(popupState, displayedAge) {
+  if (!popupState) return;
+  const targetAge = progressionAgeState(popupState.targetTotal).age;
+  const celebrated = popupState.celebratedAge ?? popupState.baseAge ?? displayedAge;
+  if (displayedAge > celebrated && targetAge > celebrated) {
+    popupState.celebratedAge = targetAge;
+    showLevelUpOverlay(celebrated, targetAge);
+  }
+}
 function animateRewardPopupAge(node) {
   const popupState = rewardPopupXPState;
   if (!popupState) return;
@@ -1268,6 +1327,7 @@ function animateRewardPopupAge(node) {
     popupState.displayedTotal = to;
     const ageState = renderRewardPopupAge(node, to);
     node.classList.toggle('is-age-up', ageState.age > startAge);
+    maybeCelebrateLevelUp(popupState, ageState.age);
     return;
   }
   const delay = 1000;
@@ -1280,6 +1340,7 @@ function animateRewardPopupAge(node) {
       popupState.displayedTotal = from + (to - from) * eased;
       const ageState = renderRewardPopupAge(node, popupState.displayedTotal);
       node.classList.toggle('is-age-up', ageState.age > startAge);
+      maybeCelebrateLevelUp(popupState, ageState.age);
       if (progress < 1) node._xpRaf = requestAnimationFrame(step);
       else { popupState.displayedTotal = to; renderRewardPopupAge(node, to); node._xpRaf = null; }
     };
@@ -1300,7 +1361,8 @@ function showXPEarnedPopup(xp, reason, fromTotalXP, toTotalXP) {
       <span class="reward-popup-age"><span class="reward-popup-age-label"></span><span class="reward-popup-age-count"></span></span>
       <span class="reward-popup-age-track"><span></span></span></span>`;
     host.append(node);
-    rewardPopupXPState = { xp: 0, reason: '', displayedTotal: fromTotal, targetTotal: fromTotal };
+    const baseAge = progressionAgeState(fromTotal).age;
+    rewardPopupXPState = { xp: 0, reason: '', displayedTotal: fromTotal, targetTotal: fromTotal, baseAge, celebratedAge: baseAge };
     renderRewardPopupAge(node, fromTotal);
   }
   // Rapid gains combine into the one toast instead of spamming.
@@ -1313,6 +1375,7 @@ function showXPEarnedPopup(xp, reason, fromTotalXP, toTotalXP) {
   const reasonNode = node.querySelector('.reward-popup-reason');
   reasonNode.textContent = rewardPopupXPState.reason || '';
   reasonNode.hidden = !rewardPopupXPState.reason;
+  window.archiveNotifications?.playXpChime?.();
   animateRewardPopupAge(node);
   // 1s hold + 2.8s animation, then finished state stays visible:
   // 12s total (was 10s before the v615 slow-down).
