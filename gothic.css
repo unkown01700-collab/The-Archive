@@ -4429,3 +4429,25 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   .home-page .potential-adventures-panel-v608 .genres-tab-v478:before{inset:-2px 0 -8px -2px!important}
   .home-page .potential-adventures-panel-v608 .upcoming-tab-v478:before{inset:-2px -2px -8px 0!important}
 }
+
+/* v610 adventure-fit: PC Home layout must not shift when Everyday
+   Adventures is selected. The 3+3 stacked task cards forced the
+   bottom panel taller than Your Potential, stretching the whole
+   dashboard grid (Currently panels grew, panel dropped). PC cards
+   are now one compact row each (title | track | progress | claim)
+   and every level can shrink (min-height:0 + overflow:hidden), so
+   Adventures fits inside the exact Your Potential panel height.
+   Mobile (<=760px) stacked layout unchanged. */
+@media(min-width:761px){
+  .home-page .adventures-pane-v608{overflow:hidden;padding:6px 14px 10px}
+  .home-page .everyday-adventures-v608{height:100%;min-height:0}
+  .home-page .adventure-group-v608{gap:6px;padding:10px 14px;overflow:hidden}
+  .home-page .adventure-group-v608 h3{font-size:calc((17px) * var(--archive-ui-scale,1))}
+  .home-page .adventure-cards-v608{gap:6px;min-height:0}
+  .home-page .adventure-card-v608{display:grid;grid-template-columns:minmax(128px,auto) minmax(70px,1fr) auto auto;align-items:center;column-gap:12px;min-height:0;overflow:hidden;padding:5px 12px}
+  .home-page .adventure-card-copy-v608{display:contents}
+  .home-page .adventure-card-copy-v608 strong{grid-column:1;grid-row:1;font-size:calc((15px) * var(--archive-ui-scale,1))}
+  .home-page .adventure-card-copy-v608 span{grid-column:3;grid-row:1;font-size:calc((13px) * var(--archive-ui-scale,1))}
+  .home-page .adventure-track-v608{grid-column:2;grid-row:1;height:10px;min-width:0}
+  .home-page .adventure-claim-v608{grid-column:4;grid-row:1;align-self:center;min-height:26px;padding:3px 12px;font-size:calc((13px) * var(--archive-ui-scale,1))}
+}
