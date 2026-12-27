@@ -4451,3 +4451,21 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   .home-page .adventure-track-v608{grid-column:2;grid-row:1;height:10px;min-width:0}
   .home-page .adventure-claim-v608{grid-column:4;grid-row:1;align-self:center;min-height:26px;padding:3px 12px;font-size:calc((13px) * var(--archive-ui-scale,1))}
 }
+
+/* v613: XP Earned popup AGE progress (replaces its timer bar; Trophy
+   popup timer unchanged). +amount stays prominent, reason below it,
+   then AGE label + counting xpIntoAge/xpRequired over a filling bar.
+   Popup width/badge unchanged PC and mobile. */
+.reward-popup-age{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:5px;white-space:nowrap}
+.reward-popup-age-label{font:700 13px Georgia,serif;letter-spacing:1px;color:#e9d5ff}
+.reward-popup-age-count{font-size:12.5px;color:#cbb8e6;font-variant-numeric:lining-nums tabular-nums}
+.reward-popup-age-track{display:block;height:8px;margin-top:4px;border-radius:999px;background:#ffffff22;overflow:hidden}
+.reward-popup-age-track span{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7b3fe4,#d946ef)}
+.reward-popup-xp.is-age-up .reward-popup-age-label{color:#fff;text-shadow:0 0 10px #d946ef}
+.reward-popup-xp.is-age-up{box-shadow:0 0 26px #d946ef88,0 12px 34px #000a}
+@media(max-width:650px){
+  .reward-popup-age{gap:6px}
+  .reward-popup-age-label{font-size:11.5px}
+  .reward-popup-age-count{font-size:11px}
+  .reward-popup-age-track{height:7px}
+}

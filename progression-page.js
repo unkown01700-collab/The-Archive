@@ -242,8 +242,9 @@ async function claimAdventure(taskId) {
     adventureClaims: [...(ledger.adventureClaims || []).filter(claim => claim.id !== claimId),
       { id: claimId, title: `${task.period === 'daily' ? 'Daily' : 'Weekly'} · ${task.label}`, xp, claimedAt: new Date().toISOString() }],
   };
+  const totalBeforeClaim = progressionSummary().totalXP;
   await commit(next, `Everyday Adventures claimed (+${formatProgressionXP(xp)} XP).`);
-  showXPEarnedPopup(xp, `Everyday Adventures · ${task.label}`);
+  showXPEarnedPopup(xp, `Everyday Adventures · ${task.label}`, totalBeforeClaim, totalBeforeClaim + xp);
   await syncAgeMilestoneTitleUnlocks();
 }
 function formatAdventurePlay(minutes) {
@@ -495,19 +496,25 @@ function progressionRarity(age) {
   return 'Common';
 }
 
-function progressionSummary() {
-  const xp = progressionXPValue();
+function progressionAgeState(totalXP) {
+  const total = Math.max(0, Number(totalXP) || 0);
   let low = 1;
-  let high = Math.max(2, Math.floor(xp.totalXP / 500) + 2);
+  let high = Math.max(2, Math.floor(total / 500) + 2);
   while (high - low > 1) {
     const middle = Math.floor((low + high) / 2);
-    if (progressionAgeThreshold(middle) <= xp.totalXP) low = middle;
+    if (progressionAgeThreshold(middle) <= total) low = middle;
     else high = middle;
   }
   const age = low;
-  const xpIntoAge = Math.max(0, xp.totalXP - progressionAgeThreshold(age));
+  const xpIntoAge = Math.max(0, total - progressionAgeThreshold(age));
   const xpRequired = progressionAgeCost(age);
-  return { ...xp, age, rarity: progressionRarity(age), xpIntoAge, xpRequired, percent: Math.min(100, xpIntoAge / xpRequired * 100), nextAge: age + 1 };
+  return { age, xpIntoAge, xpRequired, percent: Math.min(100, xpIntoAge / xpRequired * 100), nextAge: age + 1 };
+}
+
+function progressionSummary() {
+  const xp = progressionXPValue();
+  const ageState = progressionAgeState(xp.totalXP);
+  return { ...xp, ...ageState, rarity: progressionRarity(ageState.age) };
 }
 
 function formatProgressionXP(value) {
@@ -1156,6 +1163,7 @@ function rewardPopupHost() {
 }
 function dismissRewardPopup(node) {
   if (!node || node.classList.contains('is-leaving')) return;
+  if (node._xpRaf) cancelAnimationFrame(node._xpRaf);
   node.classList.add('is-leaving');
   setTimeout(() => node.remove(), 350);
 }
@@ -1226,26 +1234,75 @@ function showTrophyEarnedPopup(trophy) {
   while (host.querySelectorAll('.reward-popup-trophy').length > 3) host.querySelector('.reward-popup-trophy').remove();
   armRewardPopup(node, 10000);
 }
-function showXPEarnedPopup(xp, reason) {
+function renderRewardPopupAge(node, totalXP) {
+  const ageState = progressionAgeState(totalXP);
+  node.querySelector('.reward-popup-age-label').textContent = `AGE ${ageState.age}`;
+  node.querySelector('.reward-popup-age-count').textContent =
+    `${formatProgressionXP(ageState.xpIntoAge)} / ${formatProgressionXP(ageState.xpRequired)} XP`;
+  node.querySelector('.reward-popup-age-track span').style.width = `${ageState.percent}%`;
+  return ageState;
+}
+// v613: XP toast keeps the prominent +amount and reason, but the old
+// 10s timer bar is now the AGE progress bar: it animates from the
+// pre-gain total to the new total (~1.8s, ease-out) with the
+// xpIntoAge / xpRequired number counting up beside the AGE label.
+// Crossing into a new AGE wraps the bar and shows the new AGE.
+// Rapid gains combine: the animation retargets from wherever the
+// displayed total currently is, never jumping backwards.
+function animateRewardPopupAge(node) {
+  const popupState = rewardPopupXPState;
+  if (!popupState) return;
+  if (node._xpRaf) cancelAnimationFrame(node._xpRaf);
+  const from = popupState.displayedTotal;
+  const to = popupState.targetTotal;
+  const startAge = progressionAgeState(from).age;
+  if (!(to > from) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    popupState.displayedTotal = to;
+    const ageState = renderRewardPopupAge(node, to);
+    node.classList.toggle('is-age-up', ageState.age > startAge);
+    return;
+  }
+  const duration = 1800;
+  const startedAt = performance.now();
+  const step = now => {
+    const progress = Math.min(1, (now - startedAt) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    popupState.displayedTotal = from + (to - from) * eased;
+    const ageState = renderRewardPopupAge(node, popupState.displayedTotal);
+    node.classList.toggle('is-age-up', ageState.age > startAge);
+    if (progress < 1) node._xpRaf = requestAnimationFrame(step);
+    else { popupState.displayedTotal = to; renderRewardPopupAge(node, to); node._xpRaf = null; }
+  };
+  node._xpRaf = requestAnimationFrame(step);
+}
+function showXPEarnedPopup(xp, reason, fromTotalXP, toTotalXP) {
   const host = rewardPopupHost();
   let node = host.querySelector('.reward-popup-xp');
+  const gain = Math.max(0, Number(xp) || 0);
+  const toTotal = Number.isFinite(toTotalXP) ? toTotalXP : progressionSummary().totalXP;
+  const fromTotal = Number.isFinite(fromTotalXP) ? fromTotalXP : toTotal - gain;
   if (!node || node.classList.contains('is-leaving')) {
     node = document.createElement('div');
     node.className = 'reward-popup reward-popup-xp';
     node.innerHTML = `<span class="reward-popup-xp-badge">XP</span>
       <span class="reward-popup-copy"><small>XP Earned</small><strong class="reward-popup-xp-amount"></strong><span class="reward-popup-reason" hidden></span>
-      <span class="reward-popup-timer"><span></span></span></span>`;
+      <span class="reward-popup-age"><span class="reward-popup-age-label"></span><span class="reward-popup-age-count"></span></span>
+      <span class="reward-popup-age-track"><span></span></span></span>`;
     host.append(node);
-    rewardPopupXPState = { xp: 0, reason: '' };
+    rewardPopupXPState = { xp: 0, reason: '', displayedTotal: fromTotal, targetTotal: fromTotal };
+    renderRewardPopupAge(node, fromTotal);
   }
   // Rapid gains combine into the one toast instead of spamming.
-  rewardPopupXPState.xp += xp;
+  rewardPopupXPState.xp += gain;
   if (reason) rewardPopupXPState.reason = reason;
+  rewardPopupXPState.targetTotal = Math.max(rewardPopupXPState.targetTotal, toTotal,
+    rewardPopupXPState.displayedTotal);
   node.querySelector('.reward-popup-xp-amount').textContent =
     `+${formatProgressionXP(rewardPopupXPState.xp)} XP`;
   const reasonNode = node.querySelector('.reward-popup-reason');
   reasonNode.textContent = rewardPopupXPState.reason || '';
   reasonNode.hidden = !rewardPopupXPState.reason;
+  animateRewardPopupAge(node);
   armRewardPopup(node, 10000);
   clearTimeout(node._rewardResetTimer);
   node._rewardResetTimer = setTimeout(() => { rewardPopupXPState = null; }, 10400);
@@ -1254,7 +1311,7 @@ function rewardXPSnapshot(archive) {
   try {
     const ledger = normalizeProgressionLedger(archive.progression, archive.activity);
     const xp = progressionXPValue(archive.entries || [], ledger);
-    return { automaticXP: xp.automaticXP, watchedEpisodes: xp.watchedEpisodes, recordedMinutes: xp.recordedMinutes, entries: (archive.entries || []).length };
+    return { automaticXP: xp.automaticXP, totalXP: xp.totalXP, watchedEpisodes: xp.watchedEpisodes, recordedMinutes: xp.recordedMinutes, entries: (archive.entries || []).length };
   } catch { return null; }
 }
 // Called from app.js commit() after a successful save: automatic XP
@@ -1274,7 +1331,7 @@ function maybeShowXPEarnedPopup(before, archive) {
     const h = Math.floor(minutes / 60), m = minutes % 60;
     reason = `+${h ? h + 'H' : ''}${h && m ? ' ' : ''}${m ? m + 'M' : ''} Playtime`;
   }
-  showXPEarnedPopup(deltaXP, reason);
+  showXPEarnedPopup(deltaXP, reason, before.totalXP, after.totalXP);
 }
 
 let trophyLatchSyncRunning = false;
