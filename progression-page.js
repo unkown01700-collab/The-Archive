@@ -724,7 +724,7 @@ function trophyMetrics() {
     completedAnime150Plus: doneAnime.filter(e => episodesOf(e) >= 150).length,
     completedAnime300Plus: doneAnime.filter(e => episodesOf(e) >= 300).length,
     hoursGames: hours('games'), hoursDlc: hours('dlc'), hoursAnime: hours('anime'), hoursMovies: hours('animeMovies'),
-    singleGameHoursMax: games.reduce((max, e) => Math.max(max, (trophyEntryMinutes(e) || 0) / 60), 0),
+    singleGameHoursMax: doneGames.reduce((max, e) => Math.max(max, (trophyEntryMinutes(e) || 0) / 60), 0),
     genresGamesCompleted: genresOf(doneGames).size,
     genresAnimeCompleted: genresOf(doneAnime).size,
     decadesGamesCompleted: new Set(yearsOf(doneGames).map(y => Math.floor(Number(y) / 10))).size,
