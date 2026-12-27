@@ -118,9 +118,9 @@ function adventureClaimXP(task, ledger = progressionLedger()) {
   return ledger.divinePotential ? task.xp * 2.5 : task.xp;
 }
 // Per-entry adventure values. Play (v611): raw entered Gaming/DLC
-// duration in any status -- Currently playing progress counts toward
-// the Play task even though v607 total time XP/AGE stays Completed-
-// only. Chapter/progress notes are not durations (parse returns null).
+// duration in a played status (v612 same gate as total time:
+// Currently playing/Paused/Previously played/Completed/In progress);
+// Planned/Upcoming preset times never count. Chapter/progress notes are not durations (parse returns null).
 // Anime episodes watched (completed = full total) plus gated watched
 // minutes; Anime Movies/OVA/Specials completed runtime counts Watch
 // Hours, never episodes.
@@ -128,7 +128,8 @@ function adventureEntryValues(entry, categories) {
   const values = { playMinutes: 0, watchMinutes: 0, episodes: 0 };
   if (!entry) return values;
   const type = collectionType(entry.category, categories);
-  if (type === COLLECTION_TYPES.GAMES || type === COLLECTION_TYPES.GAME_DLC) {
+  if ((type === COLLECTION_TYPES.GAMES || type === COLLECTION_TYPES.GAME_DLC) &&
+      (typeof entryTimeCountsTowardTotals !== 'function' || entryTimeCountsTowardTotals(entry, type))) {
     const raw = type === COLLECTION_TYPES.GAME_DLC ? entry.completionTime : entry.completionTime || entry.progress;
     const seconds = parseCompletionDuration(raw);
     if (Number.isFinite(seconds) && seconds > 0) values.playMinutes = seconds / 60;
