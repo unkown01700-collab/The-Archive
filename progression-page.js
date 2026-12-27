@@ -23,6 +23,9 @@ const TWO_WORLDS_LATCH_TROPHY_ID = 'trophy-common-53';
 // Weekly: Play 30 Hours / Watch 30 Hours / Watch 40 Episodes, 3000 XP each.
 // Anime counts toward BOTH Watch Hours and Episodes (Klaus approved);
 // Anime Movies/OVA/Specials count Watch Hours only.
+// v611: Play counts entered real Gaming/DLC duration increases in ANY
+// status (Currently playing progress included); total time XP/AGE stays
+// gated Completed-only (v607). Watch/Episodes unchanged.
 // Divine Potential multiplies claim XP 2.5x, stored multiplied like
 // trophy/completion claims. Progress is dated (local day resetting
 // 3 AM / local Monday-midnight week), starts at 0, unclaimed rewards
@@ -49,7 +52,7 @@ function adventurePeriodKeys(now = new Date()) {
   return { daily: adventureDateKey(adventureDay), weekly: adventureDateKey(monday) };
 }
 function emptyAdventurePeriod(period) {
-  return { period, playMinutes: 0, watchMinutes: 0, episodes: 0, claimed: { play: false, watch: false, episodes: false }, entries: {} };
+  return { period, playMinutes: 0, watchMinutes: 0, episodes: 0, playVersion: 2, claimed: { play: false, watch: false, episodes: false }, entries: {} };
 }
 // Tolerant sanitize: a malformed adventure record resets that period
 // instead of bricking archive load (unlike claim records, which throw).
@@ -58,6 +61,7 @@ function normalizeAdventurePeriod(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
   if (typeof value.period === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.period)) out.period = value.period;
   const num = (v, cap) => Number.isFinite(v) && v > 0 ? Math.min(v, cap) : 0;
+  out.playVersion = value.playVersion === 2 ? 2 : 1;
   out.playMinutes = num(value.playMinutes, 1e6);
   out.watchMinutes = num(value.watchMinutes, 1e6);
   out.episodes = Math.floor(num(value.episodes, 1e6));
@@ -113,20 +117,21 @@ function adventureTaskProgress(task, adventures) {
 function adventureClaimXP(task, ledger = progressionLedger()) {
   return ledger.divinePotential ? task.xp * 2.5 : task.xp;
 }
-// Gated per-entry values, same rules as v607 totals: games/DLC time
-// only when Completed; anime episodes watched (completed = full
-// total) plus gated watched minutes; Anime Movies/OVA/Specials
-// completed runtime counts Watch Hours, never episodes.
+// Per-entry adventure values. Play (v611): raw entered Gaming/DLC
+// duration in any status -- Currently playing progress counts toward
+// the Play task even though v607 total time XP/AGE stays Completed-
+// only. Chapter/progress notes are not durations (parse returns null).
+// Anime episodes watched (completed = full total) plus gated watched
+// minutes; Anime Movies/OVA/Specials completed runtime counts Watch
+// Hours, never episodes.
 function adventureEntryValues(entry, categories) {
   const values = { playMinutes: 0, watchMinutes: 0, episodes: 0 };
   if (!entry) return values;
   const type = collectionType(entry.category, categories);
   if (type === COLLECTION_TYPES.GAMES || type === COLLECTION_TYPES.GAME_DLC) {
-    if (entryTimeCountsTowardTotals(entry, type)) {
-      const raw = type === COLLECTION_TYPES.GAME_DLC ? entry.completionTime : entry.completionTime || entry.progress;
-      const seconds = parseCompletionDuration(raw);
-      if (Number.isFinite(seconds) && seconds > 0) values.playMinutes = seconds / 60;
-    }
+    const raw = type === COLLECTION_TYPES.GAME_DLC ? entry.completionTime : entry.completionTime || entry.progress;
+    const seconds = parseCompletionDuration(raw);
+    if (Number.isFinite(seconds) && seconds > 0) values.playMinutes = seconds / 60;
   } else if (type === COLLECTION_TYPES.ANIME) {
     const stats = animeEpisodeStats(entry);
     const watched = Number.isFinite(stats.watched) && stats.watched > 0 ? Math.floor(stats.watched) : 0;
@@ -150,6 +155,10 @@ function adventureEntryValues(entry, categories) {
 // time/episode count cannot farm the same amount twice. Bulk adds,
 // imports and restores (>1 entry added/removed) never count.
 function recordAdventureProgress(before, after, now = new Date()) {
+  // Entry-form save marker (app.js): which entry Klaus just saved.
+  // Only used for the one-time v611 play migration below.
+  const savedEntryId = globalThis.__adventureSavedEntryId || '';
+  delete globalThis.__adventureSavedEntryId;
   if (!before || !after || !Array.isArray(before.entries) || !Array.isArray(after.entries)) return false;
   const beforeById = new Map(before.entries.map(entry => [entry.id, entry]));
   const afterIds = new Set(after.entries.map(entry => entry.id));
@@ -158,7 +167,33 @@ function recordAdventureProgress(before, after, now = new Date()) {
   if (added > 1 || removed > 1) return false;
   const ledger = normalizeProgressionLedger(after.progression, after.activity);
   const adventures = currentAdventures(ledger, now);
+  // v611 migration: periods saved before v611 counted Play gated
+  // Completed-only, so a Currently playing entry Klaus already added
+  // (Jak Lost Frontier 3H14M) counted 0 and has no counted-max.
+  // Re-saving that entry unchanged must count it once today: on the
+  // first Gaming/DLC entry-form save with a real duration, clear the
+  // old gated play counted-max for every other entry (progress and
+  // claims kept), count the saved entry over its own old counted-max,
+  // and mark the period migrated. Old entries never auto-count: their
+  // delta is still measured over their pre-save value, and while the
+  // migration is pending their counted-max is not raised either, so an
+  // unrelated save first cannot swallow the re-save.
+  const savedEntry = savedEntryId ? after.entries.find(entry => entry.id === savedEntryId) : null;
+  const savedValues = savedEntry ? adventureEntryValues(savedEntry, after.categories) : null;
+  const migratePlay = !!(savedEntry && savedValues.playMinutes > 0 &&
+    (adventures.daily.playVersion < 2 || adventures.weekly.playVersion < 2));
   let changed = false;
+  if (migratePlay) {
+    for (const periodName of ['daily', 'weekly']) {
+      const period = adventures[periodName];
+      if (period.playVersion >= 2) continue;
+      for (const [id, item] of Object.entries(period.entries)) {
+        if (id !== savedEntryId && item.p) period.entries[id] = { ...item, p: 0 };
+      }
+      period.playVersion = 2;
+      changed = true;
+    }
+  }
   for (const entry of after.entries) {
     const values = adventureEntryValues(entry, after.categories);
     if (!values.playMinutes && !values.watchMinutes && !values.episodes) continue;
@@ -166,13 +201,20 @@ function recordAdventureProgress(before, after, now = new Date()) {
     for (const periodName of ['daily', 'weekly']) {
       const period = adventures[periodName];
       const counted = period.entries[entry.id] || { p: 0, w: 0, e: 0 };
-      const playDelta = values.playMinutes - Math.max(previous.playMinutes, counted.p);
+      const isMigrationSave = migratePlay && entry.id === savedEntryId;
+      const playDelta = isMigrationSave
+        ? values.playMinutes - counted.p
+        : values.playMinutes - Math.max(previous.playMinutes, counted.p);
       const watchDelta = values.watchMinutes - Math.max(previous.watchMinutes, counted.w || 0);
       const episodeDelta = values.episodes - Math.max(previous.episodes, counted.e);
       if (playDelta > 0) { period.playMinutes += playDelta; changed = true; }
       if (watchDelta > 0) { period.watchMinutes += watchDelta; changed = true; }
       if (episodeDelta > 0) { period.episodes += episodeDelta; changed = true; }
-      const nextCounted = { p: Math.max(counted.p, values.playMinutes), w: Math.max(counted.w || 0, values.watchMinutes), e: Math.max(counted.e, values.episodes) };
+      // While migration is pending, do not raise other entries' play
+      // counted-max on an unrelated save (see above).
+      const nextP = (period.playVersion < 2 && playDelta <= 0)
+        ? counted.p : Math.max(counted.p, values.playMinutes);
+      const nextCounted = { p: nextP, w: Math.max(counted.w || 0, values.watchMinutes), e: Math.max(counted.e, values.episodes) };
       if (nextCounted.p !== counted.p || nextCounted.w !== (counted.w || 0) || nextCounted.e !== counted.e) period.entries[entry.id] = nextCounted;
     }
   }
@@ -343,7 +385,8 @@ function mergeProgressionLedgers(currentValue, restoredValue, currentActivity = 
           const prev = entries[id] || { p: 0, w: 0, e: 0 };
           entries[id] = { p: Math.max(prev.p, item.p), w: Math.max(prev.w || 0, item.w || 0), e: Math.max(prev.e, item.e) };
         }
-        return { period: a.period, playMinutes: Math.max(a.playMinutes, b.playMinutes),
+        return { period: a.period, playVersion: Math.max(a.playVersion || 1, b.playVersion || 1),
+          playMinutes: Math.max(a.playMinutes, b.playMinutes),
           watchMinutes: Math.max(a.watchMinutes || 0, b.watchMinutes || 0),
           episodes: Math.max(a.episodes, b.episodes),
           claimed: { play: a.claimed.play || b.claimed.play, watch: !!(a.claimed.watch || b.claimed.watch), episodes: a.claimed.episodes || b.claimed.episodes },
