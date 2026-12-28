@@ -4587,3 +4587,33 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   .home-page .potential-adventures-panel-v608[data-active-tab] .upcoming-tab-v478:before{inset:-2px -2px -8px 0!important}
   .home-page .potential-adventures-panel-v608[data-active-tab="adventures"] .adventures-pane-v608{padding:0 9px 10px}
 }
+
+/* v624: top gap AND hidden label bg, both tabs. v623 made the
+   label plates perfect (extension hidden in the line) by sitting
+   the inner panels flush, which removed the v621 top gap Klaus
+   wanted. Both together: restore the top gap (10px, 14px in the
+   651-760 range, same as bottom/between) and cover the plate
+   extension with an opaque strip across the top of the pane --
+   the strip, not the inner panel, hides the label bg, so the
+   AGE card / Daily group can float below the line with the gap
+   visible. Label plate geometry untouched. Potential cards
+   shrink 5px each (651-760: 7px) and Adventures group padding
+   trims, so panel height is unchanged. */
+@media(max-width:760px){
+  .home-page .potential-adventures-panel-v608[data-active-tab] .progression-panel-content{padding:14px}
+  .home-page .potential-adventures-panel-v608[data-active-tab] .progression-cards{grid-template-rows:repeat(2,minmax(203px,auto))}
+  .home-page .potential-adventures-panel-v608[data-active-tab] .progression-card{min-height:203px}
+  .home-page .potential-adventures-panel-v608[data-active-tab] .adventures-pane-v608{padding:14px}
+  .home-page .potential-adventures-panel-v608 .progression-panel-content:before,
+  .home-page .potential-adventures-panel-v608 .adventures-pane-v608:before{content:"";position:absolute;z-index:0;top:0;right:0;left:0;height:14px;background:linear-gradient(90deg,#150C22 0%,#120B1E 55%,#100A19 100%);pointer-events:none}
+  .home-page .potential-adventures-panel-v608 .everyday-adventures-v608{position:relative;z-index:1}
+}
+@media(max-width:650px){
+  .home-page .potential-adventures-panel-v608[data-active-tab] .progression-panel-content{padding:10px 9px 10px}
+  .home-page .potential-adventures-panel-v608[data-active-tab] .progression-cards{gap:10px;grid-template-rows:repeat(2,minmax(205px,auto))}
+  .home-page .potential-adventures-panel-v608[data-active-tab] .progression-card{min-height:205px}
+  .home-page .potential-adventures-panel-v608[data-active-tab] .adventures-pane-v608{padding:10px 9px 10px}
+  .home-page .potential-adventures-panel-v608 .progression-panel-content:before,
+  .home-page .potential-adventures-panel-v608 .adventures-pane-v608:before{height:10px}
+  .home-page .potential-adventures-panel-v608 .adventure-group-v608{gap:5px;padding:6px 10px}
+}
