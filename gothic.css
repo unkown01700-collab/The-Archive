@@ -4628,3 +4628,24 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   .reward-popup-xp .reward-popup-age-label,
   .reward-popup-xp .reward-popup-age-count{white-space:nowrap}
 }
+
+/* v626: mobile level-up overlay fit. v618 min clamps (new digits
+   64px, old 44px, max-width 22vw each) made old -> new wider than
+   the phone: 327 clipped left, 328 spread to the right edge, AGE
+   label and rarity floating off the numbers. Mobile now scales
+   digits in vw so the whole row fits (even a future 4-digit AGE),
+   old and new share one baseline (flex-end), and the stack --
+   LEVEL UP / AGE label / old -> new / rarity -- is centered as
+   one column. PC (>650px) checked: row already fits, untouched. */
+@media(max-width:650px){
+  #level-up-overlay{padding:16px}
+  .level-up-card{width:100%;max-width:100%;gap:6px}
+  .level-up-eyebrow{font-size:13px;letter-spacing:5px;text-indent:5px}
+  .level-up-age-label{height:30px}
+  .level-up-ages{align-items:flex-end;gap:3vw;width:100%}
+  .level-up-age{align-items:flex-end;flex:0 1 auto}
+  .level-up-digit{height:15vw;max-width:11.5vw}
+  .level-up-age-old .level-up-digit{height:10vw;max-width:8vw}
+  .level-up-arrow{font-size:6vw;line-height:1;padding-bottom:3.5vw}
+  .level-up-rarity{font-size:16px}
+}
