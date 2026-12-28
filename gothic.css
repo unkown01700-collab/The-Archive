@@ -4837,3 +4837,10 @@ body.progression-page-active .progression-page-summary{grid-template-columns:min
  .progression-rarity-choice-caption strong{font-size:13px}
  .progression-rarity-choice-caption small{font-size:11px}
 }
+
+/* v638 home equipped Title: no outer box (Klaus) — card border,
+   background and shadow removed; the art itself sits in the full
+   former card footprint, same size, PC + mobile. Radius kept only
+   as the clip shape so art corners match the AGE card. */
+.home-page .progression-card.progression-title-card.has-equipped-title{border:0!important;background:transparent!important;box-shadow:none!important}
+.home-page .progression-title-card.has-equipped-title .progression-home-title-panel{border:0!important;border-radius:9px}
