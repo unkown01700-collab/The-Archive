@@ -24,7 +24,8 @@
   let friendsUserSearch = '';
   let selectedFriendId = '';
   let friendsPageView = { kind: 'friends' };
-  let friendsArchiveSearch = '';
+  let friendsArchiveFilter = '';
+  let friendsArchiveSort = 'title';
   let friendsArchiveNavigationStack = [];
   const friendsArchiveRelatedCollapsed = new Set();
   const friendsArchiveRelatedExpanded = new Set();
@@ -643,9 +644,10 @@
 
   function friendCollectionResultsMarkup(person, definition) {
     const data = friendCollectionData(person, definition);
-    const query = friendsArchiveSearch.trim().toLocaleLowerCase();
-    const matches = data.entries.map((entry, index) => ({ entry, index })).filter(({ entry }) =>
-      !query || entry.title.toLocaleLowerCase().includes(query));
+    const items = data.entries.map((entry, index) => ({ entry, index }));
+    const matches = window.archiveProfileCollectionUi?.filterSortItems
+      ? window.archiveProfileCollectionUi.filterSortItems(items, definition.id, friendsArchiveFilter, friendsArchiveSort)
+      : items;
     if (!data.available) {
       const access = person && person.collectionAccess;
       const message = access === 'incoming' ? 'Accept their friend request to view this collection.'
@@ -656,14 +658,16 @@
       return '<div class="friends-empty friend-archive-empty" role="status">' + message + '</div>';
     }
     if (!data.entries.length) return '<div class="friends-empty friend-archive-empty" role="status">No entries are available in this collection.</div>';
-    if (!matches.length) return '<div class="friends-empty friend-archive-empty" role="status">No entries match this search.</div>';
+    if (!matches.length) return '<div class="friends-empty friend-archive-empty" role="status">No entries match this filter.</div>';
     const cards = window.archiveProfileCollectionUi?.renderCards(matches.map(({ entry, index }) => ({ entry, index })), definition.id);
     return typeof cards === 'string' ? cards : '<div class="friends-empty friend-archive-empty" role="status">This collection is unavailable right now.</div>';
   }
 
   function friendCollectionPageMarkup(person, definition) {
     return '<section class="friend-archive-collection-view"><header class="friend-archive-section-heading"><h2>' + esc(definition.label) + '</h2></header>' +
-      '<label class="friend-archive-search"><span class="sr-only">Search ' + esc(definition.label) + '</span><input type="search" data-friends-archive-search value="' + esc(friendsArchiveSearch) + '" placeholder="Search collection..." autocomplete="off"></label>' +
+      '<div class="friend-archive-toolbar">' + (window.archiveProfileCollectionUi?.collectionToolbar
+        ? window.archiveProfileCollectionUi.collectionToolbar(definition.id, friendsArchiveFilter, friendsArchiveSort)
+        : '') + '</div>' +
       '<div class="friend-archive-browser-results">' + friendCollectionResultsMarkup(person, definition) + '</div></section>';
   }
 
@@ -706,13 +710,13 @@
   function openOwnerProfile(person) {
     setOwnerProfileData(person);
     friendsPageView = { kind: 'owner-profile', personId: person && person.id, collectionId: 'games' };
-    friendsArchiveSearch = '';
+    friendsArchiveFilter = ''; friendsArchiveSort = 'title';
   }
 
   function archiveBrowserContext(root) {
     return {
       view: { ...friendsPageView },
-      search: friendsArchiveSearch,
+      filter: friendsArchiveFilter, sort: friendsArchiveSort,
       rootScroll: root.scrollTop,
       windowScroll: window.scrollY,
       browserScroll: root.querySelector('.friend-archive-browser')?.scrollTop || 0,
@@ -738,7 +742,7 @@
     const context = friendsArchiveNavigationStack.pop();
     if (!context) return false;
     friendsPageView = { ...context.view };
-    friendsArchiveSearch = context.search;
+    friendsArchiveFilter = context.filter || ''; friendsArchiveSort = context.sort || 'title';
     renderFriendPage(root, context);
     return true;
   }
@@ -756,7 +760,7 @@
     friendsPageView = { kind: 'friends' };
     friendsRequestTab = 'friend-requests';
     friendsUserSearch = '';
-    friendsArchiveSearch = '';
+    friendsArchiveFilter = ''; friendsArchiveSort = 'title';
     if (lastRoot && location.hash.slice(1).split('?')[0] === 'friends' && document.body.classList.contains('friends-page-active')) {
       renderFriendPage(lastRoot);
     }
@@ -981,7 +985,7 @@
         friendsArchiveRelatedCollapsed.clear();
         friendsArchiveRelatedExpanded.clear();
         friendsPageView = { kind: 'profile', personId: id, directoryPreview: true };
-        friendsArchiveSearch = '';
+        friendsArchiveFilter = ''; friendsArchiveSort = 'title';
         renderFriendPage(root);
         loadPersonDetails(id);
         return;
@@ -1049,7 +1053,7 @@
         friendsArchiveRelatedCollapsed.clear();
         friendsArchiveRelatedExpanded.clear();
         friendsPageView = { kind: person.owner === true ? 'owner-collection' : 'collection', personId: person.id, collectionId: definition.id, ...(friendsPageView.directoryPreview ? { directoryPreview: true } : {}) };
-        friendsArchiveSearch = '';
+        friendsArchiveFilter = ''; friendsArchiveSort = 'title';
         renderFriendPage(root);
         if (person.owner !== true && !person.collections) loadPersonDetails(person.id);
         return;
@@ -1156,18 +1160,21 @@
         return;
       }
     });
+    root.addEventListener('change', event => {
+      if (event.target.matches('[data-friends-archive-filter], [data-friends-archive-sort]')) {
+        if (event.target.matches('[data-friends-archive-filter]')) friendsArchiveFilter = event.target.value;
+        else friendsArchiveSort = event.target.value;
+        const results = root.querySelector('.friend-archive-browser-results');
+        const person = currentPersonForPage();
+        const definition = friendCollectionDefinition(friendsPageView.collectionId);
+        if (results && person && definition) results.innerHTML = friendCollectionResultsMarkup(person, definition);
+      }
+    });
     root.addEventListener('input', event => {
       if (event.target.matches('[data-friends-search]')) updateFriendsGrid(root);
       if (event.target.matches('[data-friends-user-search]')) {
         friendsUserSearch = event.target.value;
         scheduleUserSearch();
-      }
-      if (event.target.matches('[data-friends-archive-search]')) {
-        friendsArchiveSearch = event.target.value;
-        const results = root.querySelector('.friend-archive-browser-results');
-        const person = currentPersonForPage();
-        const definition = friendCollectionDefinition(friendsPageView.collectionId);
-        if (results && person && definition) results.innerHTML = friendCollectionResultsMarkup(person, definition);
       }
     });
     document.addEventListener('keydown', event => {
