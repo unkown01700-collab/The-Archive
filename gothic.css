@@ -4520,3 +4520,25 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   .home-page .adventure-track-v608{grid-column:2;grid-row:1;height:9px;min-width:0}
   .home-page .adventure-claim-v608{grid-column:4;grid-row:1;align-self:center;min-height:26px;padding:3px 9px;font-size:12px}
 }
+
+/* v621: mobile home bottom panel inner gap. The two big inner
+   panels had a perfect gap below/between (10px) but the upper
+   panel sat on the tab line (Potential content top padding 0,
+   Adventures 6px). Give the top the same gap as the bottom on
+   both tabs; Potential cards shrink 5px each so total panel
+   height is unchanged, Adventures group padding trims to match.
+   PC already has a top gap inside its fixed-height panel. */
+@media(max-width:760px){
+  .home-page .potential-adventures-panel-v608 .progression-panel-content{padding:14px}
+  .home-page .potential-adventures-panel-v608 .progression-cards{grid-template-rows:repeat(2,minmax(203px,auto))}
+  .home-page .potential-adventures-panel-v608 .progression-card{min-height:203px}
+  .home-page .adventures-pane-v608{padding:10px 9px 10px}
+}
+@media(max-width:650px){
+  .home-page .potential-adventures-panel-v608 .progression-panel-content{padding:10px 9px 10px}
+  .home-page .potential-adventures-panel-v608 .progression-cards{gap:10px;grid-template-rows:repeat(2,minmax(205px,auto))}
+  .home-page .potential-adventures-panel-v608 .progression-card{min-height:205px}
+  .home-page .adventures-pane-v608{padding:10px 8px 10px}
+  .home-page .everyday-adventures-v608{gap:10px}
+  .home-page .adventure-group-v608{padding:8px 10px}
+}
