@@ -315,3 +315,10 @@ body:has(.friend-archive-page.friend-view-profile)>.sidebar{z-index:0}
 .friends-profile-actions button{touch-action:manipulation;pointer-events:auto}
 .friends-connection-tab{min-height:44px;touch-action:manipulation}
 }
+
+/* v633: equipped Title panel fills the profile art box -- supplied
+   full-panel art or rarity placeholder, same as Home. */
+.friend-equipped-title-art{padding:0}
+.friend-equipped-title-art .friend-equipped-title-panel{width:100%;height:100%}
+.friend-equipped-title-art .title-placeholder-name{font-size:clamp(20px,2.4vw,34px)}
+.friend-equipped-title-art .title-placeholder-subtitle{font-size:clamp(12px,1.2vw,16px)}

@@ -493,19 +493,22 @@
     const supplied = person && person.title && typeof person.title === 'object' ? person.title : null;
     const id = supplied && typeof supplied.id === 'string' ? supplied.id.trim() : '';
     if (!id) return null;
-    const canonicalTitles = typeof window.progressionTitles === 'function' ? window.progressionTitles() : [];
-    const canonical = canonicalTitles.find(item => item && item.id === id) ||
-      (id === 'secret-fall-of-the-destroyer' ? { id, name: 'Fall of the Destroyer', rarity: 'Reality Breaker' } : null);
+    const canonicalTitles = typeof window.progressionAllTitles === 'function' ? window.progressionAllTitles() : [];
+    const canonical = canonicalTitles.find(item => item && item.id === id) || null;
     if (!canonical) return null;
     const artwork = typeof canonical.artwork === 'string' ? canonical.artwork.trim() : '';
-    return { id: canonical.id, name: canonical.name, rarity: canonical.rarity, artwork };
+    return { id: canonical.id, name: canonical.name, rarity: canonical.rarity, description: canonical.description || '', artwork };
   }
 
   function friendTitleArtMarkup(title) {
     if (!title || typeof title !== 'object') return '';
+    // v633: full supplied panel art, or the rarity placeholder panel
+    // (emblem + name + divider + subtitle) until Klaus supplies it.
+    if (typeof window.progressionTitlePanelMarkup === 'function') {
+      return window.progressionTitlePanelMarkup(title, 'friend-equipped-title-panel');
+    }
     const artwork = typeof title.artwork === 'string' ? title.artwork.trim() : '';
-    if (artwork) return '<img class="friend-equipped-title-art-image" src="' + esc(artwork) + '" alt="' + esc(title.name || 'Equipped Title') + ' artwork" loading="lazy">';
-    return '';
+    return artwork ? '<img class="friend-equipped-title-art-image" src="' + esc(artwork) + '" alt="' + esc(title.name || 'Equipped Title') + ' artwork" loading="lazy">' : '';
   }
 
   function friendTopNavigation(backKind, backLabel, pageLabel) {

@@ -4706,3 +4706,56 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   .level-up-rarity,.level-up-tap{animation:none}
   .level-up-card.is-entering .level-up-ages{animation:none}
 }
+
+/* v633 Titles (Klaus): full-panel artwork per Title (title + divider
+   + subtitle baked in, Street Level first); rarity placeholder panels
+   until each art is supplied. Collection, Home equipped panel,
+   profile/friends (friends-page.css sizing), unlock overlay. */
+.title-placeholder-panel{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;height:100%;min-width:0;min-height:0;padding:12px 16px;text-align:center;background:radial-gradient(ellipse at 50% 32%,#4a1e66aa 0,transparent 62%),linear-gradient(145deg,#1a1025,#0d0815 72%)}
+.title-placeholder-emblem{display:block;width:auto;height:38%;max-height:120px;max-width:42%;object-fit:contain;filter:drop-shadow(0 0 12px #bd50e455)}
+.title-placeholder-name{max-width:100%;color:#f2d9fa;font:400 clamp(20px,2.2vw,38px)/1.08 Georgia,serif;text-shadow:0 1px 2px #08040d,0 0 14px #bd50e444;text-wrap:balance}
+.title-placeholder-divider{position:relative;display:block;width:min(72%,420px);height:1px;margin:2px 0;background:linear-gradient(90deg,transparent,#c86bf0,transparent)}
+.title-placeholder-divider:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;background:#0d0815;border:1px solid #d98cff;transform:translate(-50%,-50%) rotate(45deg)}
+.title-placeholder-subtitle{max-width:36em;color:#dbc7e7;font:400 clamp(12px,1.05vw,17px)/1.35 Georgia,serif;text-wrap:pretty}
+.title-placeholder-panel.is-locked-panel{background:radial-gradient(ellipse at 50% 45%,#2a2433 0,transparent 62%),linear-gradient(145deg,#141118,#0a090d 72%)}
+.title-locked-question{color:#8d8299;font:400 clamp(26px,3vw,44px)/1 Georgia,serif;letter-spacing:.18em;text-shadow:0 0 16px #000}
+.title-panel-art{display:block;width:100%;height:100%;object-fit:contain;object-position:center;background:#030305}
+/* Collection: wide panel art, not the old 64px strip. */
+body.progression-page-active .progression-title-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto}
+body.progression-page-active .progression-title-card{display:flex;flex-direction:column;min-height:0}
+body.progression-page-active .progression-title-art{display:block;width:100%;height:auto;aspect-ratio:2.26/1;overflow:hidden}
+body.progression-page-active .progression-title-art .title-placeholder-name{font-size:clamp(18px,1.7vw,28px)}
+body.progression-page-active .progression-title-art .title-placeholder-subtitle{font-size:clamp(11px,.9vw,14px)}
+body.progression-page-active .progression-title-card-copy{min-height:64px}
+body.progression-page-active .progression-equip-button{align-self:center;margin:4px 0 10px;padding:6px 18px}
+@media(max-width:1100px){body.progression-page-active .progression-title-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+  body.progression-page-active .progression-title-grid{grid-template-columns:minmax(0,1fr)}
+  body.progression-page-active .progression-title-art .title-placeholder-name{font-size:24px}
+  body.progression-page-active .progression-title-art .title-placeholder-subtitle{font-size:13px}
+}
+/* Home equipped panel: supplied art / placeholder fills the card. */
+.home-page .progression-title-card.has-equipped-title .progression-title-main{padding:0;gap:0}
+.home-page .progression-title-card.has-equipped-title .progression-home-title-panel{flex:1 1 auto;width:100%;height:100%;border-radius:6px}
+.home-page .progression-title-none{opacity:.75}
+/* Unlock overlay: smooth center appearance, tap to dismiss. */
+#title-unlock-overlay{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 45%,#3b145566 0,transparent 60%),#000000aa;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#title-unlock-overlay.is-leaving{animation:level-up-out .35s ease forwards}
+.title-unlock-card{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(920px,94vw);text-align:center;pointer-events:none;opacity:0;transform:translateY(18px) scale(.94)}
+.title-unlock-card.is-entering{animation:title-unlock-in .9s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes title-unlock-in{to{opacity:1;transform:none}}
+.title-unlock-eyebrow{font:700 15px Georgia,serif;letter-spacing:6px;text-indent:6px;text-transform:uppercase;color:#e9b8ff;text-shadow:0 0 18px #d946ef}
+.title-unlock-panel{width:100%;aspect-ratio:2.26/1;overflow:hidden;border:1px solid #7b3fe4;border-radius:10px;background:#030305;box-shadow:0 0 34px #7b3fe466,0 18px 50px #000c}
+.title-unlock-panel .title-placeholder-name{font-size:clamp(28px,4.6vw,54px)}
+.title-unlock-panel .title-placeholder-subtitle{font-size:clamp(14px,1.8vw,21px)}
+.title-unlock-rarity{font:600 clamp(15px,2.4vw,20px) Georgia,serif;letter-spacing:3px;text-transform:uppercase;color:#f6ecff;text-shadow:0 0 14px #d946ef88}
+.title-unlock-tap{font:400 12px Georgia,serif;letter-spacing:2px;text-transform:uppercase;color:#c9a7e8aa}
+@media(max-width:650px){#title-unlock-overlay{padding:14px}.title-unlock-eyebrow{font-size:13px;letter-spacing:5px;text-indent:5px}}
+@media (prefers-reduced-motion: reduce){.title-unlock-card{opacity:1;transform:none}.title-unlock-card.is-entering{animation:none}}
+/* v633 unlock sequence delays: eyebrow, then panel, then rarity/tap. */
+.title-unlock-card.is-entering .title-unlock-eyebrow{animation:title-unlock-piece-in .7s ease-out both}
+.title-unlock-card.is-entering .title-unlock-panel{animation:title-unlock-piece-in .9s cubic-bezier(.16,1,.3,1) .25s both}
+.title-unlock-card.is-entering .title-unlock-rarity{animation:title-unlock-piece-in .7s ease-out .8s both}
+.title-unlock-card.is-entering .title-unlock-tap{animation:title-unlock-piece-in .7s ease-out 1.15s both}
+@keyframes title-unlock-piece-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.title-unlock-card.is-entering .title-unlock-eyebrow,.title-unlock-card.is-entering .title-unlock-panel,.title-unlock-card.is-entering .title-unlock-rarity,.title-unlock-card.is-entering .title-unlock-tap{animation:none}}
