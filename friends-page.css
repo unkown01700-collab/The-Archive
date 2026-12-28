@@ -330,3 +330,10 @@ body:has(.friend-archive-page.friend-view-profile)>.sidebar{z-index:0}
 .friend-profile-equipped-title{flex:0 0 auto}
 .friend-equipped-title-art{flex:0 0 auto;height:auto;aspect-ratio:1280/566;max-height:none}
 .friend-equipped-title-art img.friend-equipped-title-panel{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+
+/* v640 title art alpha (Klaus): profile equipped Title container
+   transparent, no square frame around supplied panel art -- its
+   chamfered corners are transparent and must show the profile
+   behind them, not a painted background. Placeholder keeps frame. */
+.friend-equipped-title-art:has(>img.title-panel-art){background:transparent!important;border:0!important;box-shadow:none!important}
+.friend-equipped-title-art img.title-panel-art{background:transparent!important}

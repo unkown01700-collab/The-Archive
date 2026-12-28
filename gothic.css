@@ -4869,3 +4869,17 @@ body.progression-page-active .progression-page-summary{grid-template-columns:min
   .home-page .progression-title-card.has-equipped-title .title-placeholder-name{font-size:24px}
   .home-page .progression-title-card.has-equipped-title .title-placeholder-subtitle{font-size:12px}
 }
+
+/* v640 title art alpha (Klaus): supplied panels are transparent
+   outside their chamfered border -- the shipped copies had been
+   flattened on black and .title-panel-art painted #030305 behind
+   the img, giving black corners the original art never had.
+   Street/Town recropped from the originals with alpha preserved;
+   every container around supplied art is transparent with no
+   square frame, so the page shows through the corners. Placeholder
+   panels keep their own background/frame (:has scopes to img). */
+.title-panel-art{background:transparent!important}
+body.progression-page-active .progression-title-detail-art:has(>img.title-panel-art),
+body.progression-page-active .progression-title-art:has(>img.title-panel-art),
+.title-unlock-panel:has(>img.title-panel-art){background:transparent!important;border:0!important;box-shadow:none!important}
+.home-page .progression-title-card.has-equipped-title .progression-home-title-panel{background:transparent!important}
