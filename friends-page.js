@@ -233,6 +233,14 @@
         if (archive) {
           person.collections = collectionsFromArchive(archive);
           person.collectionAccess = 'ready';
+          /* v642: catalog-added entries carry no coverImage of their
+             own; make sure Master Catalog artwork records are loaded
+             so their covers resolve on friend cards/details too. */
+          const needsCatalogArt = Object.values(person.collections).some(entries =>
+            entries.some(entry => !entry.coverImage && (entry.masterCatalogId || entry.catalogSourceId)));
+          if (needsCatalogArt && typeof window.archiveRefreshCatalogArtwork === 'function') {
+            window.archiveRefreshCatalogArtwork().catch(() => {});
+          }
         } else {
           person.collectionAccess = 'unavailable';
         }
