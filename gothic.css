@@ -4494,3 +4494,29 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
 @media (prefers-reduced-motion: reduce){
   .level-up-card.is-entering,.level-up-card.is-entering .level-up-age-new{animation:none}
 }
+
+/* v620: mobile tab plates + compact adventure rows.
+   v609 extended the mobile plate background 8px below the tab, past
+   the panel main line (36px). Your Potential content covered that
+   extension so it looked hidden in the line like PC, but Everyday
+   Adventures content starts lower, leaving both plates floating
+   above the group line with a double line. End the plate at the
+   main line instead (bottom -1px, same as PC), symmetric left and
+   right, whichever tab is selected. Mobile adventure tasks also
+   shrink to the PC single row: name | bar | count | claim. */
+@media(max-width:650px){
+  .home-page .potential-adventures-panel-v608 .genres-tab-v478:before{inset:-2px 0 -1px -2px!important}
+  .home-page .potential-adventures-panel-v608 .upcoming-tab-v478:before{inset:-2px -2px -1px 0!important}
+  .home-page .adventures-pane-v608{padding:6px 8px 10px}
+  .home-page .everyday-adventures-v608{gap:8px}
+  .home-page .adventure-group-v608{gap:6px;padding:9px 10px}
+  .home-page .adventure-group-v608 h3{font-size:15px}
+  .home-page .adventure-group-v608 h3 small{font-size:11px}
+  .home-page .adventure-cards-v608{gap:6px}
+  .home-page .adventure-card-v608{display:grid;grid-template-columns:minmax(92px,auto) minmax(36px,1fr) auto auto;align-items:center;column-gap:8px;padding:6px 9px}
+  .home-page .adventure-card-copy-v608{display:contents}
+  .home-page .adventure-card-copy-v608 strong{grid-column:1;grid-row:1;font-size:13px}
+  .home-page .adventure-card-copy-v608 span{grid-column:3;grid-row:1;font-size:12px}
+  .home-page .adventure-track-v608{grid-column:2;grid-row:1;height:9px;min-width:0}
+  .home-page .adventure-claim-v608{grid-column:4;grid-row:1;align-self:center;min-height:26px;padding:3px 9px;font-size:12px}
+}
