@@ -4844,3 +4844,28 @@ body.progression-page-active .progression-page-summary{grid-template-columns:min
    as the clip shape so art corners match the AGE card. */
 .home-page .progression-card.progression-title-card.has-equipped-title{border:0!important;background:transparent!important;box-shadow:none!important}
 .home-page .progression-title-card.has-equipped-title .progression-home-title-panel{border:0!important;border-radius:9px}
+
+/* v639 home equipped Title real aspect (Klaus): mobile art was
+   vertically stretched -- card forced 205px tall while 1280x566
+   art at phone width is ~157px, object-fit:fill distorted it.
+   Title card height now comes from its width (1280/566) at every
+   size and the img uses contain, so the panel can never stretch.
+   Mobile panel height is preserved: cards container keeps the
+   205+10+205 footprint and the AGE card row absorbs the
+   difference (its main area is flex-centred, XP pinned bottom),
+   so Potential/Adventures tab heights still match. PC: card
+   centres beside the AGE card at exact aspect, contain guards
+   narrow/tall windows. No-title state untouched. */
+.home-page .progression-card.progression-title-card.has-equipped-title{aspect-ratio:1280/566;align-self:center;max-height:100%}
+.home-page .progression-title-card.has-equipped-title img.progression-home-title-panel{object-fit:contain}
+@media(max-width:760px){
+  .home-page .potential-adventures-panel-v608 .progression-cards:has(>.progression-title-card.has-equipped-title){grid-template-rows:minmax(203px,1fr) auto;min-height:416px}
+  .home-page .potential-adventures-panel-v608 .progression-title-card.has-equipped-title{min-height:0!important;align-self:start}
+}
+@media(max-width:650px){
+  .home-page .potential-adventures-panel-v608 .progression-cards:has(>.progression-title-card.has-equipped-title){grid-template-rows:minmax(205px,1fr) auto;height:420px;min-height:420px}
+  .home-page .progression-title-card.has-equipped-title .title-placeholder-panel{gap:3px;padding:8px 12px}
+  .home-page .progression-title-card.has-equipped-title .title-placeholder-emblem{height:30%}
+  .home-page .progression-title-card.has-equipped-title .title-placeholder-name{font-size:24px}
+  .home-page .progression-title-card.has-equipped-title .title-placeholder-subtitle{font-size:12px}
+}
