@@ -9,6 +9,7 @@ let progressionTrophyFilter = 'all';
 let progressionSelectedTrophyId = '';
 let progressionPendingTrophyRevealId = '';
 let progressionTitleFilter = 'all';
+let progressionSelectedTitleId = '';
 
 // v586 (Klaus's decision): Two Worlds at Once is the ONLY trophy that
 // latches -- met once (3 Currently Playing + 3 Currently Watching), it
@@ -1689,14 +1690,11 @@ function progressionTrophiesPanel() {
   return `<section id="progression-tab-panel" class="progression-tab-panel" role="tabpanel" aria-labelledby="progression-tab-trophies"><section class="progression-surface progression-trophy-surface"><header class="progression-trophy-heading"><div class="progression-section-title"><span><h2>Trophy Cabinet</h2><p>Milestones, accomplishments, and special rewards.${ledger.divinePotential ? ' Divine Potential active: 2.5× XP.' : ''}</p></span></div><div class="progression-title-filters" role="group" aria-label="Filter trophies">${[['all', 'All', counts.all], ['earned', 'Earned', counts.earned], ['unclaimed', 'Unclaimed', counts.unclaimed], ['locked', 'Locked', counts.locked]].map(([key, label, count]) => `<button type="button" class="progression-title-filter ${progressionTrophyFilter === key ? 'is-active' : ''}" data-progression-trophy-filter="${key}" aria-pressed="${progressionTrophyFilter === key}">${label} <span class="progression-numeral">${count}</span></button>`).join('')}${unclaimed.length ? `<button type="button" class="progression-claim-button progression-claim-all" data-progression-trophy-claim-all aria-label="Claim all ${unclaimed.length} unclaimed trophies for ${formatProgressionXP(claimAllXP)} XP">Claim All</button>` : ''}</div></header><div class="progression-trophy-layout"><div class="progression-trophy-grid">${cards || '<div class="progression-empty-state"><h3>No trophies in this filter</h3></div>'}</div><aside class="progression-trophy-details">${details}</aside></div></section></section>`;
 }
 
-function progressionTitleCard(title, summary, ledger) {
+function progressionTitleRow(title, summary, ledger, selected) {
   const unlocked = progressionTitleUnlocked(title, summary, ledger);
   const equipped = unlocked && ledger.equippedTitleId === title.id;
-  const artMarkup = unlocked
-    ? progressionTitlePanelMarkup(title)
-    : `<span class="title-placeholder-panel is-locked-panel"><span class="title-locked-question" aria-hidden="true">???</span></span>`;
-  const requirement = title.hidden ? '' : `AGE ${title.unlockAge}`;
-  return `<article class="progression-title-card ${unlocked ? 'is-unlocked' : 'is-locked'}${title.hidden ? ' progression-secret-title' : ''}" aria-label="${unlocked ? esc(`${title.name}, ${title.rarity} Title`) : 'Undiscovered Title'}"><div class="progression-title-art">${artMarkup}</div><div class="progression-title-card-copy">${unlocked ? `<h3>${esc(title.name)}</h3><small class="progression-title-rarity-text">${esc(title.rarity)}${requirement ? ` &middot; ${requirement}` : ''}</small>${title.description ? `<p class="progression-numeric-copy">${esc(title.description)}</p>` : ''}` : `<h3>???</h3><p class="progression-title-hidden">Undiscovered Title</p><small class="progression-title-rarity-text">${requirement}</small>`}</div>${equipped ? '<span class="progression-equipped-badge">Equipped</span>' : unlocked ? `<button type="button" class="progression-equip-button" data-progression-equip="${esc(title.id)}">Equip Title</button>` : `<span class="progression-title-lock-label">${progressionIcon('lock')}<span class="sr-only">Locked</span></span>`}</article>`;
+  const meta = equipped ? 'Equipped' : unlocked ? (title.unlockAge ? `AGE ${title.unlockAge}` : 'Unlocked') : `Reach AGE ${title.unlockAge}`;
+  return `<article class="progression-title-row ${unlocked ? 'is-unlocked' : 'is-locked'}${equipped ? ' is-equipped' : ''}${selected && selected.id === title.id ? ' is-selected' : ''}" data-progression-title="${esc(title.id)}" role="button" tabindex="0" aria-pressed="${!!(selected && selected.id === title.id)}" aria-label="${unlocked ? esc(`${title.name}, ${title.rarity} Title`) : `Undiscovered Title, reach AGE ${title.unlockAge} to unlock`}"><strong>${unlocked ? esc(title.name) : '???'}</strong><span class="progression-title-row-meta progression-numeral">${meta}</span>${unlocked ? '' : `<span class="progression-title-row-lock">${progressionIcon('lock')}</span>`}</article>`;
 }
 
 function progressionTitlePanel() {
@@ -1705,11 +1703,44 @@ function progressionTitlePanel() {
   const locked = regular.filter(title => !progressionTitleUnlocked(title, summary, ledger));
   const list = progressionTitleFilter === 'unlocked' ? unlocked : progressionTitleFilter === 'locked' ? locked : regular;
   // Hidden Titles appear only once earned -- no ??? slot, no count.
-  const hidden = progressionHiddenTitles().filter(title => progressionTitleUnlocked(title, summary, ledger));
-  const hiddenMarkup = progressionTitleFilter === 'locked' ? '' :
-    hidden.map(title => progressionTitleCard(title, summary, ledger)).join('');
+  const hidden = progressionTitleFilter === 'locked' ? [] :
+    progressionHiddenTitles().filter(title => progressionTitleUnlocked(title, summary, ledger));
+  const visible = [...list, ...hidden];
+  const selected = visible.find(title => title.id === progressionSelectedTitleId)
+    || [...visible].reverse().find(title => progressionTitleUnlocked(title, summary, ledger))
+    || visible[0];
   const nextTitle = locked[0];
-  return `<section id="progression-tab-panel" class="progression-tab-panel" role="tabpanel" aria-labelledby="progression-tab-titles"><section class="progression-surface progression-title-surface"><header class="progression-title-heading"><div class="progression-section-title"><span><h2>Title Collection</h2><p>Discover and equip Titles earned through your AGE journey.</p><span class="progression-title-counter progression-numeral">${unlocked.length} / ${regular.length} discovered${nextTitle ? ` &middot; next Title at AGE ${nextTitle.unlockAge}` : ''}</span></span></div><div class="progression-title-filters" role="group" aria-label="Filter Titles">${[['all', 'All', regular.length], ['unlocked', 'Unlocked', unlocked.length], ['locked', 'Locked', locked.length]].map(([key, label, count]) => `<button type="button" class="progression-title-filter ${progressionTitleFilter === key ? 'is-active' : ''}" data-progression-title-filter="${key}" aria-pressed="${progressionTitleFilter === key}">${label} <span class="progression-numeral">${count}</span></button>`).join('')}</div></header><div class="progression-title-grid">${list.map(title => progressionTitleCard(title, summary, ledger)).join('')}${hiddenMarkup}</div></section></section>`;
+  // v634 (Klaus): names list grouped by AGE bracket (1-100, 101-200,
+  // ...) like Trophy Cabinet rarity sections; wide panel art only in
+  // the selected detail (subtitle lives in the art, never on rows).
+  const bracketOf = age => Math.ceil(age / 100) * 100;
+  const sections = [];
+  for (const title of list) {
+    const end = bracketOf(title.unlockAge), label = `AGE ${end - 99}–${end}`;
+    const section = sections.find(item => item.label === label);
+    if (section) section.rows.push(title); else sections.push({ label, rows: [title] });
+  }
+  if (hidden.length) sections.push({ label: 'Hidden', rows: hidden });
+  const rowsMarkup = sections.map(section => `
+    <section class="progression-title-age-section" aria-label="${esc(section.label)} Titles">
+      <h3 class="progression-title-age-heading progression-numeral">${esc(section.label)} <span>(${section.rows.length})</span></h3>
+      <div class="progression-title-age-rows">${section.rows.map(title => progressionTitleRow(title, summary, ledger, selected)).join('')}</div>
+    </section>`).join('');
+  let details = '<h3>Title Details</h3><p>Select a Title.</p>';
+  if (selected) {
+    const selUnlocked = progressionTitleUnlocked(selected, summary, ledger);
+    const selEquipped = selUnlocked && ledger.equippedTitleId === selected.id;
+    details = selUnlocked ? `
+      <div class="progression-title-detail-art">${progressionTitlePanelMarkup(selected)}</div>
+      <h3>${esc(selected.name)}</h3>
+      <p class="progression-title-detail-meta progression-numeral">${esc(selected.rarity)}${selected.unlockAge ? ` &middot; AGE ${selected.unlockAge}` : ''}</p>
+      ${selEquipped ? '<span class="progression-equipped-badge progression-title-detail-equipped">Equipped</span>' : `<button type="button" class="progression-equip-button progression-title-detail-equip" data-progression-equip="${esc(selected.id)}">Equip Title</button>`}`
+    : `
+      <div class="progression-title-detail-art"><span class="title-placeholder-panel is-locked-panel"><span class="title-locked-question" aria-hidden="true">???</span></span></div>
+      <h3>???</h3>
+      <p class="progression-title-detail-meta progression-numeral">Reach AGE ${selected.unlockAge} to unlock</p>`;
+  }
+  return `<section id="progression-tab-panel" class="progression-tab-panel" role="tabpanel" aria-labelledby="progression-tab-titles"><section class="progression-surface progression-title-surface"><header class="progression-title-heading"><div class="progression-section-title"><span><h2>Title Collection</h2><p>Discover and equip Titles earned through your AGE journey.</p><span class="progression-title-counter progression-numeral">${unlocked.length} / ${regular.length} discovered${nextTitle ? ` &middot; next Title at AGE ${nextTitle.unlockAge}` : ''}</span></span></div><div class="progression-title-filters" role="group" aria-label="Filter Titles">${[['all', 'All', regular.length], ['unlocked', 'Unlocked', unlocked.length], ['locked', 'Locked', locked.length]].map(([key, label, count]) => `<button type="button" class="progression-title-filter ${progressionTitleFilter === key ? 'is-active' : ''}" data-progression-title-filter="${key}" aria-pressed="${progressionTitleFilter === key}">${label} <span class="progression-numeral">${count}</span></button>`).join('')}</div></header><div class="progression-title-layout"><div class="progression-title-list">${rowsMarkup || '<div class="progression-empty-state"><h3>No Titles in this filter</h3></div>'}</div><aside class="progression-title-details">${details}</aside></div></section></section>`;
 }
 
 function progressionTabContent() {
@@ -1732,10 +1763,10 @@ function progressionPage() {
 function renderProgressionTabContent() {
   const host = $('#progression-tab-panel');
   if (!host) return;
-  const grid = host.querySelector('.progression-trophy-grid');
+  const grid = host.querySelector('.progression-trophy-grid, .progression-title-list');
   const gridScroll = grid ? grid.scrollTop : 0;
   host.outerHTML = progressionTabContent();
-  if (gridScroll) { const next = document.querySelector('.progression-trophy-grid'); if (next) next.scrollTop = gridScroll; }
+  if (gridScroll) { const next = document.querySelector('.progression-trophy-grid, .progression-title-list'); if (next) next.scrollTop = gridScroll; }
 }
 function renderProgressionRewardResults() {
   const results = $('#progression-reward-results'), summary = $('.progression-summary-panel');
@@ -1795,6 +1826,8 @@ function progressionTabClickHandler(event) {
   if (trophy) { progressionSelectedTrophyId = trophy.dataset.progressionTrophy; renderProgressionTabContent(); return; }
   const claim = event.target.closest('[data-progression-claim]');
   if (claim) { if (Date.now() < progressionClaimsEnableAt) { event.preventDefault(); event.stopImmediatePropagation(); return; } claim.disabled = true; claimProgressionReward(claim.dataset.progressionClaim).catch(error => { claim.disabled = false; toast('The reward could not be claimed: ' + error.message); }); return; }
+  const titleRow = event.target.closest('[data-progression-title]');
+  if (titleRow) { progressionSelectedTitleId = titleRow.dataset.progressionTitle; renderProgressionTabContent(); return; }
   const equip = event.target.closest('[data-progression-equip]');
   if (equip) { equip.disabled = true; equipProgressionTitle(equip.dataset.progressionEquip).catch(error => { equip.disabled = false; toast('The Title could not be equipped: ' + error.message); }); }
 }
@@ -1805,6 +1838,14 @@ function progressionChangeHandler(event) {
   if (event.target.id === 'progression-reward-sort') { progressionRewardSort = event.target.value; renderProgressionRewardResults(); }
 }
 document.addEventListener('click', progressionTabClickHandler);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const titleRow = event.target.closest && event.target.closest('[data-progression-title]');
+  if (!titleRow) return;
+  event.preventDefault();
+  progressionSelectedTitleId = titleRow.dataset.progressionTitle;
+  renderProgressionTabContent();
+});
 document.addEventListener('click', progressionRarityPickerClickHandler);
 document.addEventListener('input', progressionInputHandler);
 document.addEventListener('change', progressionChangeHandler);

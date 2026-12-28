@@ -4759,3 +4759,62 @@ body.progression-page-active .progression-equip-button{align-self:center;margin:
 .title-unlock-card.is-entering .title-unlock-tap{animation:title-unlock-piece-in .7s ease-out 1.15s both}
 @keyframes title-unlock-piece-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.title-unlock-card.is-entering .title-unlock-eyebrow,.title-unlock-card.is-entering .title-unlock-panel,.title-unlock-card.is-entering .title-unlock-rarity,.title-unlock-card.is-entering .title-unlock-tap{animation:none}}
+
+/* v634 Title Collection fix (Klaus): AGE-bracket names list left,
+   selected wide panel right (Trophy Cabinet pattern). Subtitle only
+   inside unlocked selected/home art; locked rows/detail say Reach AGE. */
+body.progression-page-active .progression-title-layout{display:grid;grid-template-columns:minmax(320px,.85fr) minmax(0,1.45fr);gap:12px;min-width:0;min-height:0;padding:10px;align-items:start}
+body.progression-page-active .progression-title-list{display:flex;flex-direction:column;gap:18px;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 12px 2px;scrollbar-width:none}
+body.progression-page-active .progression-title-list::-webkit-scrollbar,body.progression-page-active .progression-title-details::-webkit-scrollbar{display:none;width:0;height:0}
+body.progression-page-active .progression-title-age-heading{margin:0 0 7px;color:#e9c8f7;font:600 17px/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.04em}
+body.progression-page-active .progression-title-age-heading span{color:#b99bc8;font-size:14px}
+body.progression-page-active .progression-title-age-rows{display:flex;flex-direction:column;gap:6px}
+body.progression-page-active .progression-title-row{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;border:1px solid #45265e;border-radius:8px;background:linear-gradient(145deg,#130c1b,#0b0812);cursor:pointer;text-align:left}
+body.progression-page-active .progression-title-row:hover{border-color:#7b3fa8}
+body.progression-page-active .progression-title-row.is-selected{outline:2px solid #b46ae0;outline-offset:-2px;background:linear-gradient(160deg,#2c1845,#150c22)}
+body.progression-page-active .progression-title-row>strong{flex:1 1 auto;min-width:0;color:#f4e8f8;font:600 17.5px/1.12 "Cormorant Garamond",Georgia,serif;text-align:left}
+body.progression-page-active .progression-title-row.is-locked>strong{opacity:.55;letter-spacing:.14em}
+body.progression-page-active .progression-title-row-meta{flex:0 0 auto;padding:3px 10px;border:1px solid #753b97;border-radius:999px;background:#140a1e;color:#d9bfe8;font:500 12.5px/1.15 "Cormorant Garamond",Georgia,serif;white-space:nowrap}
+body.progression-page-active .progression-title-row.is-equipped .progression-title-row-meta{border-color:#c9a227;color:#f3c642}
+body.progression-page-active .progression-title-row.is-locked .progression-title-row-meta{border-color:#4a3a5c;color:#9d8ab0}
+body.progression-page-active .progression-title-row-lock{display:grid;place-items:center;flex:0 0 auto;color:#cbb8da}
+body.progression-page-active .progression-title-row-lock .progression-icon{width:15px;height:15px}
+body.progression-page-active .progression-title-details{display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:12px;border:1px solid #4d2b63;border-radius:8px;background:linear-gradient(160deg,#130d1d,#0b0812);text-align:center;scrollbar-width:none}
+body.progression-page-active .progression-title-detail-art{width:100%;aspect-ratio:2.26/1;overflow:hidden;border:1px solid #5b2f7d;border-radius:9px;background:#030305}
+body.progression-page-active .progression-title-detail-art .title-placeholder-name{font-size:clamp(24px,2.6vw,42px)}
+body.progression-page-active .progression-title-detail-art .title-placeholder-subtitle{font-size:clamp(13px,1.25vw,18px)}
+body.progression-page-active .progression-title-details h3{margin:13px 0 4px;color:#f4e8f8;font:600 27px/1.05 "Cormorant Garamond",Georgia,serif}
+body.progression-page-active .progression-title-detail-meta{margin:0 0 13px;color:#c7b2d4;font:400 16.5px/1.25 "Cormorant Garamond",Georgia,serif}
+body.progression-page-active .progression-title-detail-equip{min-width:180px;min-height:42px}
+body.progression-page-active .progression-title-detail-equipped{position:static}
+@media(min-width:1101px){
+  body.progression-page-active .progression-title-surface{grid-template-rows:auto minmax(0,1fr)!important}
+  body.progression-page-active .progression-title-layout{height:100%;min-height:0;overflow:hidden;align-items:stretch}
+  body.progression-page-active .progression-title-list{height:100%}
+}
+@media(max-width:1100px) and (min-width:651px){
+  body.progression-page-active .progression-title-layout{grid-template-columns:minmax(250px,.8fr) minmax(0,1.3fr)}
+  body.progression-page-active .progression-title-list{max-height:calc(100dvh - 260px)}
+  body.progression-page-active .progression-title-details{position:sticky;top:8px}
+}
+@media(max-width:650px){
+  body.progression-page-active .progression-title-layout{display:flex!important;flex-direction:column!important;gap:8px!important;padding:8px!important;align-items:stretch!important}
+  body.progression-page-active .progression-title-details{order:-1;position:static!important;max-height:none!important;overflow:visible!important;padding:10px!important}
+  body.progression-page-active .progression-title-detail-art .title-placeholder-name{font-size:24px}
+  body.progression-page-active .progression-title-detail-art .title-placeholder-subtitle{font-size:13px}
+  body.progression-page-active .progression-title-details h3{font-size:22px!important;margin:10px 0 3px!important}
+  body.progression-page-active .progression-title-detail-meta{font-size:14.5px!important;margin-bottom:10px!important}
+  body.progression-page-active .progression-title-detail-equip{width:100%}
+  body.progression-page-active .progression-title-list{gap:16px!important;max-height:calc(100dvh - 560px)!important;min-height:220px!important;padding:2px 4px 12px 2px!important}
+  body.progression-page-active .progression-title-row{min-height:44px!important;padding:7px 10px!important}
+  body.progression-page-active .progression-title-row>strong{font-size:15.5px!important}
+  body.progression-page-active .progression-title-row-meta{padding:3px 8px;font-size:12px}
+}
+/* v634 home equipped Title art fills its box edge to edge (Klaus):
+   no card padding/letterbox; baked panel stretches to the box so
+   title + subtitle are never cropped. */
+.home-page .progression-card.progression-title-card.has-equipped-title{padding:0!important}
+.home-page .progression-title-card.has-equipped-title .progression-title-art-reserve{display:none}
+.home-page .progression-title-card.has-equipped-title .progression-title-main{position:absolute;inset:0;padding:0!important;gap:0!important}
+.home-page .progression-title-card.has-equipped-title .progression-home-title-panel{flex:1 1 auto;width:100%!important;height:100%!important;max-width:none;max-height:none;border-radius:8px}
+.home-page .progression-title-card.has-equipped-title img.progression-home-title-panel{object-fit:fill;object-position:center}
