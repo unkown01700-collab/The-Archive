@@ -55,9 +55,23 @@
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
     const ctx = playChime.ctx || (playChime.ctx = new Ctx());
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return ctx;
   }
+  /* v625 iOS unlock: XP popup fires after async save, outside the
+     tap gesture, so iOS kept the context suspended and mobile was
+     silent while PC played. Unlock on every real gesture: create +
+     resume + play a silent buffer inside the gesture handler. */
+  function unlockAudio() {
+    try {
+      const ctx = audioCtx(); if (!ctx) return;
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, 22050);
+      src.connect(ctx.destination); src.start(0);
+    } catch {}
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev =>
+    document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
   function tone(ctx, { type = 'sine', from, to, delay = 0, peak = 0.1, decay = 0.4 }) {
     const t = ctx.currentTime + delay;
     const osc = ctx.createOscillator(), gain = ctx.createGain();
@@ -78,8 +92,12 @@
     lastXpChimeAt = now;
     try {
       const ctx = audioCtx(); if (!ctx) return;
-      tone(ctx, { from: 1046.5, peak: 0.07, decay: 0.35 });
-      tone(ctx, { from: 1568, delay: 0.09, peak: 0.05, decay: 0.45 });
+      const play = () => {
+        tone(ctx, { from: 1046.5, peak: 0.18, decay: 0.35 });
+        tone(ctx, { from: 1568, delay: 0.09, peak: 0.13, decay: 0.45 });
+      };
+      if (ctx.state === 'running') play();
+      else ctx.resume().then(play).catch(() => {});
     } catch {}
   }
   function playLevelUpBoom() {

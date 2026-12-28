@@ -4617,3 +4617,14 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   .home-page .potential-adventures-panel-v608 .adventures-pane-v608:before{height:10px}
   .home-page .potential-adventures-panel-v608 .adventure-group-v608{gap:5px;padding:6px 10px}
 }
+
+/* v625: mobile XP popup full width like Trophy. v533 half-width
+   predates v613 AGE progress line, which clipped at half width.
+   Reason wraps, AGE line stays one line and fits. PC unchanged. */
+@media(max-width:650px){
+  .reward-popup-xp{align-self:stretch;width:100%}
+  .reward-popup-xp .reward-popup-reason{overflow-wrap:anywhere}
+  .reward-popup-xp .reward-popup-age{flex-wrap:nowrap}
+  .reward-popup-xp .reward-popup-age-label,
+  .reward-popup-xp .reward-popup-age-count{white-space:nowrap}
+}
