@@ -4649,3 +4649,60 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   .level-up-arrow{font-size:6vw;line-height:1;padding-bottom:3.5vw}
   .level-up-rarity{font-size:16px}
 }
+
+
+/* v627: level-up digit flip (Klaus). One centered AGE number; old
+   AGE holds 1s, then only changed digits flip (327: 7->8, the 32
+   never moves). Fixed-width slots so a flipping digit cannot shift
+   its neighbours; a brand-new leading slot (99->100) grows open at
+   flip time so the old number starts truly centered. Boom is timed
+   in JS to the 1s flip. No auto-dismiss: tap/click closes it.
+   Overrides the v618 old->new row and the v626 mobile fit. */
+#level-up-overlay{padding:24px}
+.level-up-card{width:auto;max-width:100%;gap:12px}
+.level-up-eyebrow{font-size:15px;letter-spacing:6px;text-indent:6px}
+.level-up-age-label{height:clamp(30px,5vw,44px)}
+.level-up-ages{
+  --lu-h:min(176px,calc(90vw/(var(--lu-count,3)*.84)));
+  --lu-slot-w:calc(var(--lu-h)*.84);
+  display:flex;align-items:center;justify-content:center;gap:2px;width:auto;
+  perspective:900px;
+  filter:drop-shadow(0 0 18px #d946ef99);
+}
+.level-up-card.is-entering .level-up-ages{animation:level-up-glow 1.6s ease-in-out 1.55s infinite alternate}
+.level-up-slot{position:relative;flex:0 0 auto;width:var(--lu-slot-w);height:var(--lu-h)}
+.level-up-slot .level-up-digit{
+  position:absolute;inset:0;margin:auto;width:auto;height:var(--lu-h);
+  max-width:100%;object-fit:contain;backface-visibility:hidden;
+}
+.level-up-digit-oldface{animation:level-up-flip-out .5s ease-in 1s both}
+.level-up-digit-newface{opacity:0;animation:level-up-flip-in .55s cubic-bezier(.16,1.3,.36,1) 1.28s both}
+.level-up-slot.is-new-slot{width:0;animation:level-up-slot-grow .5s ease-out 1s both}
+@keyframes level-up-flip-out{
+  0%{opacity:1;transform:rotateX(0) translateY(0)}
+  100%{opacity:0;transform:rotateX(-88deg) translateY(-6%)}
+}
+@keyframes level-up-flip-in{
+  0%{opacity:0;transform:rotateX(88deg) translateY(6%) scale(.92)}
+  60%{opacity:1}
+  100%{opacity:1;transform:rotateX(0) translateY(0) scale(1)}
+}
+@keyframes level-up-slot-grow{from{width:0}to{width:var(--lu-slot-w)}}
+.level-up-rarity{font-size:clamp(16px,3vw,22px);animation:level-up-rarity-in .6s ease-out 1.5s both}
+@keyframes level-up-rarity-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.level-up-tap{font:400 12px Georgia,serif;letter-spacing:2px;text-transform:uppercase;color:#c9a7e8aa;animation:level-up-rarity-in .6s ease-out 1.9s both}
+@media(max-width:650px){
+  #level-up-overlay{padding:16px}
+  .level-up-card{gap:8px}
+  .level-up-eyebrow{font-size:13px;letter-spacing:5px;text-indent:5px}
+  .level-up-age-label{height:32px}
+  .level-up-ages{--lu-h:min(140px,calc(92vw/(var(--lu-count,3)*.84)))}
+  .level-up-rarity{font-size:17px}
+}
+@media (prefers-reduced-motion: reduce){
+  .level-up-digit-oldface{display:none}
+  .level-up-digit-newface{opacity:1;animation:none}
+  .level-up-slot.is-new-slot{width:var(--lu-slot-w);animation:none}
+  .level-up-rarity,.level-up-tap{animation:none}
+  .level-up-card.is-entering .level-up-ages{animation:none}
+}

@@ -1258,23 +1258,44 @@ function renderRewardPopupAge(node, totalXP) {
 
 // v618 (Klaus): level-up overlay -- big center AGE art numbers, the
 // exact digit art he selected for Home (assets/age-digits/N.png +
-// assets/age-label.png), old AGE -> new AGE with glow/scale, deep
-// boom sound, tap to dismiss, auto-dismiss ~3.4s. Multiple levels in
-// one gain show the final AGE with +N (no queue of overlays); a
-// further level while it is up updates it in place.
-function ageDigitArtMarkup(age) {
-  return Array.from(String(Math.max(0, Math.trunc(Number(age) || 0))),
-    digit => `<img class="level-up-digit" src="assets/age-digits/${digit}.png" alt="" draggable="false" decoding="async">`).join('');
+// assets/age-label.png), deep boom sound, tap to dismiss. Multiple
+// levels in one gain show the final AGE with +N (no queue of
+// overlays); a further level while it is up updates it in place.
+// v627 (Klaus): ONE centered number, not old -> new side by side
+// (that pushed 327 left / 328 right, off-middle). The old AGE sits
+// centered for 1s, then only the digits that actually change flip
+// (327: just the 7 flips to 8; 329->330 flips 2->3 and 9->0;
+// 399->400 flips all three; 99->100 grows a new leading slot).
+// Unchanged digits never move. The boom lands with the flip, and
+// the overlay stays until Klaus taps/clicks it -- no auto-dismiss.
+function levelUpDigitSlotsMarkup(oldAge, newAge) {
+  const oldText = String(Math.max(0, Math.trunc(Number(oldAge) || 0)));
+  const newText = String(Math.max(0, Math.trunc(Number(newAge) || 0)));
+  const count = Math.max(oldText.length, newText.length);
+  const oldPadded = oldText.padStart(count, ' ');
+  const newPadded = newText.padStart(count, ' ');
+  let slots = '';
+  for (let i = 0; i < count; i++) {
+    const from = oldPadded[i], to = newPadded[i];
+    const img = (digit, cls) => `<img class="level-up-digit ${cls}" src="assets/age-digits/${digit}.png" alt="" draggable="false" decoding="async">`;
+    if (from === to) {
+      slots += `<span class="level-up-slot">${img(to, 'level-up-digit-still')}</span>`;
+    } else if (from === ' ') {
+      slots += `<span class="level-up-slot is-changing is-new-slot">${img(to, 'level-up-digit-newface')}</span>`;
+    } else {
+      slots += `<span class="level-up-slot is-changing">${img(from, 'level-up-digit-oldface')}${img(to, 'level-up-digit-newface')}</span>`;
+    }
+  }
+  return { slots, count };
 }
 function dismissLevelUpOverlay(node) {
   if (!node || node.classList.contains('is-leaving')) return;
-  clearTimeout(node._levelUpTimer);
+  clearTimeout(node._levelUpBoomTimer);
   node.classList.add('is-leaving');
   setTimeout(() => node.remove(), 350);
 }
 function showLevelUpOverlay(oldAge, newAge) {
   if (!(newAge > oldAge)) return;
-  window.archiveNotifications?.playLevelUpBoom?.();
   let node = document.getElementById('level-up-overlay');
   if (!node) {
     node = document.createElement('div');
@@ -1285,23 +1306,26 @@ function showLevelUpOverlay(oldAge, newAge) {
     document.body.append(node);
   }
   node.classList.remove('is-leaving');
+  clearTimeout(node._levelUpBoomTimer);
   const gained = newAge - oldAge;
-  node.setAttribute('aria-label', `Level up. AGE ${oldAge} to AGE ${newAge}. Tap to dismiss.`);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { slots, count } = levelUpDigitSlotsMarkup(oldAge, newAge);
+  node.setAttribute('aria-label', `Potential rising. AGE ${oldAge} to AGE ${newAge}. Tap to dismiss.`);
   node.innerHTML = `<div class="level-up-card">
-      <small class="level-up-eyebrow">Level Up</small>
+      <small class="level-up-eyebrow">Potential Rising</small>
       <img class="level-up-age-label" src="assets/age-label.png" alt="" draggable="false" decoding="async">
-      <div class="level-up-ages">
-        <span class="level-up-age level-up-age-old" aria-hidden="true">${ageDigitArtMarkup(oldAge)}</span>
-        <span class="level-up-arrow" aria-hidden="true">&rarr;</span>
-        <span class="level-up-age level-up-age-new" aria-hidden="true">${ageDigitArtMarkup(newAge)}</span>
-      </div>
+      <div class="level-up-ages" style="--lu-count:${count}" aria-hidden="true">${slots}</div>
       <div class="level-up-rarity">${esc(progressionRarity(newAge))}${gained > 1 ? ` &middot; +${gained} AGE` : ''}</div>
+      <small class="level-up-tap">Tap to dismiss</small>
     </div>`;
   // Restart the entrance animation when updated in place.
   const card = node.querySelector('.level-up-card');
   card.classList.remove('is-entering'); void card.offsetWidth; card.classList.add('is-entering');
-  clearTimeout(node._levelUpTimer);
-  node._levelUpTimer = setTimeout(() => dismissLevelUpOverlay(node), 3400);
+  // Boom lands exactly when the changing digit(s) flip at 1s
+  // (immediately under reduced motion, where there is no flip).
+  if (reduced) window.archiveNotifications?.playLevelUpBoom?.();
+  else node._levelUpBoomTimer = setTimeout(() => window.archiveNotifications?.playLevelUpBoom?.(), 1000);
+  // No auto-dismiss (v627): stays until tapped/clicked.
 }
 // Fire once per newly crossed AGE, at the moment the count-up crosses
 // it (or immediately for reduced motion / instant gains).
