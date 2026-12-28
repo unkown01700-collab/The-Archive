@@ -763,7 +763,10 @@ function progressionRarityPickerTile(rarity, age, currentRarity, displayedRarity
   const current = rarity === currentRarity;
   const state = !availability.unlocked ? 'locked' : selected ? 'selected' : current ? 'current' : 'unlocked';
   const accessibleState = !availability.unlocked ? availability.known ? `locked, unlocks at AGE ${availability.minimumAge}` : 'locked, unlock requirement not defined' : selected ? 'equipped as the Home display emblem' : current ? 'current AGE rarity' : 'unlocked';
-  return `<button type="button" class="progression-rarity-choice is-${state}" data-progression-rarity-select="${esc(rarity)}" aria-pressed="${selected}" aria-label="${esc(rarity)} emblem, ${accessibleState}" ${availability.unlocked ? '' : 'disabled'}><span class="progression-rarity-choice-art">${progressionRarityImageMarkup(rarity, 'progression-rarity-choice-image', false)}${availability.unlocked ? '' : '<span class="progression-rarity-choice-question" aria-hidden="true">?</span>'}</span></button>`;
+  const caption = availability.unlocked
+    ? `<strong>${esc(rarity)}</strong><small>AGE ${availability.minimumAge}</small>`
+    : `<strong>???</strong><small>${availability.known ? `Reach AGE ${availability.minimumAge}` : 'Reach AGE ???'}</small>`;
+  return `<button type="button" class="progression-rarity-choice is-${state}" data-progression-rarity-select="${esc(rarity)}" aria-pressed="${selected}" aria-label="${esc(rarity)} emblem, ${accessibleState}" ${availability.unlocked ? '' : 'disabled'}><span class="progression-rarity-choice-art">${progressionRarityImageMarkup(rarity, 'progression-rarity-choice-image', false)}${availability.unlocked ? '' : '<span class="progression-rarity-choice-question" aria-hidden="true">?</span>'}</span><span class="progression-rarity-choice-caption">${caption}</span></button>`;
 }
 
 function updateProgressionRarityPickerSelection(dialog, choice) {
@@ -880,14 +883,8 @@ function progressionIcon(name) {
 
 function progressionHeader() {
   const summary = progressionSummary();
-  const ledger = progressionLedger();
   const heading = { title: 'Your Progression', subtitle: 'Claim rewards, collect trophies, and view your Titles.' };
-  const equipped = progressionEquippedTitle(summary, ledger);
-  const equippedEmblem = equipped ? progressionRarityImageMarkup(equipped.rarity, 'progression-equipped-rarity', false) : '';
-  const equippedTitleMarkup = equipped
-    ? `<article class="progression-summary-chip progression-equipped-chip"><span class="progression-equipped-art" aria-hidden="true">${equippedEmblem}</span><span><strong>${esc(equipped.name)}</strong></span></article>`
-    : '<article class="progression-summary-chip progression-equipped-chip progression-equipped-chip-empty"><strong>No Title Equipped</strong></article>';
-  return `<header class="progression-page-header"><div class="progression-page-heading"><div><h1>${heading.title}</h1><p>${heading.subtitle}</p></div></div><div class="progression-page-summary"><article class="progression-summary-chip progression-age-chip"><strong><span class="progression-age-label">AGE</span><i class="progression-age-separator" aria-hidden="true"></i><span class="progression-numeral progression-age-value">${summary.age.toLocaleString('en-US')}</span></strong></article><article class="progression-summary-chip progression-xp-chip"><strong class="progression-numeral">${formatProgressionXP(summary.xpIntoAge)} / ${formatProgressionXP(summary.xpRequired)} XP</strong><span class="progression-summary-track" aria-label="Progress to next AGE"><i style="width:${summary.percent}%"></i></span><small>Progress to next AGE</small></article>${equippedTitleMarkup}</div></header>`;
+  return `<header class="progression-page-header"><div class="progression-page-heading"><div><h1>${heading.title}</h1><p>${heading.subtitle}</p></div></div><div class="progression-page-summary"><article class="progression-summary-chip progression-age-chip"><strong><span class="progression-age-label">AGE</span><i class="progression-age-separator" aria-hidden="true"></i><span class="progression-numeral progression-age-value">${summary.age.toLocaleString('en-US')}</span></strong></article><article class="progression-summary-chip progression-xp-chip"><strong class="progression-numeral">${formatProgressionXP(summary.xpIntoAge)} / ${formatProgressionXP(summary.xpRequired)} XP</strong><span class="progression-summary-track" aria-label="Progress to next AGE"><i style="width:${summary.percent}%"></i></span><small>Progress to next AGE</small></article></div></header>`;
 }
 
 function progressionTabs() {

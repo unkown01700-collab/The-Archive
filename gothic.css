@@ -4818,3 +4818,22 @@ body.progression-page-active .progression-title-detail-equipped{position:static}
 .home-page .progression-title-card.has-equipped-title .progression-title-main{position:absolute;inset:0;padding:0!important;gap:0!important}
 .home-page .progression-title-card.has-equipped-title .progression-home-title-panel{flex:1 1 auto;width:100%!important;height:100%!important;max-width:none;max-height:none;border-radius:8px}
 .home-page .progression-title-card.has-equipped-title img.progression-home-title-panel{object-fit:fill;object-position:center}
+
+/* v635: upper small equipped-title panel removed (PC + mobile);
+   header summary is AGE + XP only. Rarity emblem tiles carry
+   name/AGE captions, locked ??? + Reach AGE XXX like Titles. */
+body.progression-page-active .progression-page-summary{grid-template-columns:minmax(145px,.78fr) minmax(205px,1fr)!important}
+@media(max-width:1100px){body.progression-page-active .progression-page-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:650px){body.progression-page-active .progression-page-summary{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)!important}}
+.progression-rarity-choice{flex-direction:column!important;width:92px!important;height:auto!important;min-width:92px!important;min-height:108px!important;padding:8px 6px!important;gap:6px}
+.progression-rarity-choice-art{height:58px!important;flex:0 0 58px}
+.progression-rarity-choice-caption{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;line-height:1.15}
+.progression-rarity-choice-caption strong{color:#f2e2fa;font:600 14px/1.15 "Cormorant Garamond",Georgia,serif;white-space:normal}
+.progression-rarity-choice-caption small{color:#c6afd4;font:400 12px/1.15 "Cormorant Garamond",Georgia,serif;white-space:nowrap}
+.progression-rarity-choice.is-locked .progression-rarity-choice-caption strong{color:#9d8cab}
+@media(max-width:650px){
+ .progression-rarity-picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .progression-rarity-choice{width:100%!important;min-width:0!important;min-height:102px!important}
+ .progression-rarity-choice-caption strong{font-size:13px}
+ .progression-rarity-choice-caption small{font-size:11px}
+}
