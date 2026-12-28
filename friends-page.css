@@ -322,3 +322,11 @@ body:has(.friend-archive-page.friend-view-profile)>.sidebar{z-index:0}
 .friend-equipped-title-art .friend-equipped-title-panel{width:100%;height:100%}
 .friend-equipped-title-art .title-placeholder-name{font-size:clamp(20px,2.4vw,34px)}
 .friend-equipped-title-art .title-placeholder-subtitle{font-size:clamp(12px,1.2vw,16px)}
+
+/* v637: friend/own profile equipped Title art shows full height.
+   Container matches the supplied panel art ratio (1280x566) and
+   must not flex-shrink inside the profile popup column, which was
+   cropping the art's bottom (subtitle) on mobile. */
+.friend-profile-equipped-title{flex:0 0 auto}
+.friend-equipped-title-art{flex:0 0 auto;height:auto;aspect-ratio:1280/566;max-height:none}
+.friend-equipped-title-art img.friend-equipped-title-panel{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
