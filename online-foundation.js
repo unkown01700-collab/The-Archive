@@ -248,7 +248,7 @@
   }
   async function signOut() {
     if (session?.access_token) {
-      try { await fetch(`${base}/auth/v1/logout`, { method: 'POST', cache: 'no-store', headers: { apikey: config.anonKey, Authorization: `Bearer ${session.access_token}` } }); } catch {}
+      try { await fetch(`${base}/auth/v1/logout?scope=local`, { method: 'POST', cache: 'no-store', headers: { apikey: config.anonKey, Authorization: `Bearer ${session.access_token}` } }); } catch {}
     }
     stopPresence();
     persistSession(null);
