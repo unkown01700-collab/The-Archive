@@ -4542,3 +4542,48 @@ body.progression-page-active .progression-detail-art.is-locked img.progression-d
   .home-page .everyday-adventures-v608{gap:10px}
   .home-page .adventure-group-v608{padding:8px 10px}
 }
+
+/* v622: revert Potential design. v620/v621 plate + gap rules also
+   changed Your Potential, which Klaus never asked for -- only
+   Everyday Adventures was to get that design. Scope by the panel's
+   data-active-tab: Potential selected = exact pre-v620 design
+   (v609 plates extending 8px below, hidden in the line; content
+   padding 0 top; 210px cards). Adventures selected keeps the
+   v620 plates on the line, v621 top gap, and single-row tasks. */
+@media(max-width:760px){
+  .home-page .potential-adventures-panel-v608[data-active-tab="potential"] .progression-panel-content{padding:0 14px 14px}
+  .home-page .potential-adventures-panel-v608[data-active-tab="potential"] .progression-cards{grid-template-rows:repeat(2,minmax(210px,auto))}
+  .home-page .potential-adventures-panel-v608[data-active-tab="potential"] .progression-card{min-height:210px}
+}
+@media(max-width:650px){
+  .home-page .potential-adventures-panel-v608[data-active-tab="potential"] .genres-tab-v478:before{inset:-2px 0 -8px -2px!important}
+  .home-page .potential-adventures-panel-v608[data-active-tab="potential"] .upcoming-tab-v478:before{inset:-2px -2px -8px 0!important}
+  .home-page .potential-adventures-panel-v608[data-active-tab="adventures"] .genres-tab-v478:before{inset:-2px 0 -1px -2px!important}
+  .home-page .potential-adventures-panel-v608[data-active-tab="adventures"] .upcoming-tab-v478:before{inset:-2px -2px -1px 0!important}
+  .home-page .potential-adventures-panel-v608[data-active-tab="potential"] .progression-panel-content{padding:0 9px 10px}
+  .home-page .potential-adventures-panel-v608[data-active-tab="potential"] .progression-cards{gap:10px;grid-template-rows:repeat(2,minmax(210px,auto))}
+  .home-page .potential-adventures-panel-v608[data-active-tab="potential"] .progression-card{min-height:210px}
+}
+
+/* v623: sync tab UI in BOTH selections to the Potential perfect
+   alignment (Klaus screenshot). Potential selected was perfect:
+   v609 plates extend 8px below the tab and the content starts
+   flush at the panel line (top padding 0), covering the plate
+   extension so the plates look hidden in the line. Adventures
+   selected was messed: v622 ended its plates at the line (-1px)
+   and its content started 10px lower (v621 gap), leaving both
+   plates floating above the group with a double line.
+   Fix = give Adventures the Potential geometry, change nothing
+   about Potential: same plate inset in both states, Adventures
+   pane top padding 0 with the same side/bottom padding as
+   Potential content, so the first group sits flush at the line
+   and covers the extension exactly like the AGE card does.
+   Single-row tasks and the 10px between-group gap stay. */
+@media(max-width:760px){
+  .home-page .potential-adventures-panel-v608[data-active-tab="adventures"] .adventures-pane-v608{padding:0 14px 14px}
+}
+@media(max-width:650px){
+  .home-page .potential-adventures-panel-v608[data-active-tab] .genres-tab-v478:before{inset:-2px 0 -8px -2px!important}
+  .home-page .potential-adventures-panel-v608[data-active-tab] .upcoming-tab-v478:before{inset:-2px -2px -8px 0!important}
+  .home-page .potential-adventures-panel-v608[data-active-tab="adventures"] .adventures-pane-v608{padding:0 9px 10px}
+}
