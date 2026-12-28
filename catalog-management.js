@@ -27,8 +27,8 @@
   const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const warning=(field,message)=>({field,message});
   const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase().replace(/\+/g,' + ').replace(/[^\p{L}\p{N}+]+/gu,' ').replace(/\s+/g,' ').trim();
-  /* v505: developer-set maximum completion time for Gaming/DLC catalog
-     cards; non-developer completion time is capped at this value. */
+  /* v505: developer-set maximum play time for Gaming/DLC catalog
+     cards; non-developer play time is capped at this value. */
   const parseMaxCompletion=value=>{const text=String(value??'').replace(/^Completion\s*Time\s*[-:–]\s*/i,'').trim(),pattern=/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)/gi,matches=[...text.matchAll(pattern)];if(!matches.length||text.replace(pattern,'').replace(/[\s,·+.]/g,''))return null;let total=0;const seen=new Set();for(const match of matches){const unit=match[2].toLowerCase(),kind=/^(?:h|hr|hour)/.test(unit)?'h':/^(?:m|min|minute)/.test(unit)?'m':'s';if(seen.has(kind))return null;seen.add(kind);total+=Number(match[1])*(kind==='h'?3600:kind==='m'?60:1)}return Number.isFinite(total)&&total>=0?total:null};
   const canonicalMaxCompletion=value=>{const seconds=parseMaxCompletion(value);if(seconds===null)return'';const total=Math.round(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),sec=total%60;return[h?h+'H':'',m?m+'M':'',sec?sec+'S':''].filter(Boolean).join(' ')||'0H'};
   const getCollectionId=value=>{const normalized=String(value??'').trim().toLowerCase().replace(/\s+/g,' ');if(['games','game','gaming','gaming bookshelf'].includes(normalized))return'gaming';if(normalized.includes('dlc')||normalized.includes('expansion'))return'dlc';if(normalized==='anime'||normalized==='anime library'||normalized==='anime series')return'anime';if(normalized.includes('movie'))return'anime movies';return''};
@@ -909,7 +909,7 @@
     renderList();renderStatus();
   }
   /* v573: missing-max finder -- catalog cards still missing their cap
-     (Gaming/DLC maximum completion time, Anime maximum episodes,
+     (Gaming/DLC maximum play time, Anime maximum episodes,
      Anime Movies fixed watch time). 0H counts as set (WWE mains).
      PC only (hidden on mobile in gothic.css); the count is the total
      across all four collections, the list still honours the
@@ -1100,7 +1100,7 @@
     renderCatalogRelations();if(related)related.hidden=true;
     renderCatalogParentWarning(form);
   }
-  function ensureCatalogMaxCompletionField(form){let label=form.querySelector('.master-catalog-max-completion-field');if(!label){label=document.createElement('label');label.className='master-catalog-max-completion-field';label.dataset.catalogGenerated='true';label.hidden=true;label.innerHTML='Maximum Completion Time<input name="catalogMaxCompletionTime" type="text" maxlength="40" placeholder="e.g. 25H or 25H 30M" autocomplete="off">';const anchor=form.querySelector('#release-progress-fields');if(anchor)anchor.append(label);else form.append(label)}return label}
+  function ensureCatalogMaxCompletionField(form){let label=form.querySelector('.master-catalog-max-completion-field');if(!label){label=document.createElement('label');label.className='master-catalog-max-completion-field';label.dataset.catalogGenerated='true';label.hidden=true;label.innerHTML='Maximum Play Time<input name="catalogMaxCompletionTime" type="text" maxlength="40" placeholder="e.g. 25H or 25H 30M" autocomplete="off">';const anchor=form.querySelector('#release-progress-fields');if(anchor)anchor.append(label);else form.append(label)}return label}
   function ensureCatalogTotalEpisodesField(form){let label=form.querySelector('.master-catalog-total-episodes-field');if(!label){label=document.createElement('label');label.className='master-catalog-total-episodes-field';label.dataset.catalogGenerated='true';label.hidden=true;label.innerHTML='Total Episodes<input name="catalogTotalEpisodes" type="number" min="1" max="100000" step="1" inputmode="numeric" autocomplete="off">';const anchor=form.querySelector('#anime-episode-media-fields');if(anchor)anchor.after(label);else{const media=form.querySelector('#media-type-field');if(media)media.before(label);else form.append(label)}}return label}function catalogCategoryValue(collectionId){const match=context.categories.find(item=>personalCollectionId({category:item.id})===collectionId);return String(match?.id||collectionId)}
   function setCatalogCategoryOptions(form){const select=form.elements.namedItem('category');if(select)select.replaceChildren(...collections.map(([id,label])=>{const option=new Option(label,catalogCategoryValue(id));option.dataset.catalogCollectionId=id;return option}))}function selectedCatalogCollectionId(form){const select=form?.elements.namedItem('category'),option=select?.selectedOptions?.[0];return getCollectionId(option?.dataset?.catalogCollectionId)||personalCollectionId({category:select?.value})||getCollectionId(select?.value)||getCollectionId(editorState?.draft.collectionId)}
   function generatedNode(tag,attributes={},text=''){const node=document.createElement(tag);for(const[key,value]of Object.entries(attributes)){if(key==='class')node.className=value;else if(key==='dataset')Object.assign(node.dataset,value);else node.setAttribute(key,value)}if(text)node.textContent=text;node.dataset.catalogGenerated='true';return node}
@@ -1477,7 +1477,7 @@
     appendCatalogInspectorField(fields,'Release date',record.releaseDate||record.releaseYear);
     appendCatalogInspectorField(fields,'Media type',record.mediaType);
     appendCatalogInspectorField(fields,'Franchise',catalogFranchiseName(record));
-    appendCatalogInspectorField(fields,'Maximum completion time',canonicalMaxCompletion(record.maxCompletionTime));
+    appendCatalogInspectorField(fields,'Maximum play time',canonicalMaxCompletion(record.maxCompletionTime));
     appendCatalogInspectorField(fields,'Edition / version',record.editionVersion||record.edition||record.version);
     const parentRecord=record.parentCatalogId?catalog.find(item=>item.catalogId===record.parentCatalogId):null;
     appendCatalogInspectorField(fields,'Parent',parentRecord?.title||record.parentCatalogId);
@@ -1656,7 +1656,7 @@
     const dateInput=form.elements.namedItem('releaseDate');if(dateInput)updateCatalogDate(dateInput);
     if(!form.reportValidity())return;
     {const maxRaw=String(form.elements.namedItem('catalogMaxCompletionTime')?.value||'').trim(),maxCollection=selectedCatalogCollectionId(form);
-     if(maxRaw&&(maxCollection==='gaming'||maxCollection==='dlc')&&parseMaxCompletion(maxRaw)===null){if(status)status.textContent='Maximum Completion Time: Enter a time like 0H, 25H or 25H 30M.';form.elements.namedItem('catalogMaxCompletionTime')?.focus();return}}
+     if(maxRaw&&(maxCollection==='gaming'||maxCollection==='dlc')&&parseMaxCompletion(maxRaw)===null){if(status)status.textContent='Maximum Play Time: Enter a time like 0H, 25H or 25H 30M.';form.elements.namedItem('catalogMaxCompletionTime')?.focus();return}}
     if(editorState.artworkLookupPending){if(status)status.textContent='Checking whether the existing image is already in the Artwork Library. Please wait before saving.';return}
     const draft=currentDraftFromForm(form),omittedPersonalArtwork=Boolean(editorState.artworkOmitted);
     if(button)button.disabled=false;
@@ -1884,7 +1884,7 @@
           skipped++;
           const desiredFranchise=franchiseNameForEntry(entry),freshMatch=freshByKey.get(key);
           const franchiseUnknown=Boolean(entry.franchiseId)&&!desiredFranchise;
-          /* v528: a Maximum Completion Time set in Edit entry syncs onto
+          /* v528: a Maximum Play Time set in Edit entry syncs onto
              the existing catalog card on Bulk add (non-empty only, so
              untouched entries never clear a catalog max). */
           const desiredMax=(collectionId==='gaming'||collectionId==='dlc')?canonicalMaxCompletion(entry.maxCompletionTime):'';
@@ -2019,7 +2019,7 @@
       }
       await loadCatalog();
       const duplicateNote=duplicateSkipped.size?` In-collection duplicate${duplicateSkipped.size===1?'':'s'} skipped: ${[...duplicateSkipped.values()].map(item=>`\u201c${item.title}\u201d (${labelFor(item.collectionId)}${item.extraCopies>1?`, ${item.extraCopies} extra copies`:''})`).join('; ')}.`:'';
-      bulkMessage=`Bulk Add complete: ${added} added, ${skipped} skipped (already in catalog)${failed?`, ${failed} failed`:''}${artworkReused?`, ${artworkReused} covers reused identical existing artwork`:''}${artworkFailed?`, ${artworkFailed} artwork uploads failed (entries added without that art)`:''}${franchiseUpdated?`, ${franchiseUpdated} franchise assignment${franchiseUpdated===1?'':'s'} synced`:''}${maxUpdated?`, ${maxUpdated} maximum completion time${maxUpdated===1?'':'s'} synced`:''}${totalUpdated?`, ${totalUpdated} maximum episode${totalUpdated===1?'':'s'} synced`:''}${fixedUpdated?`, ${fixedUpdated} fixed edition/watch time${fixedUpdated===1?'':'s'} synced`:''}${franchiseFailed?`, ${franchiseFailed} franchise/max syncs failed`:''}.${duplicateNote}`;
+      bulkMessage=`Bulk Add complete: ${added} added, ${skipped} skipped (already in catalog)${failed?`, ${failed} failed`:''}${artworkReused?`, ${artworkReused} covers reused identical existing artwork`:''}${artworkFailed?`, ${artworkFailed} artwork uploads failed (entries added without that art)`:''}${franchiseUpdated?`, ${franchiseUpdated} franchise assignment${franchiseUpdated===1?'':'s'} synced`:''}${maxUpdated?`, ${maxUpdated} maximum play time${maxUpdated===1?'':'s'} synced`:''}${totalUpdated?`, ${totalUpdated} maximum episode${totalUpdated===1?'':'s'} synced`:''}${fixedUpdated?`, ${fixedUpdated} fixed edition/watch time${fixedUpdated===1?'':'s'} synced`:''}${franchiseFailed?`, ${franchiseFailed} franchise/max syncs failed`:''}.${duplicateNote}`;
       error='';renderStatus();
       window.dispatchEvent(new CustomEvent('archive:master-catalog-updated'));
       if(typeof toast==='function')toast(bulkMessage);
