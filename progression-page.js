@@ -531,9 +531,9 @@ function formatProgressionXP(value) {
 const PROGRESSION_TITLE_DEFINITIONS = Object.freeze([
   [1, 'Street Level', 'Common', 'Ordinary. Nothing more — yet.', './assets/titles/street-level.png'],
   [25, 'Town Level', 'Common', 'A name whispered in one small town.', './assets/titles/town-level.png'],
-  [50, 'City Level', 'Common', 'Cities have begun to notice you.'],
-  [75, 'State Level', 'Common', 'Your shadow crosses borders.'],
-  [100, 'National Level', 'Common', 'A whole nation knows your name.'],
+  [50, 'City Level', 'Common', 'Cities have begun to notice you.', './assets/titles/city-level.png'],
+  [75, 'State Level', 'Common', 'Your shadow crosses borders.', './assets/titles/state-level.png'],
+  [100, 'National Level', 'Common', 'A whole nation knows your name.', './assets/titles/national-level.png'],
   [125, 'Continental Level', 'Uncommon', 'A continent speaks your name.'],
   [150, 'Lunar Level', 'Uncommon', 'The moon is no longer beyond you.'],
   [175, 'Planetary Level', 'Uncommon', 'A world could fall by your hand.'],
