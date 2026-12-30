@@ -540,7 +540,7 @@ const PROGRESSION_TITLE_DEFINITIONS = Object.freeze([
   [50, 'City Level', 'Common', 'Cities have begun to notice you.', './assets/titles/city-level.png'],
   [75, 'State Level', 'Common', 'Your shadow crosses borders.', './assets/titles/state-level.png'],
   [100, 'National Level', 'Common', 'A whole nation knows your name.', './assets/titles/national-level.png'],
-  [100, 'A Century Old', 'Common', "So, how does it feel to hit the century mark? I heard it's quite rare in your world.", '', 'trophy-common-61'],
+  [100, 'A Century Old', 'Common', "So, how does it feel to hit the century mark? I heard it's quite rare in your world.", './assets/titles/a-century-old.png', 'trophy-common-61'],
   [125, 'Continental Level', 'Uncommon', 'A continent speaks your name.'],
   [150, 'Lunar Level', 'Uncommon', 'The moon is no longer beyond you.'],
   [175, 'Planetary Level', 'Uncommon', 'A world could fall by your hand.'],
