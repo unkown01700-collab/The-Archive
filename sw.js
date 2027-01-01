@@ -1,4 +1,4 @@
-const CACHE='destroyers-archive-v651-currently-watching-20270101';
+const CACHE='destroyers-archive-v652-watching-fix-20270101';
 const ART_CACHE='destroyers-artwork-v1';
 const FILES=['./','./index.html','./master-catalog-source.js','./catalog/master-catalog.json','./style.css','./online-config.js','./online-foundation.js','./app.js','./progression-page.js','./assets/titles/street-level.png','./assets/titles/town-level.png','./assets/titles/city-level.png','./assets/titles/state-level.png','./assets/titles/national-level.png','./assets/titles/a-century-old.png','./assets/titles/continental-level.png','./assets/titles/lunar-level.png',
   './assets/titles/two-centuries-old.png',
