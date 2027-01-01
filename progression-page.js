@@ -1111,7 +1111,7 @@ function trophyMetrics() {
     dlcStoryCompleted: doneDlc.filter(trophyHasStory).length,
     editionsDistinct: new Set(doneGames.map(e => String(e.edition || '').trim().toLowerCase()).filter(Boolean)).size,
     currentlyPlaying: games.filter(e => /currently playing/i.test(String(e.status || ''))).length,
-    currentlyWatching: anime.filter(e => /^watching$/i.test(String(e.status || '').trim())).length,
+    currentlyWatching: anime.filter(e => /^watching$/i.test(String(e.status || '').trim())).length + movies.filter(e => /^currently watching$/i.test(String(e.status || '').trim())).length,
     relatedAnimeWith1Movie: doneAnime.filter(e => relatedMovieCount(e) >= 1).length,
     relatedAnimeWith3Movies: doneAnime.filter(e => relatedMovieCount(e) >= 3).length,
     franchiseMaxEntries: franchiseMax('entries'),
